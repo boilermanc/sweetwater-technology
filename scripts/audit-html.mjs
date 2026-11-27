@@ -104,6 +104,7 @@ await check('robots.txt', async () => {
   assert(robots.includes(`Sitemap: ${origin}/sitemap.xml`), 'Sitemap declaration missing');
   let agents = [];
   let hasRules = false;
+  let allowsPerplexity = false;
   for (const rawLine of robots.split(/\r?\n/)) {
     const line = rawLine.split('#', 1)[0].trim();
     const directive = /^([\w-]+)\s*:\s*(.*)$/.exec(line);
@@ -119,14 +120,21 @@ await check('robots.txt', async () => {
       case 'disallow':
         hasRules = true;
         assert(!(name.toLowerCase() === 'disallow' && value === '/' && agents.includes('*')), 'Site-wide crawl disallow');
+        if (agents.some((agent) => agent.toLowerCase() === 'perplexitybot') && value === '/') {
+          assert.equal(name.toLowerCase(), 'allow', 'PerplexityBot is disallowed site-wide');
+          allowsPerplexity = true;
+        }
         break;
     }
   }
+  assert(allowsPerplexity, 'Missing explicit PerplexityBot Allow: /');
 });
 
 if (liveUrl) {
   // These test responses to UA strings, not traffic from verified crawler IPs.
-  for (const agent of ['Googlebot', 'OAI-SearchBot', 'PerplexityBot']) {
+  // Cloudflare can block synthetic PerplexityBot requests from CI. Check its
+  // robots.txt policy above and use Cloudflare events to verify actual traffic.
+  for (const agent of ['Googlebot', 'OAI-SearchBot']) {
     for (const route of ['/', '/services/custom-web-applications/']) {
       await check(`${agent} ${route}`, async () => inspect(await read(route, agent), route, false));
     }
