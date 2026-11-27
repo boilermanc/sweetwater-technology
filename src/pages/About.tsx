@@ -29,7 +29,7 @@ export const About = () => (
             <h2 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Meet Clint Crowe</h2>
           </div>
           <p className="mt-4 leading-7 text-slate-700">
-            I spent nearly two decades getting software up and running in hospitals and health systems. At Medicity, I spent seven years leading delivery for clients. A demo could show what the software did. Going live meant finding out how well it fit into someone’s working day.
+            I spent nearly two decades getting software up and running in hospitals and health systems. I spent seven years leading delivery for clients. A demo could show what the software did. Going live meant finding out how well it fit into someone’s working day.
           </p>
           <p className="mt-4 leading-7 text-slate-700">
             At Sweetwater, I build AI tools, websites, and applications. One example is LaneWise, our early-access tool for freight brokers. It takes an incoming quote request and prepares a draft for the broker to review. The broker brings the judgment. The software gives them a place to start.
@@ -52,7 +52,7 @@ export const About = () => (
       <section className="pb-14 lg:pb-24">
         <h2 className="text-3xl font-black tracking-tight text-slate-900 sm:text-5xl">So we built a company together</h2>
         <p className="mt-5 max-w-[65ch] leading-7 text-slate-700">
-          In 2009 we co-founded a healthcare software startup, and each of us served as its president. It taught us what large companies take for granted: whole teams whose only job is making the work flow. A small business has the owner.
+          Between us, we have worked on both sides. Large companies have whole teams whose only job is making the work flow. In a small business, that job falls to the owner.
         </p>
         <blockquote className="mt-6 border-l-3 border-blue-600 pl-4 text-xl font-bold text-slate-900">
           The software is rarely what fails. The rollout is.
