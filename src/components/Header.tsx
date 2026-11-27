@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { href: '/resources', label: 'Resources' },
   { href: '/headwaters/', label: 'Headwaters' },
   { href: '/#contact-form', label: 'Connect' },
-  { href: '/book', label: 'Book a free 20-minute call' },
+  { href: '/book/', label: 'Book a free 20-minute call' },
 ];
 
 export const Header: React.FC = () => {
@@ -67,11 +67,11 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
         <div ref={loginRef} className="relative" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setLoginOpen(false); }}>
           <button ref={loginButton} type="button" aria-expanded={loginOpen} aria-controls="client-login-panel" onClick={() => { setLoginOpen(!loginOpen); setMobileOpen(false); }} className="flex items-center gap-1 rounded-xl border border-blue-100 bg-blue-50 px-2 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue-600">
-            Client Login <ChevronDown size={14} className={loginOpen ? 'rotate-180' : ''} />
+            Client login <ChevronDown size={14} className={loginOpen ? 'rotate-180' : ''} />
           </button>
           {loginOpen && <motion.div id="client-login-panel" initial={{ opacity: 0, y: reducedMotion ? 0 : -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 0.2 }} className="absolute right-0 top-full mt-4 w-64 max-w-[calc(100vw-3rem)] rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
             <LockKeyhole size={22} className="mb-3 text-blue-600" />
-            <p className="font-bold text-slate-900">Client Login</p>
+            <p className="font-bold text-slate-900">Client login</p>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">Access your Sweetwater workspace with your approved email address.</p>
             <a href="/portal" className="mt-4 flex items-center justify-between rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700">Continue to login <ArrowUpRight size={16} /></a>
           </motion.div>}
