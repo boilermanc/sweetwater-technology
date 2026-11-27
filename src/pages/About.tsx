@@ -34,6 +34,9 @@ export const About = () => (
           <p className="mt-4 leading-7 text-slate-700">
             At Sweetwater, I build AI tools, websites, and applications. One example is LaneWise, our early-access tool for freight brokers. It takes an incoming quote request and prepares a draft for the broker to review. The broker brings the judgment. The software gives them a place to start.
           </p>
+          <a href="https://www.linkedin.com/in/clintcrowe/" className="mt-3 inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+            Clint Crowe on LinkedIn
+          </a>
         </article>
         <article className="border-t-3 border-blue-600 pt-6">
           <div className="flex flex-wrap items-center gap-4">
@@ -46,6 +49,9 @@ export const About = () => (
           <p className="mt-4 leading-7 text-slate-700">
             Later, I wrote user guides for patient check-in kiosks and helped organizations improve the way work moved through their teams. At Sweetwater, I lead implementation and training. One question I like to ask is, “If the person who usually handles this is out tomorrow, would someone else know what to do?”
           </p>
+          <a href="https://www.linkedin.com/in/shereecrowe/" className="mt-3 inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+            Sheree Crowe on LinkedIn
+          </a>
         </article>
       </div>
 
