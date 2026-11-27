@@ -72,7 +72,7 @@ test('booking page is discoverable and renders the configured booking experience
   const href = book.match(/href="(mailto:[^"]+)"/)[1].replaceAll('&amp;', '&');
   if (!enabled) assert.ok(new URL(href).searchParams.get('body').includes('free 20-minute introductory call'));
   for (const route of ['index.html','about/index.html','services/index.html','services/ai-workflow-automation/index.html','resources/try-ai-this-week/index.html','card/index.html','ai-help/index.html','app-idea/index.html']) {
-    assert.ok(html(route).includes('href="/book"'), route + ' links to internal booking');
+    assert.match(html(route), /href="\/book\/?"/, route + ' links to internal booking');
     assert.ok(!/href="https:\/\/(calendar\.google|calendly\.com)/.test(html(route)),route + ' does not redirect booking externally');
   }
 });
