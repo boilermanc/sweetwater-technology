@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PROJECTS } from '../constants';
 import type { AppProject } from '../types';
 import { WORK_GALLERY, WORK_VISUALS } from '../workGallery';
+import { WorkflowPreview } from './WorkflowPreview';
 
 const issues = [
   { title: 'The same questions, every week.', icon: MessageSquareReply, copy: 'Customers ask what you’ve answered a hundred times, and someone types it out again.', next: 'Pick one question customers ask often. Give your team a reviewed answer they can adapt before sending.' },
@@ -60,6 +61,7 @@ function WeeklyWork() {
       </div>
       <a href="/ai-lab/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-blue-800 underline underline-offset-4">Bring a task to Sweetwater AI Lab <ArrowRight size={16} aria-hidden="true" /></a>
     </div>
+    <div className="mt-8 max-w-3xl"><WorkflowPreview /></div>
   </div></section>;
 }
 
@@ -101,7 +103,7 @@ export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) =
 
     <section className="bg-white" aria-labelledby="founders-title"><div className={sectionClass}>
       <h2 id="founders-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Meet Clint and Sheree</h2>
-      <p className="mt-4 leading-7 text-slate-700">Between us: more than 25 years each in technology, in large organizations and small ones.</p>
+      <p className="mt-4 leading-7 text-slate-700">We each have more than 25 years in technology and have built more than 10 applications together.</p>
       <div className="mt-6 grid gap-5 md:grid-cols-2">
         {[
           { name: 'Clint', copy: 'Clint builds AI tools, websites, and apps around the way your business works.' },
@@ -113,7 +115,7 @@ export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) =
       </div>
       <div className="mt-4 flex flex-wrap gap-x-5">
         <a href="/about/" className="inline-flex min-h-11 items-center font-bold text-blue-700 underline">Meet the founders</a>
-        <a href="/news/clint-crowe-featured-in-chatgpt-for-pros/" className="inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Read the feature in our newsroom</a>
+        <a href="/news/clint-crowe-featured-in-chatgpt-for-pros/" className="inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Read about our ChatGPT for Pros feature</a>
       </div>
     </div></section>
 

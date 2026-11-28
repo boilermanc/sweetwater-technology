@@ -15,7 +15,7 @@ export function JanuaryLabBanner({ href }: { href: string }) {
   if (now !== null && now >= AI_LAB_JANUARY_END) return null;
   const countdown = now !== null && now < AI_LAB_JANUARY_START ? getJanuaryCountdown(now) : null;
 
-  return <section aria-label="January founding cohort" className="relative z-10 border-b border-blue-200 bg-blue-50">
+  return <section aria-label="January founding cohort" className="relative z-10 border-b border-[#ebdabc] bg-[#fff6e4]">
     <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
       <div>
         <h2 className="font-bold text-slate-900">Sweetwater AI Lab · January 2027 founding cohort</h2>

@@ -43,7 +43,7 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.match(home, /href="\/book\/"[^>]*>Book a coaching or project call/);
   assert.match(home, /href="\/book\/"[^>]*>Book a coaching call/);
   for (const route of ['/ai-help?src=homepage', '/app-idea?src=homepage', '/resources/try-ai-this-week', '#contact-form']) assert.ok(home.includes(route));
-  const headings = ['Where the week goes', 'How we work with you', 'Executive Coaching &amp; AI Lab', 'Custom Software &amp; Automation', 'What we’ve built', 'Meet Clint and Sheree', 'Not ready to talk yet? Start here.', 'Common questions', 'Less busywork. Better follow-through.'];
+  const headings = ['Where the week goes', 'See a workflow in practice', 'How we work with you', 'Executive Coaching &amp; AI Lab', 'Custom Software &amp; Automation', 'What we’ve built', 'Meet Clint and Sheree', 'Not ready to talk yet? Start here.', 'Common questions', 'Less busywork. Better follow-through.'];
   let cursor = -1;
   for (const heading of headings) {
     const position = home.indexOf(heading, cursor + 1);
