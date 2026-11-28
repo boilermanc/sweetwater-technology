@@ -1,50 +1,151 @@
-import { ArrowRight, BookOpen, Check } from 'lucide-react';
+import { ArrowRight, BookOpen, Bot, FileText, Globe, ListChecks, MessageSquareReply, Smartphone, Sparkles, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import { PROJECTS } from '../constants';
 import type { AppProject } from '../types';
+import { WORK_GALLERY, WORK_VISUALS } from '../workGallery';
 
-const featured = [
-  { id: 'lanewise', logo: '/images/lanewise-icon.png', logoWidth: 512, logoHeight: 512, type: 'AI helper', copy: 'Freight quote emails become ready-to-review drafts.' },
-  { id: 'spectiq', logo: '/images/project-logos/spectiq.svg', logoWidth: 188, logoHeight: 40, type: 'Web app', copy: 'Brings inspection inquiries, estimates and next steps together. Payment and booking connections are in progress.' },
-  { id: 'sproutify-farm', logo: '/images/project-logos/sproutify-farm.png', logoWidth: 500, logoHeight: 175, type: 'Web app', copy: 'Runs our own commercial farm: orders, seeding and harvest.' },
+const issues = [
+  { title: 'The same questions, every week.', icon: MessageSquareReply, copy: 'Customers ask what you’ve answered a hundred times, and someone types it out again.', next: 'Pick one question customers ask often. Give your team a reviewed answer they can adapt before sending.' },
+  { title: 'Proposals rebuilt from scratch.', icon: FileText, copy: 'Getting a quote ready means hunting through old documents.', next: 'Choose one kind of proposal and collect the approved information your team needs to prepare a first draft.' },
+  { title: 'Follow-up that lives in one person’s head.', icon: ListChecks, copy: 'If they’re out, it doesn’t happen.', next: 'Pick one handoff and agree on who owns the next step, where they’ll find it, and when they’ll check it.' },
 ];
 const services = [
-  { slug: 'custom-web-applications', title: 'Custom web apps', copy: 'Tools that fit how you work.' },
-  { slug: 'ai-workflow-automation', title: 'AI helpers', copy: 'AI drafts it. You approve it.' },
-  { slug: 'mobile-app-development', title: 'Mobile apps', copy: 'Useful tools for customers and crews.' },
+  { slug: 'ai-workflow-automation', title: 'AI consulting and workflow automation', icon: Bot },
+  { slug: 'custom-web-applications', title: 'Custom web applications', icon: Globe },
+  { slug: 'mobile-app-development', title: 'Mobile app development', icon: Smartphone },
 ];
+const featuredProducts = ['lanewise', 'spectiq'];
 const sectionClass = 'mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20';
+const button = 'inline-flex min-h-12 items-center justify-center rounded-full bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4';
+
+function WorkCards({ onSelectApp }: { onSelectApp: (app: AppProject) => void }) {
+  return <div className="mt-6 grid gap-4 sm:grid-cols-2">
+    {featuredProducts.map(id => {
+      const project = PROJECTS.find(app => app.id === id)!;
+      const item = WORK_GALLERY.find(work => work.id === id)!;
+      const visual = WORK_VISUALS[id];
+      const copy = id === 'spectiq' ? item.copy.replace(' Payment and booking connections are in progress.', '') : item.copy;
+      return <article key={id} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="bg-slate-900 p-4 sm:p-5">
+          <img src={visual?.image ?? project.image} alt={visual?.alt ?? project.title + ' promotional artwork'} width={visual?.width ?? project.imageWidth} height={visual?.height ?? project.imageHeight} loading="lazy" className="aspect-[16/9] w-full rounded-lg bg-white object-contain" />
+        </div>
+        <div className="p-6">
+          <h3 className="text-2xl font-black">{project.title}</h3>
+          <p className="mt-2 leading-7 text-slate-700">{copy}</p>
+          <button type="button" onClick={() => onSelectApp(project)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-4" aria-label={'Learn more about ' + project.title}>Learn more</button>
+        </div>
+      </article>;
+    })}
+  </div>;
+}
+
+function WeeklyWork() {
+  const [selected, setSelected] = useState(0);
+  return <section id="week-section" className="scroll-mt-24 bg-white" aria-labelledby="week-title"><div className={sectionClass}>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <h2 id="week-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Where the week goes</h2>
+      <p className="max-w-sm text-sm leading-6 text-slate-700">Choose the task that sounds familiar for a practical first step.</p>
+    </div>
+    <div role="group" aria-label="Recurring work" className="mt-7 grid gap-4 md:grid-cols-3">
+      {issues.map((issue, index) => <button type="button" key={issue.title} aria-pressed={selected === index} onClick={() => setSelected(index)} className={'rounded-2xl border-2 p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ' + (selected === index ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-slate-50 hover:border-blue-300')}>
+        <span className={'inline-flex size-10 items-center justify-center rounded-xl ' + (selected === index ? 'bg-blue-700 text-white' : 'bg-blue-100 text-blue-800')}><issue.icon size={20} aria-hidden="true" /></span>
+        <span className="mt-4 block text-lg font-bold text-slate-900">{issue.title}</span>
+        <span className="mt-2 block leading-7 text-slate-700">{issue.copy}</span>
+      </button>)}
+    </div>
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+      <div aria-live="polite" className="max-w-2xl">
+        <p className="text-sm font-bold text-blue-800">Try this first</p>
+        <p className="mt-1 leading-7 text-slate-800">{issues[selected].next}</p>
+      </div>
+      <a href="/ai-lab/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-blue-800 underline underline-offset-4">Bring a task to Sweetwater AI Lab <ArrowRight size={16} aria-hidden="true" /></a>
+    </div>
+  </div></section>;
+}
 
 export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) => void }) {
   return <>
-    <section id="portfolio" className="scroll-mt-24 border-y border-slate-800 bg-slate-950" aria-labelledby="proof-title"><div className={sectionClass}>
-      <div className="flex flex-wrap items-end justify-between gap-5"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-300">Ideas put into practice</p><h2 id="proof-title" className="mt-4 text-3xl font-black tracking-tight text-white sm:text-4xl">Real products. Built around real work.</h2></div><a href="/work" className="font-bold text-blue-300 hover:underline">See all our work →</a></div>
-      <p className="mt-5 leading-7 text-slate-300">We don’t just advise on AI. We build with it every day.</p><div className="mt-8 grid gap-6 md:grid-cols-3">{featured.map(item => {
-        const project = PROJECTS.find(app => app.id === item.id)!;
-        return <article key={item.id} className="flex flex-col overflow-hidden rounded-3xl border border-slate-700 bg-slate-900 shadow-sm">
-          <div className="flex aspect-[16/10] items-center justify-center bg-slate-50 p-8"><img src={item.logo} alt={project.title + ' logo'} width={item.logoWidth} height={item.logoHeight} loading="lazy" className={item.id === 'lanewise' ? 'h-28 w-28 object-contain' : 'h-auto max-h-32 w-full max-w-64 object-contain'} /></div>
-          <div className="flex flex-1 flex-col p-6"><p className="mb-3 text-xs font-bold uppercase tracking-widest text-blue-300">{item.type}{item.id !== 'sproutify-farm' && ' · Early access'}</p><h3 className="text-xl font-black text-white">{project.title}</h3><p className="mt-3 flex-1 leading-7 text-slate-300">{item.copy}</p><button onClick={() => onSelectApp(project)} className="mt-5 inline-flex min-h-11 items-center gap-2 self-start rounded-lg font-bold text-blue-300 hover:underline focus-visible:outline-2 focus-visible:outline-blue-300" aria-label={'Learn more about ' + project.title}>Learn more <ArrowRight size={18} aria-hidden="true" /></button></div>
-        </article>;
-      })}</div>
-    </div></section>
-    <section className="bg-white" aria-labelledby="problems-title"><div className={sectionClass}>
-      <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-700">For small and growing businesses</p>
-      <h2 id="problems-title" className="mt-4 max-w-2xl text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Win the work. Keep it moving.</h2>
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">{['Get quotes out sooner', 'Follow up before interest fades', 'Know the next step on every deal', 'Connect the tools your team already uses', 'Stop copying the same details twice', 'Make handoffs clear from sales to delivery'].map(text => <p key={text} className="flex gap-3 rounded-2xl border border-slate-200 bg-white/80 p-5 font-semibold text-slate-700"><Check className="shrink-0 text-blue-600" size={20} aria-hidden="true" />{text}</p>)}</div>
-      <p className="mt-5 max-w-2xl leading-7 text-slate-600">A slow reply can cost you good work. Disconnected tools can slow down everything that follows. We help connect inquiries, quotes, schedules and follow-ups, so information moves with the job and your team knows what comes next.</p>
-    </div></section>
-    <section className="border-y border-slate-200 bg-slate-100" aria-labelledby="process-title"><div className={sectionClass}>
-      <div className="rounded-[2rem] border border-blue-100 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-7 sm:p-10">
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-700">People first. Practical steps.</p>
-        <h2 id="process-title" className="mt-4 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Start with one problem.</h2>
-        <p className="mt-5 max-w-2xl leading-7 text-slate-600">Clint brings the software-building experience. Sheree brings experience in implementation, training and helping teams adopt new systems.</p>
-        <ol className="mt-8 grid gap-6 md:grid-cols-3">{[['Understand the work', 'Tell us what’s difficult and who it affects.'], ['Agree what’s worth changing', 'We define the scope and price before paid work begins.'], ['Build it. Help your team use it.', 'Testing, training and handover are part of the work.']].map(([title, copy], i) => <li key={title}><span className="text-sm font-bold text-blue-600">0{i + 1}</span><h3 className="mt-3 text-lg font-bold text-slate-900">{title}</h3><p className="mt-2 leading-7 text-slate-600">{copy}</p></li>)}</ol>
-        <a href="/about" className="mt-8 inline-block font-bold text-blue-700 hover:underline">Meet Clint and Sheree →</a>
+    <WeeklyWork />
+
+    <section className="border-y border-blue-100 bg-blue-50" aria-labelledby="paths-title"><div className={sectionClass}>
+      <h2 id="paths-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">How we work with you</h2>
+      <div className="mt-7 grid gap-5 md:grid-cols-2">
+        <article className="flex flex-col rounded-3xl border border-slate-800 bg-slate-950 p-6 text-white sm:p-8">
+          <p className="inline-flex items-center gap-2 self-start rounded-full bg-blue-950 px-3 py-1.5 text-sm font-bold text-blue-200"><Sparkles size={16} className="shrink-0" aria-hidden="true" /> Start here</p>
+          <h3 className="mt-3 text-2xl font-black">Executive Coaching &amp; AI Lab</h3>
+          <p className="mt-3 leading-7 text-slate-200">In one-on-one coaching, owners and executives work with Sheree to find where AI fits, try it on a real task, and decide how to bring it into their team’s day-to-day work.</p>
+          <p className="mt-3 grow leading-7 text-slate-200">In Sweetwater AI Lab, bring one task that slows your team down each week. Build and test an AI-assisted workflow with Clint and Sheree in the January 2027 founding cohort. The Lab is a paid program. Pricing and the schedule go to the January list first.</p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a href="/ai-lab/#interest" className={button + ' focus-visible:outline-blue-300'}>Join the January list</a>
+            <a href="/book/" className="inline-flex min-h-11 items-center font-semibold text-blue-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Book a coaching call</a>
+          </div>
+        </article>
+        <article className="flex flex-col rounded-3xl border border-blue-200 bg-white p-6 sm:p-8">
+          <p className="inline-flex items-center gap-2 self-start rounded-full bg-slate-100 px-3 py-1.5 text-sm font-bold text-slate-800"><Wrench size={16} aria-hidden="true" /> Next step</p>
+          <h3 className="mt-3 text-2xl font-black text-slate-900">Custom Software &amp; Automation</h3>
+          <p className="mt-3 leading-7 text-slate-700">When a workflow needs more than off-the-shelf tools, we design, build, and roll out custom AI helpers, web apps, mobile apps, and integrations. We work with your team to fit the software into the way they already work.</p>
+          <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+            {services.map(service => <li key={service.slug}><a className="flex h-full min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 font-semibold text-blue-800 underline underline-offset-4 hover:border-blue-300 sm:flex-col sm:items-start" href={'/services/' + service.slug + '/'}><service.icon size={17} className="shrink-0" aria-hidden="true" />{service.title}</a></li>)}
+          </ul>
+          <a className="inline-flex min-h-11 items-center self-start font-semibold text-blue-800 underline underline-offset-4" href="/app-idea?src=homepage">Have an app idea?</a>
+          <a href="/book/" className="mt-3 inline-flex min-h-12 items-center justify-center self-start rounded-full border border-blue-700 px-5 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4">Book a free 20-minute call</a>
+        </article>
       </div>
-      <div className="mt-8 grid items-center gap-8 rounded-3xl border border-slate-200 bg-white/80 p-7 md:grid-cols-2"><img src="/images/openai-greenhouse-visit.jpg" alt="Clint and Sheree Crowe with visiting OpenAI team members in the Sweetwater Urban Farms greenhouse" width={575} height={587} loading="lazy" className="max-h-80 w-full rounded-2xl object-cover" /><div><h3 className="text-2xl font-black text-slate-900">Built by people who run a business, too.</h3><p className="mt-4 leading-7 text-slate-600">Our greenhouse keeps the work practical. Plants need tending, orders need filling, and the tools have to help the people doing the job.</p><a href="/about" className="mt-5 inline-flex min-h-11 items-center font-bold text-blue-700 underline">Meet Clint and Sheree →</a><p className="mt-3 text-sm leading-6 text-slate-500">Pictured with OpenAI team members during their greenhouse visit.</p></div></div>
-      <div className="mt-6 grid gap-4 md:grid-cols-3">{services.map(service => <a key={service.slug} href={'/services/' + service.slug} className="rounded-2xl border border-slate-200 bg-white/75 p-6 hover:border-blue-300"><h3 className="font-bold text-slate-900">{service.title}</h3><p className="mt-2 leading-6 text-slate-600">{service.copy}</p><span className="mt-4 inline-block text-sm font-bold text-blue-700">Learn more →</span></a>)}</div>
     </div></section>
-    <section className="bg-white" aria-labelledby="guide-title"><div className={sectionClass}>
-      <div className="flex flex-col gap-6 rounded-3xl border border-slate-200 bg-white/80 p-7 sm:flex-row sm:items-center sm:p-10"><BookOpen size={38} className="shrink-0 text-blue-600" aria-hidden="true" /><div className="flex-1"><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Free guide</p><h2 id="guide-title" className="mt-3 text-2xl font-black text-slate-900">New to AI? Start here.</h2><p className="mt-3 leading-7 text-slate-600">Five simple things to try this week. No technical skills needed.</p></div><a href="/resources/try-ai-this-week" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-slate-900 px-6 py-3 font-bold text-white hover:bg-blue-700">Read the guide <ArrowRight size={18} aria-hidden="true" /></a></div>
+
+    <section id="portfolio" className="scroll-mt-24 bg-slate-50 text-slate-900" aria-labelledby="work-title"><div className={sectionClass}>
+      <h2 id="work-title" className="text-3xl font-black tracking-tight sm:text-4xl">What we’ve built</h2>
+      <WorkCards onSelectApp={onSelectApp} />
+      <a href="/work/" className="mt-5 inline-flex min-h-11 items-center font-bold text-blue-700 underline">See all our work</a>
+    </div></section>
+
+    <section className="bg-white" aria-labelledby="founders-title"><div className={sectionClass}>
+      <h2 id="founders-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Meet Clint and Sheree</h2>
+      <p className="mt-4 leading-7 text-slate-700">Between us: more than 25 years each in technology, in large organizations and small ones.</p>
+      <div className="mt-6 grid gap-5 md:grid-cols-2">
+        {[
+          { name: 'Clint', copy: 'Clint builds AI tools, websites, and apps around the way your business works.' },
+          { name: 'Sheree', copy: 'Sheree leads executive coaching, implementation, and team training. She helps leaders and their teams decide when to use AI, what to check, and who takes the next step.' },
+        ].map(founder => <article key={founder.name} className="flex flex-wrap items-start gap-4 rounded-2xl border border-slate-200 p-5 sm:flex-nowrap">
+          <img src={'/images/' + founder.name.toLowerCase() + '-crowe-portrait.png'} alt={'Portrait of ' + founder.name + ' Crowe'} width="88" height="88" loading="lazy" className="shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 basis-36"><h3 className="text-xl font-bold text-slate-900">{founder.name} Crowe</h3><p className="mt-2 leading-7 text-slate-700">{founder.copy}</p></div>
+        </article>)}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-x-5">
+        <a href="/about/" className="inline-flex min-h-11 items-center font-bold text-blue-700 underline">Meet the founders</a>
+        <a href="/news/clint-crowe-featured-in-chatgpt-for-pros/" className="inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Read the feature in our newsroom</a>
+      </div>
+    </div></section>
+
+    <section className="bg-slate-50" aria-labelledby="guide-title"><div className={sectionClass}>
+      <div className="rounded-3xl border border-blue-200 bg-white p-6 shadow-sm sm:p-9">
+        <div className="flex flex-wrap items-center gap-5">
+          <BookOpen size={34} className="shrink-0 text-blue-700" aria-hidden="true" />
+          <div className="flex-1 basis-56">
+          <h2 id="guide-title" className="text-2xl font-black text-slate-900">Not ready to talk yet? Start here.</h2>
+          <p className="mt-3 leading-7 text-slate-700">Set aside 15 minutes today. Pick one exercise from our free guide, Try AI This Week, and test it on a task you already do.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <a href="/resources/try-ai-this-week/" className={button + ' gap-2'}>Read the free AI guide <ArrowRight size={18} aria-hidden="true" /></a>
+            <a className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline underline-offset-4" href="/ai-help?src=homepage">Explore practical AI</a>
+          </div>
+        </div>
+        <details className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <summary className="cursor-pointer font-semibold text-blue-800">Try a sample prompt</summary>
+          <p className="mt-3 leading-7 text-slate-700">Use fictional questions and approved answers for this example.</p>
+          <blockquote className="mt-3 border-l-2 border-blue-500 pl-3 leading-7 text-slate-900">Group these fictional customer questions by topic. Using the approved answers, draft a short reply for each group. Flag anything that needs a team member’s judgment.</blockquote>
+        </details>
+      </div>
     </div></section>
   </>;
+}
+
+export function HomeClosing() {
+  return <section className="bg-slate-950 text-white" aria-labelledby="closing-title"><div className={sectionClass}>
+    <h2 id="closing-title" className="text-3xl font-black tracking-tight sm:text-5xl">Less busywork. Better follow-through.</h2>
+    <div className="mt-6 flex flex-wrap gap-4">
+      <a href="/ai-lab/#interest" className={button + ' focus-visible:outline-blue-300'}>Join the January list</a>
+      <a href="/book/" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-200 px-5 py-3 font-bold text-blue-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-4">Book a coaching or project call</a>
+    </div>
+  </div></section>;
 }

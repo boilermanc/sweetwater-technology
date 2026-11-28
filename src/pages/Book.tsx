@@ -13,7 +13,7 @@ export function Book() {
         <ul className="mt-4 list-disc space-y-3 pl-5 leading-7 text-slate-600">
           <li>What’s taking too much time or slipping through the cracks.</li>
           <li>Where better follow-ups or connected systems could help.</li>
-          <li>Whether there’s a practical next step worth exploring.</li>
+          <li>Whether executive coaching, team training, or a custom software project makes sense for you.</li>
         </ul>
         <p className="mt-6 leading-7 text-slate-600">No preparation needed, and no obligation to start a project. Any paid work comes with an agreed scope and price.</p>
         <a href="/resources/try-ai-this-week" className="mt-8 inline-flex min-h-11 items-center font-bold text-blue-700 underline">Coming from the guide? Read it online →</a>

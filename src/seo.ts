@@ -1,6 +1,7 @@
 import { AI_SERVICES_COPY, SERVICES_COPY } from './servicesContent';
 import { CONTINUUM_PAPER, HEADWATERS_INTRO } from './headwaters';
 import { ABOUT_DESCRIPTION } from './content';
+import { AI_LAB_DESCRIPTION, AI_LAB_TITLE } from './aiLabContent';
 import { HOME_DESCRIPTION, HOME_FAQS } from './homeContent';
 import { findNewsArticle, NEWS_ARTICLES } from './news';
 import { findService, findWorkProfile, SERVICES, WORK_PROFILES } from './marketing';
@@ -111,6 +112,19 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
       type: 'website',
       jsonLd: [organization],
       robots: 'noindex, follow',
+    };
+  }
+
+  if (path === '/ai-lab') {
+    return {
+      title: AI_LAB_TITLE,
+      description: AI_LAB_DESCRIPTION,
+      canonical,
+      type: 'website',
+      jsonLd: [organization, breadcrumbJsonLd([
+        { name: 'Home', url: `${SITE_URL}/` },
+        { name: 'AI Lab', url: canonical },
+      ])],
     };
   }
 
@@ -417,6 +431,7 @@ export const PRERENDER_ROUTES = [
   '/portal',
   '/',
   '/about',
+  '/ai-lab',
   '/card',
   '/card/test',
   '/card/email-preview',

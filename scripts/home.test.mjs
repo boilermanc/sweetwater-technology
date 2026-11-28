@@ -21,13 +21,57 @@ test('contact maps to the shared inquiry contract without adding marketing conse
   const email = new URL(homeContactEmail(details)); assert.equal(email.protocol, 'mailto:');
   assert.ok(email.searchParams.get('body').includes(details.message));
 });
+
+test('January countdown uses the New Year in Eastern time and never goes negative', async () => {
+  const content = readFileSync(new URL('../src/aiLabContent.ts', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(content, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
+  const { AI_LAB_JANUARY_START, AI_LAB_JANUARY_END, getJanuaryCountdown } = await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
+  assert.equal(AI_LAB_JANUARY_START, Date.parse('2027-01-01T05:00:00Z'));
+  assert.equal(AI_LAB_JANUARY_END, Date.parse('2027-02-01T05:00:00Z'));
+  assert.deepEqual(getJanuaryCountdown(Date.parse('2026-12-30T02:30:00Z')), { days: 2, hours: 2, minutes: 30 });
+  assert.deepEqual(getJanuaryCountdown(AI_LAB_JANUARY_START - 1), { days: 0, hours: 0, minutes: 1 });
+  assert.deepEqual(getJanuaryCountdown(AI_LAB_JANUARY_START), { days: 0, hours: 0, minutes: 0 });
+  assert.deepEqual(getJanuaryCountdown(AI_LAB_JANUARY_END), { days: 0, hours: 0, minutes: 0 });
+});
+
 test('prerendered homepage, guide and catalog preserve the agreed journeys', () => {
   const html = file => readFileSync(new URL('../dist/' + file, import.meta.url), 'utf8');
   const home = html('index.html');
-  assert.match(home, /Practical AI for Your Business/); assert.match(home, /Find better ways to use/);
+  assert.match(home, /Practical AI for Your Business/);
+  assert.match(home, /Put AI to work in your business, <span[^>]*>not just in another chat\./);
+  assert.match(home, /href="\/ai-lab\/"[^>]*>Explore Sweetwater AI Lab/);
+  assert.match(home, /href="\/book\/"[^>]*>Book a coaching or project call/);
+  assert.match(home, /href="\/book\/"[^>]*>Book a coaching call/);
   for (const route of ['/ai-help?src=homepage', '/app-idea?src=homepage', '/resources/try-ai-this-week', '#contact-form']) assert.ok(home.includes(route));
-  assert.equal((home.match(/<article/g) || []).length, 3);
-  assert.ok(!home.includes('contact-subject')); assert.equal(home.includes('Online sending is not connected yet'), process.env.VITE_HOME_CONTACT_ENABLED !== 'true');
+  const headings = ['Where the week goes', 'How we work with you', 'Executive Coaching &amp; AI Lab', 'Custom Software &amp; Automation', 'What we’ve built', 'Meet Clint and Sheree', 'Not ready to talk yet? Start here.', 'Common questions', 'Less busywork. Better follow-through.'];
+  let cursor = -1;
+  for (const heading of headings) {
+    const position = home.indexOf(heading, cursor + 1);
+    assert.ok(position > cursor, heading + ' missing or out of order');
+    cursor = position;
+  }
+  assert.ok(home.includes('href="/ai-lab/#interest"'));
+  assert.match(home, /href="\/ai-lab\/#executive-coaching"[^>]*>Executive Coaching/);
+  const lab = html('ai-lab/index.html');
+  for (const [page, href] of [[home, '/ai-lab/#interest'], [lab, '#interest']]) {
+    const banner = page.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.ok(banner.includes('Sweetwater AI Lab · January 2027 founding cohort'));
+    assert.ok(banner.includes('href="' + href + '"'));
+    assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
+    assert.match(page, /<header\b[^>]*class="sticky\b/);
+    assert.ok(page.indexOf('</header>') < page.indexOf(banner));
+    assert.ok(page.indexOf(banner) < page.indexOf('<h1'), 'Banner should appear before the hero heading');
+  }
+  assert.match(lab, /<section id="executive-coaching"[\s\S]*?href="\/book\/"[^>]*>Book a coaching call/);
+  assert.match(lab, /href="\/services\/"[^>]*>build the software or integration with you/);
+  assert.match(lab, /id="interest-title"[^>]*>Join the January list/);
+  const featuredWork = home.match(/<section id="portfolio"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.deepEqual([...featuredWork.matchAll(/aria-label="Learn more about ([^"]+)"/g)].map(([, title]) => title), ['LaneWise', 'SpectIQ']);
+  assert.doesNotMatch(featuredWork, /Early access|Payment and booking connections are in progress/);
+  assert.match(featuredWork, /href="\/work\/"[^>]*>See all our work/);
+  assert.ok(!home.includes('contact-subject'));
+  assert.ok(!home.includes('Online sending is not connected yet'));
+  assert.equal(home.includes('aria-label="Contact Sweetwater"'), process.env.VITE_HOME_CONTACT_ENABLED === 'true' && Boolean(process.env.VITE_BOOKING_TURNSTILE_SITE_KEY?.trim()));
   const guide = html('resources/try-ai-this-week/index.html');
   assert.match(guide, /Five things to try this week/); assert.match(guide, /fictional/); assert.match(guide, /"@type":"Article"/);
   assert.ok(html('sitemap.xml').includes('/resources/try-ai-this-week'));
@@ -40,7 +84,7 @@ test('footer destinations, published legal pages and the printable guide are ava
   const html = file => readFileSync(new URL('../dist/' + file, import.meta.url), 'utf8');
   const home = html('index.html');
   for (const link of ['/terms', '/privacy', '/#contact-form', '/portal', '/headwaters/', '/downloads/try-ai-this-week.pdf']) assert.ok(home.includes('href="' + link + '"'), link);
-  assert.ok(home.includes('New to AI? Dip your toe in'));
+  assert.ok(home.includes('Not ready to talk yet? Start here.'));
   assert.ok(!html('work/index.html').includes('Alison.'));
   assert.ok(!html('work/index.html').includes('Shane'));
   assert.equal(readFileSync(new URL('../dist/downloads/try-ai-this-week.pdf', import.meta.url)).subarray(0,5).toString(), '%PDF-');
@@ -65,7 +109,7 @@ test('booking page is discoverable and renders the configured booking experience
     assert.ok(!book.includes('Your call is booked.'));
   } else {
     assert.ok(book.includes('only booked once we confirm'));
-    assert.ok(book.includes('Online sending is not connected yet'));
+    assert.ok(book.includes('Email team@sweetwater.technology'));
   }
   assert.ok(html('sitemap.xml').includes('/book/</loc>'));
   assert.ok(html('index.html').includes('href="/book"'));

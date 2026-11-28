@@ -20,6 +20,12 @@ For production verification, submit a clearly labeled test through the real form
 
 Rollback: disable the contact flag and redeploy to restore the explicit email fallback. Restore the previous n8n published version if backend behavior must be rolled back. Preserve saved inquiries and their notification state; do not clear the queue as part of a frontend rollback. The pre-change workflow exports were downloaded before publication. No database schema or credential change was needed for this release.
 
+## AI Lab interest
+
+The Lab uses the same endpoint and Turnstile action. The workflow converts `ai-lab-interest` requests into the existing inquiry contract with source `website:/ai-lab-january-2027`. Business type and the four allowlisted, 100-character UTM fields travel in `context`; the optional tips opt-in travels in `consent.aiLabUpdates`. General marketing consent stays false. The checkbox records consent for follow-up and does not subscribe anyone to an external list.
+
+The Lab uses its email fallback until the updated n8n workflow is published and persistence is verified with a fictional record, including its source, UTM values, and opt-in. Then set the GitHub Actions repository variable `VITE_AI_LAB_INTEREST_ENABLED=true` for the next authorized deploy. If the intake contract strips any fields, keep the fallback active while correcting storage. To roll back the form, unset the variable and redeploy.
+
 ## October 18 content refresh
 
 Home, Services, AI services, and About share the business-owner voice and navigation. Home leads with practical AI and focused proof, followed by everyday outcomes and the greenhouse story. Work has type filters and excludes personal/family projects while retaining existing detail interactions. LaneWise and SpectIQ use screenshots of their public websites, labeled accurately; Sproutify Farm retains its farm photograph rather than exposing private app data. Headwaters includes the beginner guide, whose canonical route remains under Resources. Terms and Privacy are published with the owner-approved 12-month inquiry policy; see [the manual monthly review procedure](inquiry-retention.md).

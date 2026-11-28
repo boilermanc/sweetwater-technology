@@ -5,7 +5,6 @@ import { SweetwaterLogo } from './SweetwaterLogo';
 
 const NAV_LINKS = [
   { href: '/about', label: 'About' },
-  { href: '/services', label: 'Services' },
   { href: '/work', label: 'Work' },
   { href: '/news', label: 'News' },
   { href: '/resources', label: 'Resources' },
@@ -14,12 +13,54 @@ const NAV_LINKS = [
   { href: '/book/', label: 'Book a free 20-minute call' },
 ];
 
-export const Header: React.FC = () => {
+const PROGRAM_LINKS = [
+  { href: '/ai-lab/#executive-coaching', label: 'Executive Coaching' },
+  { href: '/ai-lab/', label: 'Sweetwater AI Lab' },
+  { href: '/services/', label: 'Services' },
+];
+
+function Programs({ dark = false, mobile = false, onNavigate }: { dark?: boolean; mobile?: boolean; onNavigate?: () => void }) {
+  const colors = dark ? 'text-slate-100 hover:text-blue-200' : 'text-slate-600 hover:text-blue-700';
+  return <details className="relative" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+  }} onKeyDown={event => {
+    if (event.key !== 'Escape' || !event.currentTarget.open) return;
+    event.currentTarget.open = false;
+    event.currentTarget.querySelector('summary')?.focus();
+    event.stopPropagation();
+  }}>
+    <summary className={`flex cursor-pointer list-none items-center gap-1 rounded-sm border-0 outline-none [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-solid ${dark ? 'focus-visible:outline-blue-200' : 'focus-visible:outline-blue-600'} ${mobile ? 'px-4 py-3 text-lg font-bold text-slate-900' : 'text-sm font-semibold transition-colors ' + colors}`}>
+      Programs <ChevronDown size={15} aria-hidden="true" />
+    </summary>
+    <div className={mobile ? 'ml-4 border-l border-blue-100 pl-3' : 'absolute left-0 top-full mt-2 w-52 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl'}>
+      {PROGRAM_LINKS.map(link => <a key={link.href} href={link.href} onClick={onNavigate} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-slate-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">{link.label}</a>)}
+    </div>
+  </details>;
+}
+
+export const Header: React.FC<{ darkOverHero?: boolean; sticky?: boolean }> = ({ darkOverHero = false, sticky = false }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const loginRef = useRef<HTMLDivElement>(null);
   const loginButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const [overHero, setOverHero] = useState(darkOverHero);
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!darkOverHero) return;
+    const hero = document.getElementById('top');
+    if (!hero) return;
+    const update = () => setOverHero(hero.getBoundingClientRect().bottom > (header.current?.offsetHeight ?? 72));
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [darkOverHero]);
+  const dark = darkOverHero && overHero;
 
   useEffect(() => {
     if (!loginOpen) return;
@@ -40,9 +81,10 @@ export const Header: React.FC = () => {
   return (
     <>
       <motion.header
+        ref={header}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
-        className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between backdrop-blur-xl bg-white/70 border-b border-white/20 gap-2"
+        className={(sticky ? 'sticky' : 'fixed inset-x-0') + ' top-0 z-50 flex items-center justify-between gap-2 border-b px-4 py-3 backdrop-blur-xl sm:px-6 sm:py-4 ' + (dark ? 'border-slate-800 bg-slate-950' : 'border-white/20 ' + (darkOverHero ? 'bg-white/90' : 'bg-white/70'))}
       >
         <a
           href="/"
@@ -51,14 +93,16 @@ export const Header: React.FC = () => {
         >
           <SweetwaterLogo
             animated
+            reversed={dark}
             markClassName="h-9 w-9 sm:h-10 sm:w-10 drop-shadow-md"
             className="scale-90 origin-left sm:scale-100"
           />
         </a>
 
         <nav className="hidden xl:flex items-center gap-4">
+          <Programs dark={dark} />
           {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href} className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors">
+            <a key={link.href} href={link.href} className={'text-sm font-semibold transition-colors ' + (dark ? 'text-slate-100 hover:text-blue-200' : 'text-slate-600 hover:text-blue-700')}>
               {link.label}
             </a>
           ))}
@@ -79,7 +123,7 @@ export const Header: React.FC = () => {
         <button
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           onClick={() => { setMobileOpen(!mobileOpen); setLoginOpen(false); }}
-          className="xl:hidden text-slate-900 p-1"
+          className={'p-1 xl:hidden ' + (dark ? 'text-white' : 'text-slate-900')}
         >
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -116,6 +160,7 @@ export const Header: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-2 p-6">
+                <Programs mobile onNavigate={() => setMobileOpen(false)} />
                 {NAV_LINKS.map((link, i) => (
                   <motion.a
                     key={link.href}

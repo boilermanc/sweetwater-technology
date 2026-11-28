@@ -20,6 +20,7 @@ jobs:
     env:
       LIVE_URL: https://sweetwater.technology
       VITE_HOME_CONTACT_ENABLED: "true"
+      VITE_AI_LAB_INTEREST_ENABLED: ${{ vars.VITE_AI_LAB_INTEREST_ENABLED }}
       VITE_BOOKING_ENABLED: ${{ vars.VITE_BOOKING_ENABLED }}
       VITE_BOOKING_TURNSTILE_SITE_KEY: ${{ vars.VITE_BOOKING_TURNSTILE_SITE_KEY }}
       VITE_AI_VISIBILITY_URL: ${{ vars.VITE_AI_VISIBILITY_URL }}
@@ -76,9 +77,7 @@ jobs:
           test "$VITE_PORTAL_AUTH_READY" = "true"
           test -n "$VITE_PORTAL_SUPABASE_URL"
           test -n "$VITE_PORTAL_SUPABASE_PUBLISHABLE_KEY"
-          if [ "$VITE_BOOKING_ENABLED" = "true" ]; then
-            test -n "$VITE_BOOKING_TURNSTILE_SITE_KEY"
-          fi
+          test -n "$VITE_BOOKING_TURNSTILE_SITE_KEY"
           npm run build
           npm run lint
           node --test scripts/*.test.mjs

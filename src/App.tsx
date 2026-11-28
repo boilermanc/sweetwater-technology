@@ -2,9 +2,8 @@ import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
-import { PressFeature } from './components/PressFeature';
-import { FloatingAiGuide } from './components/FloatingAiGuide';
-import { HomeSections } from './components/HomeSections';
+import { JanuaryLabBanner } from './components/JanuaryLabBanner';
+import { HomeClosing, HomeSections } from './components/HomeSections';
 import { Contact } from './components/Contact';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import type { AppProject } from './types';
@@ -26,6 +25,7 @@ import { ResourcesIndex, ResourceDetail, ResourceDownload } from './pages/Resour
 import { findResource } from './resources';
 import { AiVisibility } from './pages/AiVisibility';
 import { About } from './pages/About';
+import { AiLab } from './pages/AiLab';
 import { Portfolio } from './pages/Portfolio';
 import { SweetwaterLogo } from './components/SweetwaterLogo';
 
@@ -91,19 +91,21 @@ const App: React.FC<AppProps> = ({ path }) => {
     return <CardLanding />;
   }
 
+  const showJanuaryBanner = currentPath === '/' || currentPath === '/ai-lab';
+
   return (
     <div className="relative min-h-screen selection:bg-blue-100 selection:text-blue-800 transition-colors duration-700">
       <AnimatedBackground texture="flow" />
 
-      {currentPath !== '/portfolio' && <Header />}
+      {currentPath !== '/portfolio' && <Header darkOverHero={currentPath === '/'} sticky={showJanuaryBanner} />}
+      {showJanuaryBanner && <JanuaryLabBanner href={currentPath === '/ai-lab' ? '#interest' : '/ai-lab/#interest'} />}
 
       {currentPath === '/' ? (
         <main className="relative z-10">
           <Hero />
-          <PressFeature />
           <HomeSections onSelectApp={setSelectedApp} />
           <Contact />
-          <FloatingAiGuide />
+          <HomeClosing />
         </main>
       ) : currentPath === '/terms' || currentPath === '/privacy' ? (
         <LegalPage kind={currentPath === '/terms' ? 'terms' : 'privacy'} />
@@ -115,6 +117,8 @@ const App: React.FC<AppProps> = ({ path }) => {
         <Portfolio onSelectApp={setSelectedApp} />
       ) : currentPath === '/about' ? (
         <About />
+      ) : currentPath === '/ai-lab' ? (
+        <AiLab />
       ) : currentPath === '/headwaters' ? (
         <HeadwatersPage />
       ) : currentPath === '/headwaters/continuum' ? (
