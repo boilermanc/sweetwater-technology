@@ -14,7 +14,7 @@ export const Hero = () => (
         <a href="/ai-lab/" className="inline-flex min-h-12 items-center rounded-full bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">
           Explore the January AI Cohort <ArrowRight size={17} className="ml-2" aria-hidden="true" />
         </a>
-        <a href="/book/" className="inline-flex min-h-11 items-center font-semibold text-blue-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+        <a href="/book/" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-200 px-6 py-3 font-bold text-blue-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">
           Book a coaching or project call
         </a>
       </div>

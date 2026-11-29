@@ -79,7 +79,7 @@ export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) =
           <p className="mt-3 grow leading-7 text-slate-200">We’re putting together a January AI Cohort for owners and small teams who want to try AI on a task they do every week. Join the January list to hear when the format, schedule, and pricing are ready.</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             <a href="/ai-lab/#interest" className={button + ' focus-visible:outline-blue-300'}>Join the January list</a>
-            <a href="/book/" className="inline-flex min-h-11 items-center font-semibold text-blue-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Book a coaching call</a>
+            <a href="/book/" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-200 px-6 py-3 font-bold text-blue-200 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">Book a coaching call</a>
           </div>
         </article>
         <article className="flex flex-col rounded-3xl border border-blue-200 bg-white p-6 sm:p-8">
