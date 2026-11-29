@@ -115,6 +115,15 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
     };
   }
 
+  if (path === '/trace') {
+    return {
+      title: 'Sweetwater Trace | Workflow Playbooks for Your Team',
+      description: 'See how Sweetwater Trace turns team walkthroughs into a practical playbook. Explore a fictional painting estimate and book a 20-minute demo.',
+      canonical, type: 'website',
+      jsonLd: [organization, breadcrumbJsonLd([{ name: 'Home', url: SITE_URL + '/' }, { name: 'Sweetwater Trace', url: canonical }])],
+    };
+  }
+
   if (path === '/ai-lab') {
     return {
       title: AI_LAB_TITLE,
@@ -432,6 +441,7 @@ export const PRERENDER_ROUTES = [
   '/',
   '/about',
   '/ai-lab',
+  '/trace',
   '/card',
   '/card/test',
   '/card/email-preview',

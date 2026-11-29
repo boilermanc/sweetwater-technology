@@ -7,6 +7,7 @@ import { fixtures } from './fixtures.ts'
 import { RequestError } from './actions.ts'
 
 export interface Store {
+  insert(data: ClientData): Promise<void>
   listIds(): Promise<string[]>
   read(clientId: string): Promise<ClientData | undefined>
   save(data: ClientData, expected: number): Promise<void>
@@ -22,7 +23,22 @@ export function fileStore(directory: string): Store {
   if (!existsSync(path)) writeFileSync(path, JSON.stringify(fixtures()), { flag: 'wx', mode: 0o600 })
   const read = async () => JSON.parse(await readFile(path, 'utf8')) as ClientData[]
   let pendingWrite = Promise.resolve()
+  function update(change: (rows: ClientData[]) => void) {
+    const write = pendingWrite.then(async () => {
+      const rows = await read()
+      change(rows)
+      await writeFile(path + '.new', JSON.stringify(rows), { mode: 0o600 })
+      await rename(path + '.new', path)
+    })
+    pendingWrite = write.catch(() => {})
+    return write
+  }
   return {
+    insert(data) {
+      return update((rows) => {
+        if (!rows.some((row) => row.client.id === data.client.id)) rows.push(data)
+      })
+    },
     async listIds() {
       return (await read()).map((row) => row.client.id)
     },
@@ -30,16 +46,11 @@ export function fileStore(directory: string): Store {
       return (await read()).find((row) => row.client.id === id)
     },
     save(data, expected) {
-      const write = pendingWrite.then(async () => {
-        const rows = await read()
+      return update((rows) => {
         const index = rows.findIndex((row) => row.client.id === data.client.id)
         if (rows[index]?.revision !== expected) conflict()
         rows[index] = { ...data, revision: expected + 1 }
-        await writeFile(path + '.new', JSON.stringify(rows), { mode: 0o600 })
-        await rename(path + '.new', path)
       })
-      pendingWrite = write.catch(() => {})
-      return write
     },
   }
 }
@@ -53,6 +64,13 @@ export function trellisStore(secret: string, transport: typeof fetch = fetch) {
   })
   const table = () => db.from('sw_trace_clients')
   const store: Store & { seedFictionalClients(): Promise<void> } = {
+    async insert({ client, studies, pilot }) {
+      const { error } = await table().upsert([{ id: client.id, payload: { client, studies, pilot } }], {
+        onConflict: 'id',
+        ignoreDuplicates: true,
+      })
+      if (error) throw error
+    },
     async listIds() {
       const { data, error } = await table().select('id')
       if (error) throw error
@@ -65,7 +83,10 @@ export function trellisStore(secret: string, transport: typeof fetch = fetch) {
     },
     async save(data, expected) {
       const { data: saved, error } = await table()
-        .update({ payload: { client: data.client, studies: data.studies }, revision: expected + 1 })
+        .update({
+          payload: { client: data.client, studies: data.studies, pilot: data.pilot },
+          revision: expected + 1,
+        })
         .eq('id', data.client.id)
         .eq('revision', expected)
         .select('id')

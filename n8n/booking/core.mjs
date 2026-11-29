@@ -46,8 +46,9 @@ export function confirmation(event, booking) {
 }
 export function eventBody(booking, config) {
   const escape = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-  return { id: booking.eventId, summary: 'Sweetwater introductory call — ' + booking.name,
-    description: 'Free 20-minute introductory call.\nTopic: ' + escape(booking.topic) + '\nJoin using the Google Meet link on this invitation.',
+  const trace = booking.topic.split('\n', 1)[0] === 'Sweetwater Trace demo';
+  return { id: booking.eventId, summary: (trace ? 'Sweetwater Trace demo' : 'Sweetwater introductory call') + ' — ' + booking.name,
+    description: (trace ? 'Sweetwater Trace demo (20 minutes).' : 'Free 20-minute introductory call.') + '\nTopic: ' + escape(booking.topic) + '\nJoin using the Google Meet link on this invitation.',
     start: {dateTime: booking.start,timeZone:config.timeZone}, end: {dateTime:booking.end,timeZone:config.timeZone},
     conferenceData:{createRequest:{requestId:booking.requestId,conferenceSolutionKey:{type:'hangoutsMeet'}}},
     visibility:'private', transparency:'opaque', attendees:[{email:booking.email,displayName:booking.name}],

@@ -19,7 +19,7 @@ export function homeContactPayload(details: HomeContactDetails, requestId: strin
     consent: { marketing: false }, website: details.website,
   };
 }
-export function homeContactEmail(details: HomeContactDetails) {
+export function homeContactEmail(details: HomeContactDetails, subject = 'Help with my business') {
   const body = [details.message.trim(), '', 'Name: ' + details.name.trim(), 'Business: ' + details.business.trim(), 'Email: ' + details.email.trim(), 'Phone: ' + details.phone.trim()].join('\n');
-  return 'mailto:team@sweetwater.technology?subject=' + encodeURIComponent('Help with my business') + '&body=' + encodeURIComponent(body);
+  return 'mailto:team@sweetwater.technology?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 }

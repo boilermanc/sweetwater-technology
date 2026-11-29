@@ -78,6 +78,7 @@ export interface ClientData {
   client: Client
   studies: Study[]
   revision: number
+  pilot?: import('./server/pilot.ts').Pilot
 }
 export interface Summary {
   id: string

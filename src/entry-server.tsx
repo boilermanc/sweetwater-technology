@@ -14,6 +14,7 @@ export const sitemapEntries = [
   { path: '/privacy', priority: '0.3', lastmod: '2026-10-18' },
   { path: '/about', priority: '0.8' },
   { path: '/ai-lab', priority: '0.8' },
+  { path: '/trace', priority: '0.8' },
   { path: '/headwaters/', priority: '0.8' },
   { path: '/headwaters/continuum/', priority: '0.7' },
   { path: '/services', priority: '0.9' },

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import type { ClientData, Session, Study, Summary, Workspace } from '../model.ts'
 import { bad, changeStudy, createStudy, missing, RequestError } from './actions.ts'
 import { conflict, type Store } from './store.ts'
+import { pilotRequest, type PilotAuth } from './pilot.ts'
 
 const token = () => randomBytes(32).toString('base64url')
 function send(res: ServerResponse, status: number, value: unknown) {
@@ -67,7 +68,7 @@ function view(data: ClientData, study: Study, session: Session) {
     },
   }
 }
-export function makeServer(store: Store, dist: string) {
+export function makeServer(store: Store, dist: string, pilotAuth?: PilotAuth) {
   const sessions = new Map<string, Session>()
   const facilitators = { Clint: token(), Sheree: token() }
   for (const [name, access] of Object.entries(facilitators)) {
@@ -88,7 +89,8 @@ export function makeServer(store: Store, dist: string) {
       if (!path.startsWith('/api/')) {
         if (req.method !== 'GET' && req.method !== 'HEAD') missing()
         const asset = /^\/assets\/([\w.-]+\.(js|css|woff2))$/.exec(path)
-        const route = /^\/(?:studies(?:\/new|\/[\w-]+\/[\w-]+\/(?:setup|evidence|map|plan))?)?\/?$/
+        const route =
+          /^\/(?:studies(?:\/new|\/[\w-]+\/[\w-]+\/(?:setup|evidence|map|plan))?|demo(?:\/(?:walkthrough|compare|decision|playbook))?|pilot\/[\w-]+)?\/?$/
         if (!asset && !route.test(path)) missing()
         const file = asset ? join(dist, 'assets', asset[1]) : join(dist, 'index.html')
         const content = await readFile(file).catch(() => missing())
@@ -96,6 +98,19 @@ export function makeServer(store: Store, dist: string) {
         res.writeHead(200, { 'Content-Type': asset ? types[asset[2]] : 'text/html; charset=utf-8' })
         res.end(req.method === 'HEAD' ? undefined : content)
         return
+      }
+      if (path.startsWith('/api/pilot/')) {
+        if (!pilotAuth) missing()
+        const bearer = req.headers.authorization?.match(/^Bearer ([\w.-]+)$/)?.[1] ?? ''
+        const result = await pilotRequest(
+          store,
+          pilotAuth,
+          path,
+          req.method ?? '',
+          bearer,
+          req.method === 'POST' ? await body(req) : {},
+        )
+        return send(res, 200, result)
       }
       const key = req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]+)$/)?.[1]
       const session = key && sessions.get(key)
@@ -109,7 +124,7 @@ export function makeServer(store: Store, dist: string) {
         const result: Workspace = { session, clients: [], studies: [] }
         for (const id of ids) {
           const data = await store.read(id)
-          if (!data) continue
+          if (!data || data.pilot) continue
           result.clients.push({ id, name: data.client.name })
           result.studies.push(...data.studies.filter((study) => study.clientId === id).map(summary))
         }
@@ -123,7 +138,7 @@ export function makeServer(store: Store, dist: string) {
       const [, clientId, resource, studyId, action, fileId] = match
       if (session.role === 'reviewer' && session.clientId !== clientId) missing()
       const data = await store.read(clientId)
-      if (!data) missing()
+      if (!data || data.pilot) missing()
       if (resource === 'review') {
         if (studyId || session.role !== 'facilitator' || req.method !== 'POST') missing()
         let access = reviewers.get(clientId)

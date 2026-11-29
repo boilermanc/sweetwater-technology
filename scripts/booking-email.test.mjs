@@ -7,6 +7,18 @@ const config={timeZone:'America/New_York'};
 const booking={name:'<img src=x onerror=alert(1)>',email:'owner@example.invalid',topic:'private topic',eventId:'5a123',requestId:'request',start:'2026-11-03T15:00:00Z',end:'2026-11-03T15:20:00Z'};
 const now=Date.parse('2026-10-16T20:00:00Z');
 const event={...eventBody(booking,config),status:'confirmed',created:new Date(now-1000).toISOString()};
+test('Trace demo bookings keep the purpose in the invitation and confirmation without copying the guest answer into email',()=>{
+  const traceBooking = {...booking,topic:'Sweetwater Trace demo\n\nA private workflow example'};
+  const traceEvent = {...event,...eventBody(traceBooking,config)};
+  const email = bookingEmail(traceEvent,traceBooking,config,now);
+  assert.match(traceEvent.summary,/^Sweetwater Trace demo/);
+  assert.equal(traceEvent.extendedProperties.private.sweetwaterTopic,traceBooking.topic);
+  for (const content of [email.subject,email.text,email.html]) {
+    assert.match(content,/Sweetwater Trace demo/);
+    assert.doesNotMatch(content,/A private workflow example/);
+  }
+  assert.match(event.summary,/^Sweetwater introductory call/);
+});
 test('confirmation uses escaped HTML, plain text, Eastern DST and reply address',()=>{const email=bookingEmail(event,booking,config,now);assert.deepEqual(email.to,[booking.email]);assert.equal(email.reply_to,'team@sweetwater.technology');assert.ok(email.html.includes('&lt;img'));assert.ok(!email.html.includes('<img'));assert.match(email.text,/10:00 AM EST/);assert.ok(!email.text.includes(booking.topic));assert.ok(email.html.includes('lang="en"'));assert.deepEqual(bookingEmail(event,booking,config,now),email);});
 test('unverified, cancelled, already sent and stale events never send',()=>{for(const altered of [{...event,status:'cancelled'},{...event,id:'other'},{...event,created:'bad'},{...event,created:new Date(now-24*3600000).toISOString()},{...event,extendedProperties:{private:{...event.extendedProperties.private,sweetwaterConfirmationId:'sent'}}}])assert.equal(bookingEmail(altered,booking,config,now),null);assert.equal(bookingEmail(event,{...booking,email:'other@example.invalid'},config,now),null);});
 test('only a Resend acknowledgement records a receipt and preserves booking properties',()=>{for(const response of [{statusCode:500,body:{}},{error:'timeout'},{statusCode:200,body:{id:''}}])assert.equal(confirmationMarker(response,event),null);const id='e3d5b3d5-5e9d-4b9c-a9f5-5ef5d4d4f1c1';const p=confirmationMarker({statusCode:200,body:{id}},event);assert.equal(p.extendedProperties.private.sweetwaterConfirmationId,id);assert.equal(p.extendedProperties.private.sweetwaterRequestId,booking.requestId);});

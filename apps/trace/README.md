@@ -1,6 +1,24 @@
 # Trace
 
-Trace is Sweetwater’s private discovery workspace for `trace.sweetwater.technology`. Stage 1 uses fictional records for Alder & Pine Painting and Juniper Room Salon. The React/TypeScript UI, Node API, seed data and build live in this directory. The marketing site builds independently.
+Trace includes a presenter demo, an invited customer workspace and the original facilitator study library. The React/TypeScript UI, Node API, seed data and build live in this directory. The marketing site builds independently.
+
+## Presenter demo
+
+The public marketing build publishes the animated product tour at `/trace/` and the interactive sample at `/trace/demo/`. Both are static and use fictional data. Only the private customer pilot requires the Node service and Trellis configuration.
+
+Run `npm run demo:trace` and open [the walkthrough](http://127.0.0.1:4187/demo/walkthrough) or [the comparison screen](http://127.0.0.1:4187/demo/compare). The fictional painting example runs entirely in the browser. Try both accounts, decide when photos are required, publish the guide, then open the employee view. Restart demo restores the sample. This Vite preview serves the presentation only. The Trace Node service also serves the four demo routes from its production build.
+
+## Invited customer pilot
+
+For an offline customer journey, run `npm run dev:trace` and follow the printed customer pilot link. Use the printed fictional owner email. In local mode the temporary code file named in the terminal receives each sign-in code. Use separate tabs for the owner, contributor and reader. These are fictional local sessions.
+
+On the hosted service, server-side Trellis Auth verifies emailed codes. Configure email OTP delivery and confirm the branded email template includes the one-time code before issuing pilot access. Provision the business from the authorized host with its server-side `TRACE_TRELLIS_KEY`:
+
+```sh
+node --experimental-strip-types apps/trace/server/provision.ts WORKSPACE_UUID "Business name" OWNER_EMAIL 5 GRANT_UUID
+```
+
+Choose 1 or 5 workflows. Use a fresh UUID for each intentional package grant and retain that same grant UUID when retrying. Share the printed workspace link with the invited owner. Each confirmed study consumes one workflow. Contributors and readers use their assigned email and study link. The owner can revoke study access. Published versions remain available while the owner prepares revisions. No checkout runs during the pilot. Discuss the proposed $49 single or $199 five-pack privately during a demo.
 
 ## Run locally
 
@@ -18,7 +36,7 @@ Open the launcher for **Clint** or **Sheree** named in the terminal. It opens th
 4. In **Plan**, save the findings and recommendations. Each change creates a new version. Prior versions retain their comments and approval.
 5. Select **Reviewer preview** and open the named reviewer link in another tab. It shows that client’s maps and plans. A reviewer can see linked source titles, comment on the current plan and approve its exact version. The facilitator can refresh to see the record. Approval has no downstream action.
 
-The demo uses server-generated access links and per-tab sessions. It has no real identity verification or invitations by email. Evidence bodies, raw attachments and facilitator actions require the facilitator session. Use fictional content throughout Stage 1.
+The original facilitator library uses server-generated access links and per-tab sessions. It has no real identity verification or invitations by email. Evidence bodies, raw attachments and facilitator actions require the facilitator session. Use fictional content throughout this library. Customer studies use the separate pilot entry point and verified membership.
 
 ## Trellis database
 
@@ -45,4 +63,4 @@ The Trace web build goes to `apps/trace/dist/`. The host serves that bundle and 
 
 The target origin is `https://trace.sweetwater.technology`. For an authorized private preview, use a Node-capable host and a TLS reverse proxy for that hostname. Build with `npm run build:trace` and start one service instance with `npm run start:trace`. The proxy must forward both page and API requests to `127.0.0.1:4186` (or `TRACE_PORT`), preserve the Authorization header, and keep the launcher and server source outside the document root. The operator retrieves the private launcher from the host, opens it on their computer and issues reviewer links from the study.
 
-Validate that a fresh browser sees the access screen, a facilitator can open both studies, and a reviewer link opens only the assigned client. To withdraw a preview, disable the Trace virtual host and stop the Trace process. Retain the additive Trellis table and saved data during rollback. Real accounts, intake ingestion and AI suggestions require separate decisions.
+Validate that a fresh browser sees the access screen, a facilitator can open both fictional studies, and a reviewer link opens only the assigned client. Verify the customer pilot separately with invited test identities, including contributor submission, owner publication and private reader access. To withdraw a preview, disable the Trace virtual host and stop the Trace process. Retain the Trellis table and saved data during rollback.

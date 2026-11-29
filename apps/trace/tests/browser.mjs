@@ -37,7 +37,7 @@ async function checkPendingSave(page, action, button, controls) {
   }
 }
 try {
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({ headless: true, executablePath: process.env.TRACE_BROWSER_EXECUTABLE })
   const context = await browser.newContext({ viewport: { width: 1280, height: 850 } })
   context.on('page', (p) => {
     p.on('pageerror', (e) => errors.push(e.message))
@@ -46,6 +46,24 @@ try {
     })
   })
   const page = await context.newPage()
+  await page.goto(origin + '/demo/walkthrough')
+  await page.getByRole('button', { name: 'Continue as estimator' }).click()
+  await page.getByRole('textbox').fill('I offer a time to existing customers before requesting photos.')
+  await page.getByRole('button', { name: 'Compare accounts' }).click()
+  await page.getByText('I offer a time to existing customers before requesting photos.', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Review the rule' }).click()
+  await page.getByRole('textbox').fill('an existing customer')
+  await page.getByRole('button', { name: 'Confirm rule' }).click()
+  await page.getByRole('button', { name: 'Publish demo playbook' }).click()
+  await page.getByText('Employee view · Version 1').waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.goto(origin + '/demo/decision')
+  await page.getByRole('radio', { name: 'Require photos for every visit' }).check()
+  await page.getByRole('button', { name: 'Confirm rule' }).click()
+  await page.getByRole('button', { name: 'Open employee view' }).click()
+  await page.getByText(/If the caller is an existing customer/).waitFor()
+  await page.setViewportSize({ width: 1280, height: 850 })
   await page.goto(origin + '/#access=' + facilitators.Clint)
   await page.getByRole('heading', { name: 'Discovery studies' }).waitFor()
   assert.equal(await page.locator('.study-card').count(), 2)

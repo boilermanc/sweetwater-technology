@@ -1,0 +1,96 @@
+.pilot-app { background: #f5f7fa; }
+.pilot-app .frame { max-width: 1216px; }
+.pilot-app .pilot-workspace, .pilot-form fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.pilot-app .pilot-workspace { margin-block: 30px; }
+.pilot-app h1 { font-size: clamp(2rem, 4vw, 3.55rem); line-height: 1.08; overflow-wrap: anywhere; }
+.pilot-app h2 { font-size: clamp(1.28rem, 2.3vw, 1.8rem); line-height: 1.2; }
+.pilot-app p, .pilot-app dd, .pilot-app blockquote, .pilot-app li { overflow-wrap: anywhere; }
+.pilot-app .top-inner { justify-content: space-between; }
+.pilot-account, .pilot-inline, .pilot-actions, .pilot-nav, .pilot-title, .pilot-status { display: flex; align-items: center; gap: 10px; }
+.pilot-account span { color: #425169; overflow-wrap: anywhere; font-size: .88rem; }
+.pilot-actions, .pilot-title { flex-wrap: wrap; }
+.pilot-title, .pilot-inline { justify-content: space-between; }
+.pilot-title { margin-bottom: 24px; }
+.pilot-context, .pilot-card dt, .pilot-evidence figcaption { font-size: .8rem; color: #465770; font-weight: 650; }
+.pilot-context { margin-bottom: 5px; }
+.pilot-tag, .pilot-credit { display: inline-block; border: 1px solid #d3e2f6; background: #f0f6ff; color: #244e89; border-radius: 5px; padding: 3px 9px; font-size: .8rem; }
+.pilot-back { display: inline-flex; align-items: center; gap: 6px; color: #254e85; font-size: .88rem; margin-top: 24px; }
+.pilot-note, .pilot-feedback:not(:empty), .pilot-error { margin-block: 16px; }
+.pilot-note, .pilot-error { padding: 12px 16px; border-radius: 7px; background: #e9f0fa; }
+.pilot-error { background: #fff5df; border: 1px solid #ebd0a2; }
+.pilot-error p { color: #734612; }
+.pilot-feedback { color: #215484; font-size: .9rem; }
+.pilot-gate, .pilot-card, .pilot-study-link, .pilot-comparison { border: 1px solid #d5dce5; background: white; border-radius: 12px; }
+.pilot-gate { max-width: 525px; margin: clamp(24px, 8vh, 80px) auto; padding: clamp(22px, 4vw, 44px); }
+.pilot-gate h1 { font-size: clamp(2rem, 4vw, 2.75rem); }
+.pilot-gate > *, .pilot-card > * { margin-block: 0 16px; }
+.pilot-gate > :last-child, .pilot-card > :last-child { margin-bottom: 0; }
+.pilot-gate-icon { width: 46px; height: 46px; display: grid; place-items: center; background: #eaf2ff; color: #215bb1; border-radius: 12px; }
+.pilot-card, .pilot-study-link, .pilot-map, .pilot-inspector { min-width: 0; padding: clamp(19px, 3vw, 34px); }
+.pilot-app button, .pilot-app .button { min-height: 42px; justify-content: center; }
+.pilot-form, .pilot-form fieldset { display: grid; align-content: start; gap: 17px; }
+.pilot-form label { gap: 7px; }
+.pilot-form input, .pilot-form select, .pilot-form textarea, .pilot-member input, .pilot-card > label input { width: 100%; max-width: 100%; }
+.pilot-form input, .pilot-form select, .pilot-form textarea { font-size: 1rem; }
+.pilot-hint { font-size: .85rem; font-weight: 400; color: #536174; }
+.pilot-app .pilot-text { border: 0; background: none; padding-inline: 0; text-decoration: underline; text-underline-offset: 3px; }
+.pilot-create { max-width: 700px; margin-bottom: 24px; }
+.pilot-empty { text-align: center; padding-block: 48px; }
+.pilot-empty svg { color: #3869a9; }
+.pilot-library { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.pilot-study-link { display: grid; gap: 14px; text-decoration: none; color: #122038; }
+.pilot-study-link:hover { border-color: #75a0d1; }
+.pilot-study-link strong, .pilot-inline svg { color: #215bb1; }
+.pilot-study-link strong { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; }
+.pilot-nav { margin: 0 0 24px; border-bottom: 1px solid #cfd8e4; flex-wrap: wrap; gap: 3px; }
+.pilot-nav button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #475569; }
+.pilot-nav button[aria-current] { border-color: #2862bb; color: #1b4d96; }
+.pilot-split, .pilot-comparison { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: start; gap: 18px; }
+.pilot-job { background: #f1f5f9; }
+.pilot-card dl { margin-block: 16px; }
+.pilot-card dd { margin: 2px 0 16px; white-space: pre-line; }
+.pilot-app blockquote { margin: 0; font-size: .96rem; white-space: pre-line; background: #f5f7fb; padding: 12px 14px; border-left: 3px solid #a7beda; }
+.pilot-comparison { align-items: stretch; overflow: hidden; gap: 0; }
+.pilot-map { background-color: #f0f3f6; background-image: radial-gradient(#d8dee6 1px, transparent 1px); background-size: 16px 16px; }
+.pilot-path { margin: 29px auto; max-width: 305px; display: flex; flex-direction: column; align-items: stretch; }
+.pilot-path > * { position: relative; align-self: flex-start; }
+.pilot-path > * + * { margin-top: 24px; }
+.pilot-path > * + *::before { content: ''; position: absolute; left: 17px; height: 24px; border-left: 1px solid #9baabb; bottom: calc(100% + 1px); }
+.pilot-terminal { padding: 8px 13px; font-size: .85rem; font-weight: 600; color: #405069; background: #e4eaf0; border: 1px solid #c5d0db; border-radius: 7px; overflow-wrap: anywhere; }
+.pilot-path button { position: relative; color: #344960; text-align: left; justify-content: flex-start; max-width: 100%; overflow-wrap: anywhere; }
+.pilot-path button svg { flex-shrink: 0; }
+.pilot-path button[aria-pressed='true'] { border-color: #3879c9; box-shadow: 0 0 0 2px #c3d9f4; color: #164984; }
+.pilot-path .pilot-branch { margin-left: 24px; max-width: calc(100% - 24px); }
+.pilot-branch::before { width: 24px; border-bottom: 1px solid #9baabb; transform: translateX(-24px); }
+.pilot-evidence { display: grid; gap: 10px; margin-block: 18px; }
+.pilot-evidence figure { margin: 0; }
+.pilot-evidence figcaption { margin-bottom: 3px; overflow-wrap: anywhere; }
+.pilot-preview, .pilot-callout { background: #eff5ff; padding: 14px 16px; border-radius: 6px; }
+.pilot-preview p, .pilot-callout p { margin-top: 6px; color: #304965; }
+.pilot-callout svg { margin-right: 7px; vertical-align: middle; color: #235ca6; }
+.pilot-status { color: #37516c; font-size: .85rem; }
+.pilot-playbook { max-width: 850px; margin-inline: auto; }
+.pilot-version { display: flex; align-items: center; gap: 8px; }
+.pilot-instructions { padding-inline-start: 25px; }
+.pilot-instructions li { margin-block: 8px; padding-left: 4px; }
+.pilot-publish, .pilot-member { display: grid; gap: 8px; border-top: 1px solid #dce2ea; padding-top: 15px; }
+.pilot-member strong { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .pilot-split, .pilot-comparison { grid-template-columns: 1fr; }
+  .pilot-account span { display: none; }
+  .pilot-back { margin-top: 18px; }
+  .pilot-app .top-inner { height: auto; min-height: 66px; gap: 8px; flex-wrap: wrap; padding-block: 8px; }
+  .pilot-app .frame { width: calc(100% - 32px); }
+  .pilot-app .pilot-workspace { margin-block: 20px; }
+  .pilot-nav button { padding: 7px; }
+  .pilot-nav button svg { display: none; }
+  .pilot-map { border-bottom: 1px solid #d5dce5; }
+  .pilot-path { margin-block: 18px 0; }
+}
+@media print {
+  .pilot-app, .pilot-playbook { background: white; }
+  .pilot-app .topbar, .pilot-app .skip, .pilot-back, .pilot-nav, .pilot-version, .pilot-no-print, .pilot-feedback, .pilot-publish { display: none !important; }
+  .pilot-app .frame { width: 100%; max-width: none; }
+  .pilot-playbook { max-width: none; padding: 0; border: 0; }
+  .pilot-instructions li, .pilot-callout { break-inside: avoid; }
+}

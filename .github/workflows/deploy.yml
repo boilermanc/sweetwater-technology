@@ -78,6 +78,8 @@ jobs:
           test -n "$VITE_PORTAL_SUPABASE_URL"
           test -n "$VITE_PORTAL_SUPABASE_PUBLISHABLE_KEY"
           test -n "$VITE_BOOKING_TURNSTILE_SITE_KEY"
+          npm run test:trace
+          npm run build:trace
           npm run build
           npm run lint
           node --test scripts/*.test.mjs

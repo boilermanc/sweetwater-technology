@@ -1,0 +1,323 @@
+import type { ClientData } from '../model.ts'
+import type {
+  Decision,
+  PilotRole,
+  PilotStudyView,
+  PilotView,
+  Publication,
+  Walkthrough,
+} from '../pilot-model.ts'
+import { bad, missing, RequestError } from './actions.ts'
+import { conflict, type Store } from './store.ts'
+
+type Identity = { uid: string; email: string }
+type Member = { email: string; uid?: string; expires: number }
+type Assignment = Member & { role: 'contributor' | 'reader' }
+type Input = Record<string, unknown>
+interface PilotStudy {
+  id: string
+  name: string
+  start: string
+  end: string
+  members: Assignment[]
+  drafts: Walkthrough[]
+  submissions: Walkthrough[]
+  decision: Decision
+  publications: Publication[]
+}
+export interface Pilot {
+  owner: Member
+  credits: number
+  grants: { id: string; amount: number }[]
+  studies: PilotStudy[]
+}
+export interface PilotAuth {
+  sendCode(email: string): Promise<void>
+  verify(email: string, code: string): Promise<string>
+  identify(token: string): Promise<Identity>
+}
+
+function field(value: unknown, label: string, max: number, required = true) {
+  if (typeof value !== 'string' || value.length > max || (required && !value.trim()))
+    bad('Check the ' + label + ' field.')
+  return value.trim()
+}
+function emailField(value: unknown) {
+  const email = field(value, 'email', 254).toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad('Enter a valid email address.')
+  return email
+}
+function identifier(value: unknown) {
+  if (typeof value !== 'string' || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value))
+    bad('Invalid identifier.')
+  return value.toLowerCase()
+}
+function invited(email: string): Member {
+  return { email, expires: Date.now() + 7 * 86400000 }
+}
+function available(member: Member) {
+  return !!member.uid || member.expires > Date.now()
+}
+function owns(member: Member, who: Identity) {
+  return member.uid === who.uid && member.email === who.email
+}
+function allMembers(pilot: Pilot) {
+  return [pilot.owner, ...pilot.studies.flatMap((s) => s.members)]
+}
+function role(pilot: Pilot, study: PilotStudy, who: Identity): PilotRole | undefined {
+  if (owns(pilot.owner, who)) return 'owner'
+  return study.members.find((m) => owns(m, who))?.role
+}
+function latestSubmitted(study: PilotStudy) {
+  return [...new Map(study.submissions.map((w) => [w.email, w])).values()]
+}
+function view(data: ClientData, who: Identity): PilotView {
+  const pilot = data.pilot!
+  const isOwner = owns(pilot.owner, who)
+  if (!allMembers(pilot).some((m) => owns(m, who))) missing()
+  const studies: PilotStudyView[] = []
+  for (const study of pilot.studies) {
+    const access = role(pilot, study, who)
+    if (!access || (access === 'reader' && !study.publications.length)) continue
+    const owner = access === 'owner'
+    const mine = study.drafts.find((w) => w.email === who.email)
+    const walkthroughs = owner ? latestSubmitted(study).filter((w) => w.email !== who.email) : []
+    if (mine && access !== 'reader') walkthroughs.push(mine)
+    studies.push({
+      id: study.id,
+      name: study.name,
+      start: study.start,
+      end: study.end,
+      role: access,
+      walkthroughs,
+      submittedWalkthroughs: owner ? latestSubmitted(study) : [],
+      decision: owner
+        ? study.decision
+        : access === 'contributor' && study.decision.question
+          ? { standard: '', condition: '', instruction: '', question: study.decision.question }
+          : null,
+      publications:
+        access === 'contributor'
+          ? []
+          : owner
+            ? study.publications
+            : study.publications.map(({ version, date, standard, condition, instruction }) => ({
+                version,
+                date,
+                standard,
+                condition,
+                instruction,
+              })),
+      members: owner ? study.members.map(({ email, role }) => ({ email, role })) : [],
+    })
+  }
+  return {
+    clientId: data.client.id,
+    name: data.client.name,
+    email: who.email,
+    isOwner,
+    credits: isOwner ? pilot.credits : 0,
+    revision: data.revision,
+    studies,
+  }
+}
+async function getPilot(store: Store, id: string) {
+  const data = await store.read(id)
+  if (!data?.pilot) missing()
+  return data
+}
+export async function provision(
+  store: Store,
+  id: string,
+  name: string,
+  email: string,
+  amount: number,
+  requestId: string,
+) {
+  id = identifier(id)
+  name = field(name, 'business name', 160)
+  email = emailField(email)
+  requestId = identifier(requestId)
+  if (amount !== 1 && amount !== 5) bad('Choose one or five workflows.')
+  const owner = invited(email)
+  await store.insert({
+    client: { id, name, contact: '', reviewer: '' },
+    studies: [],
+    revision: 1,
+    pilot: { owner, credits: amount, grants: [{ id: requestId, amount }], studies: [] },
+  })
+  const data = await getPilot(store, id)
+  const pilot = data.pilot!
+  if (data.client.name !== name || pilot.owner.email !== email)
+    bad('This workspace has different owner or business details.')
+  const grant = pilot.grants.find((g) => g.id === requestId)
+  if (grant && grant.amount !== amount) bad('This grant was already used for a different package.')
+  if (!grant) {
+    pilot.credits += amount
+    pilot.grants.push({ id: requestId, amount })
+  }
+  // Resending an expired owner invitation with the original grant does not allocate more credits.
+  if (!available(pilot.owner)) pilot.owner.expires = owner.expires
+  else if (grant) return
+  await store.save(data, data.revision)
+}
+function changeStudy(study: PilotStudy, access: PilotRole, email: string, input: Input) {
+  if (input.action === 'walkthrough' && access !== 'reader') {
+    if (typeof input.done !== 'boolean') bad('Choose whether to submit this walkthrough.')
+    const w: Walkthrough = {
+      email,
+      done: input.done,
+      steps: field(input.steps, 'steps', 2000, input.done),
+      exception: field(input.exception, 'exception', 2000, false),
+    }
+    study.drafts = [...study.drafts.filter((item) => item.email !== email), w]
+    if (w.done) {
+      const previous = study.submissions.findLast((item) => item.email === email)
+      if (previous?.steps !== w.steps || previous.exception !== w.exception) {
+        study.submissions.push(w)
+        if (study.decision.standard && !study.decision.question)
+          study.decision.question = 'Review the updated walkthrough before publishing again.'
+      }
+    }
+    return
+  }
+  if (access !== 'owner') missing()
+  if (input.action === 'invite' || input.action === 'revoke') {
+    const address = emailField(input.email)
+    if (address === email) bad('The owner already has access.')
+    const member = study.members.find((m) => m.email === address)
+    if (input.action === 'revoke') {
+      study.members = study.members.filter((m) => m.email !== address)
+    } else {
+      if (input.role !== 'reader' && input.role !== 'contributor') bad('Choose a study role.')
+      if (member) {
+        member.role = input.role
+        member.expires = invited(address).expires
+      } else study.members.push({ ...invited(address), role: input.role })
+    }
+    return
+  }
+  if (input.action === 'decision') {
+    study.decision = {
+      standard: field(input.standard, 'standard instructions', 2000, false),
+      condition: field(input.condition, 'condition', 2000, false),
+      instruction: field(input.instruction, 'exception instruction', 2000, false),
+      question: field(input.question, 'question', 2000, false),
+    }
+    return
+  }
+  if (input.action !== 'publish') missing()
+  const { standard, condition, instruction, question } = study.decision
+  if (question || !standard || Boolean(condition) !== Boolean(instruction))
+    bad('Finish the standard instructions, exception and open questions before publishing.')
+  const sources = latestSubmitted(study)
+  if (!sources.some((w) => w.email === email) || !sources.some((w) => w.email !== email))
+    bad('Submit the owner and one employee walkthrough before publishing.')
+  const last = study.publications.at(-1)
+  if (
+    last?.standard !== standard ||
+    last.condition !== condition ||
+    last.instruction !== instruction ||
+    JSON.stringify(last.sources) !== JSON.stringify(sources)
+  )
+    study.publications.push({
+      version: study.publications.length + 1,
+      date: new Date().toISOString(),
+      standard,
+      condition,
+      instruction,
+      sources: structuredClone(sources),
+    })
+}
+
+export async function pilotRequest(
+  store: Store,
+  auth: PilotAuth,
+  path: string,
+  method: string,
+  bearer: string,
+  input: Input,
+) {
+  const match = /^\/api\/pilot\/([\w-]+)(?:\/(code|verify))?$/.exec(path)
+  if (!match) missing()
+  const [, id, operation] = match
+  if (operation) {
+    if (method !== 'POST') missing()
+    const email = emailField(input.email)
+    const data = await store.read(id)
+    const members = data?.pilot ? allMembers(data.pilot).filter((m) => m.email === email && available(m)) : []
+    if (operation === 'code') {
+      if (members.length) await auth.sendCode(email)
+      return { ok: true }
+    }
+    if (!members.length) throw new RequestError(401, 'Check the email and sign-in code.')
+    const code = field(input.code, 'code', 16)
+    const token = await auth.verify(email, code)
+    const who = await auth.identify(token)
+    if (who.email !== email || !data?.pilot) missing()
+    // Use the latest grant state after the external identity check (revocation wins).
+    await claim(store, id, who)
+    return { token }
+  }
+  if (!bearer) throw new RequestError(401, 'Sign in to your invited workspace.')
+  const who = await auth.identify(bearer)
+  const data = await claim(store, id, who)
+  const pilot = data.pilot!
+  if (method === 'GET') return view(data, who)
+  if (method !== 'POST') missing()
+  if (input.action === 'create') {
+    if (!owns(pilot.owner, who)) missing()
+    const studyId = identifier(input.id)
+    const name = field(input.name, 'workflow name', 120)
+    const start = field(input.start, 'start', 500),
+      end = field(input.end, 'end', 500)
+    const exists = pilot.studies.find((s) => s.id === studyId)
+    if (exists) {
+      if (exists.name !== name || exists.start !== start || exists.end !== end)
+        bad('This workflow request has already been used.')
+      return view(data, who)
+    }
+    if (input.revision !== data.revision) conflict()
+    if (pilot.credits < 1) bad('This workspace has used all its workflow credits.')
+    pilot.credits--
+    pilot.studies.push({
+      id: studyId,
+      name,
+      start,
+      end,
+      members: [],
+      drafts: [],
+      submissions: [],
+      decision: { standard: '', condition: '', instruction: '', question: '' },
+      publications: [],
+    })
+  } else {
+    const study = pilot.studies.find((s) => s.id === input.studyId)
+    if (!study) missing()
+    const access = role(pilot, study, who)
+    if (!access) missing()
+    if (input.revision !== data.revision) conflict()
+    changeStudy(study, access, who.email, input)
+  }
+  await store.save(data, data.revision)
+  data.revision++
+  return view(data, who)
+}
+async function claim(store: Store, id: string, who: Identity) {
+  for (let attempt = 0; ; attempt++) {
+    const data = await getPilot(store, id)
+    const matching = allMembers(data.pilot!).filter(
+      (m) => m.email === who.email && available(m) && (!m.uid || m.uid === who.uid),
+    )
+    if (!matching.length) missing()
+    if (matching.every((m) => m.uid)) return data
+    for (const m of matching) m.uid = who.uid
+    try {
+      await store.save(data, data.revision)
+      data.revision++
+      return data
+    } catch (e) {
+      if (!(e instanceof RequestError && e.status === 409) || attempt === 2) throw e
+    }
+  }
+}

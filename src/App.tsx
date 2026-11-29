@@ -27,6 +27,7 @@ import { findResource } from './resources';
 import { AiVisibility } from './pages/AiVisibility';
 import { About } from './pages/About';
 import { AiLab } from './pages/AiLab';
+import { Trace } from './pages/Trace';
 import { Portfolio } from './pages/Portfolio';
 import { SweetwaterLogo } from './components/SweetwaterLogo';
 
@@ -121,6 +122,8 @@ const App: React.FC<AppProps> = ({ path }) => {
         <About />
       ) : currentPath === '/ai-lab' ? (
         <AiLab />
+      ) : currentPath === '/trace' ? (
+        <Trace />
       ) : currentPath === '/headwaters' ? (
         <HeadwatersPage />
       ) : currentPath === '/headwaters/continuum' ? (

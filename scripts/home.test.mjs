@@ -51,6 +51,19 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
     cursor = position;
   }
   assert.ok(home.includes('href="/ai-lab/#interest"'));
+  const trace = home.match(/<article id="sweetwater-trace"[\s\S]*?<\/article>/)?.[0] ?? '';
+  assert.match(trace, /href="\/book\/\?demo=trace"[^>]*>Book a demo/);
+  assert.match(trace, /Fictional example/);
+  assert.match(trace, /href="\/trace\/"[^>]*>See how Trace works/);
+  assert.match(trace, /Returning customer\?/);
+  assert.doesNotMatch(trace, /cohort|\$49|\$199/i);
+  const tracePage = html('trace/index.html');
+  assert.match(tracePage, /<title>Sweetwater Trace \| Workflow Playbooks for Your Team<\/title>/);
+  assert.match(tracePage, /<h1[^>]*>Give your team a playbook/);
+  assert.match(tracePage, /href="\/book\/\?demo=trace"/);
+  assert.match(tracePage, /href="\/trace\/demo\/"[^>]*>Try the fictional walkthrough/);
+  assert.doesNotMatch(tracePage, /aria-label="January founding cohort"|\$49|\$199/);
+  assert.ok(html('sitemap.xml').includes('/trace/</loc>'));
   assert.match(home, /href="\/ai-lab\/#executive-coaching"[^>]*>Executive Coaching/);
   const lab = html('ai-lab/index.html');
   for (const [page, href] of [[home, '/ai-lab/#interest'], [lab, '#interest']]) {
