@@ -59,7 +59,7 @@ function WeeklyWork() {
         <p className="text-sm font-bold text-blue-800">Try this first</p>
         <p className="mt-1 leading-7 text-slate-800">{issues[selected].next}</p>
       </div>
-      <a href="/ai-lab/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-blue-800 underline underline-offset-4">Bring a task to Sweetwater AI Lab <ArrowRight size={16} aria-hidden="true" /></a>
+      <a href="/ai-lab/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-blue-800 underline underline-offset-4">Explore the January AI Cohort <ArrowRight size={16} aria-hidden="true" /></a>
     </div>
     <div className="mt-8 max-w-3xl"><WorkflowPreview /></div>
   </div></section>;
@@ -74,9 +74,9 @@ export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) =
       <div className="mt-7 grid gap-5 md:grid-cols-2">
         <article className="flex flex-col rounded-3xl border border-slate-800 bg-slate-950 p-6 text-white sm:p-8">
           <p className="inline-flex items-center gap-2 self-start rounded-full bg-blue-950 px-3 py-1.5 text-sm font-bold text-blue-200"><Sparkles size={16} className="shrink-0" aria-hidden="true" /> Start here</p>
-          <h3 className="mt-3 text-2xl font-black">Executive Coaching &amp; AI Lab</h3>
+          <h3 className="mt-3 text-2xl font-black">Executive Coaching &amp; Team Training</h3>
           <p className="mt-3 leading-7 text-slate-200">In one-on-one coaching, owners and executives work with Sheree to find where AI fits, try it on a real task, and decide how to bring it into their team’s day-to-day work.</p>
-          <p className="mt-3 grow leading-7 text-slate-200">In Sweetwater AI Lab, bring one task that slows your team down each week. Build and test an AI-assisted workflow with Clint and Sheree in the January 2027 founding cohort. The Lab is a paid program. Pricing and the schedule go to the January list first.</p>
+          <p className="mt-3 grow leading-7 text-slate-200">We’re putting together a January AI Cohort for owners and small teams who want to try AI on a task they do every week. Join the January list to hear when the format, schedule, and pricing are ready.</p>
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             <a href="/ai-lab/#interest" className={button + ' focus-visible:outline-blue-300'}>Join the January list</a>
             <a href="/book/" className="inline-flex min-h-11 items-center font-semibold text-blue-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Book a coaching call</a>
@@ -93,6 +93,10 @@ export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) =
           <a href="/book/" className="mt-3 inline-flex min-h-12 items-center justify-center self-start rounded-full border border-blue-700 px-5 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4">Book a free 20-minute call</a>
         </article>
       </div>
+      <article className="mt-5 rounded-3xl border border-blue-200 bg-white p-6 sm:px-8">
+        <h3 className="text-2xl font-black text-slate-900">Sweetwater Trace</h3>
+        <p className="mt-2 max-w-3xl leading-7 text-slate-700">A self-serve workspace we’re building so you can gather the documents your team uses, map how a process works, and work through it at your own pace.</p>
+      </article>
     </div></section>
 
     <section id="portfolio" className="scroll-mt-24 bg-slate-50 text-slate-900" aria-labelledby="work-title"><div className={sectionClass}>

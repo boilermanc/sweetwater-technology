@@ -12,7 +12,7 @@ export const Hero = () => (
       </p>
       <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         <a href="/ai-lab/" className="inline-flex min-h-12 items-center rounded-full bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">
-          Explore Sweetwater AI Lab <ArrowRight size={17} className="ml-2" aria-hidden="true" />
+          Explore the January AI Cohort <ArrowRight size={17} className="ml-2" aria-hidden="true" />
         </a>
         <a href="/book/" className="inline-flex min-h-11 items-center font-semibold text-blue-200 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
           Book a coaching or project call

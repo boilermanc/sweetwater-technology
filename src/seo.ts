@@ -123,7 +123,7 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
       type: 'website',
       jsonLd: [organization, breadcrumbJsonLd([
         { name: 'Home', url: `${SITE_URL}/` },
-        { name: 'AI Lab', url: canonical },
+        { name: 'January AI Cohort', url: canonical },
       ])],
     };
   }

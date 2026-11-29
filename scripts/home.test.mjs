@@ -39,11 +39,11 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   const home = html('index.html');
   assert.match(home, /Practical AI for Your Business/);
   assert.match(home, /Put AI to work in your business, <span[^>]*>not just in another chat\./);
-  assert.match(home, /href="\/ai-lab\/"[^>]*>Explore Sweetwater AI Lab/);
+  assert.match(home, /href="\/ai-lab\/"[^>]*>Explore the January AI Cohort/);
   assert.match(home, /href="\/book\/"[^>]*>Book a coaching or project call/);
   assert.match(home, /href="\/book\/"[^>]*>Book a coaching call/);
   for (const route of ['/ai-help?src=homepage', '/app-idea?src=homepage', '/resources/try-ai-this-week', '#contact-form']) assert.ok(home.includes(route));
-  const headings = ['Where the week goes', 'See a workflow in practice', 'How we work with you', 'Executive Coaching &amp; AI Lab', 'Custom Software &amp; Automation', 'What we’ve built', 'Meet Clint and Sheree', 'Not ready to talk yet? Start here.', 'Common questions', 'Less busywork. Better follow-through.'];
+  const headings = ['Where the week goes', 'See a workflow in practice', 'How we work with you', 'Executive Coaching &amp; Team Training', 'Custom Software &amp; Automation', 'Sweetwater Trace', 'What we’ve built', 'Meet Clint and Sheree', 'Not ready to talk yet? Start here.', 'Common questions', 'Less busywork. Better follow-through.'];
   let cursor = -1;
   for (const heading of headings) {
     const position = home.indexOf(heading, cursor + 1);
@@ -55,7 +55,7 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   const lab = html('ai-lab/index.html');
   for (const [page, href] of [[home, '/ai-lab/#interest'], [lab, '#interest']]) {
     const banner = page.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
-    assert.ok(banner.includes('Sweetwater AI Lab · January 2027 founding cohort'));
+    assert.ok(banner.includes('January 2027 AI Cohort'));
     assert.ok(banner.includes('href="' + href + '"'));
     assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
     assert.match(page, /<header\b[^>]*class="sticky\b/);
@@ -65,6 +65,10 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.match(lab, /<section id="executive-coaching"[\s\S]*?href="\/book\/"[^>]*>Book a coaching call/);
   assert.match(lab, /href="\/services\/"[^>]*>build the software or integration with you/);
   assert.match(lab, /id="interest-title"[^>]*>Join the January list/);
+  assert.doesNotMatch(lab, /Sweetwater Trace/);
+  assert.ok(lab.indexOf('id="interest"') < lab.indexOf('id="executive-coaching"'));
+  const floatingGuide = home.match(/<aside aria-label="Free AI guide"[\s\S]*?<\/aside>/)?.[0] ?? '';
+  assert.match(floatingGuide, /href="\/downloads\/try-ai-this-week\.pdf" download=""/);
   const featuredWork = home.match(/<section id="portfolio"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.deepEqual([...featuredWork.matchAll(/aria-label="Learn more about ([^"]+)"/g)].map(([, title]) => title), ['LaneWise', 'SpectIQ']);
   assert.doesNotMatch(featuredWork, /Early access|Payment and booking connections are in progress/);

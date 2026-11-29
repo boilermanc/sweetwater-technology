@@ -3,7 +3,7 @@ import { BookingSecurity } from '../components/BookingSecurity';
 import { submitRequest } from '../lib/aiHelp';
 import { HOME_CONTACT_ENDPOINT } from '../lib/contactEndpoint';
 
-const emailLink = 'mailto:team@sweetwater.technology?subject=Sweetwater%20AI%20Lab%20January%202027%20details';
+const emailLink = 'mailto:team@sweetwater.technology?subject=January%202027%20AI%20Cohort%20details';
 const interestEnabled = import.meta.env.VITE_AI_LAB_INTEREST_ENABLED === 'true'
   && Boolean(import.meta.env.VITE_BOOKING_TURNSTILE_SITE_KEY)
   && HOME_CONTACT_ENDPOINT.startsWith('https://');
@@ -68,7 +68,7 @@ function InterestForm() {
     {!saved && <form method="post" onSubmit={submit} className="mt-6" aria-labelledby="interest-title">
       {Object.entries(utm).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
       <fieldset disabled={pending} className="grid gap-5">
-        <legend className="sr-only">Interest list details</legend>
+        <legend className="sr-only">January list details</legend>
         <label className="font-semibold">First name<input className={field} name="firstName" type="text" required maxLength={100} autoComplete="given-name" /></label>
         <label className="font-semibold">Email<input className={field} name="email" type="email" required maxLength={254} autoComplete="email" /></label>
         <label className="font-semibold">Business name <span className="font-normal">(optional)</span><input className={field} name="business" type="text" maxLength={120} autoComplete="organization" /></label>
@@ -83,7 +83,7 @@ function InterestForm() {
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{error}</p>}
         <div><button type="submit" disabled={pending || !token} className={button + ' disabled:opacity-60'}>{pending ? 'Joining…' : 'Join the January list'}</button></div>
       </fieldset>
-      <p className="mt-4 text-sm leading-6 text-slate-700">Joining the list costs nothing and doesn’t reserve a seat. The Lab itself is a paid program. Unsubscribe any time. <a className="font-semibold text-blue-700 underline" href="/privacy/">Privacy policy</a></p>
+      <p className="mt-4 text-sm leading-6 text-slate-700">Joining the list is free and doesn’t reserve a seat. Unsubscribe any time. <a className="font-semibold text-blue-700 underline" href="/privacy/">Privacy policy</a></p>
     </form>}
     <noscript><p className="mt-4"><a className="font-semibold text-blue-700 underline" href={emailLink}>Email us for January details</a></p></noscript>
   </>;
@@ -92,39 +92,40 @@ function InterestForm() {
 export function AiLab() {
   return <main className="relative z-10 mx-auto max-w-6xl px-5 pb-24 pt-16 sm:px-8">
     <section className="max-w-4xl">
-      <p className="text-sm font-bold text-blue-700">Sweetwater AI Lab · Founding cohort · January 2027</p>
-      <h1 className="mt-4 text-4xl font-black tracking-tight text-balance text-slate-900 sm:text-6xl">Build practical AI workflows. Help your team use them.</h1>
-      <p className="mt-6 max-w-2xl text-xl leading-8 text-slate-700">Bring a task your team already does. Work alongside Clint and Sheree Crowe to try AI on real examples, build in review steps, and teach someone else how to use what works.</p>
-      <p className="mt-4 max-w-2xl font-bold text-slate-900">The goal: an AI-assisted workflow your team uses in everyday work.</p>
-      <p className="mt-4 max-w-2xl leading-7 text-slate-700">Sweetwater AI Lab is a hands-on program by Sweetwater Technology for owners and teams in service businesses. Our founding cohort runs in January 2027.</p>
+      <h1 className="text-3xl font-black tracking-tight text-balance text-slate-900 sm:text-5xl">January AI Cohort</h1>
+      <p className="mt-5 max-w-2xl text-xl leading-8 text-slate-700">Sweetwater AI Lab's founding cohort runs in January 2027. It's a hands-on program for business owners and small teams: bring a task your team already does, and build an AI workflow around it with Clint and Sheree. Join the January list to get the schedule and pricing first.</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
         <a href="#interest" className={button}>{interestEnabled ? 'Join the January list' : 'Get January program details'}</a>
-        <a href="#executive-coaching" className="inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Explore executive coaching</a>
+        <a href="#executive-coaching" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-700 px-6 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">Explore executive coaching</a>
       </div>
+    </section>
+
+    <section id="interest" aria-labelledby="interest-title" className="mt-10 max-w-2xl scroll-mt-28 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-8">
+      <h2 id="interest-title" className="text-3xl font-black tracking-tight text-slate-900">Join the January list</h2>
+      <p className="mt-4 text-slate-700">We’ll send the format, schedule, pricing, and enrollment details before registration opens.</p>
+      {interestEnabled ? <InterestForm /> : <a href={emailLink} className={button + ' mt-6'}>Email us for January details</a>}
     </section>
 
     <section id="executive-coaching" aria-labelledby="coaching-title" className="mt-12 max-w-4xl scroll-mt-28 rounded-3xl border border-slate-800 bg-slate-950 p-6 text-white sm:p-8">
       <h2 id="coaching-title" className="text-3xl font-black tracking-tight">One-on-one executive coaching</h2>
       <p className="mt-4 max-w-2xl leading-7 text-slate-200">Work with Sheree Crowe on a task that keeps taking up your week. Together, you’ll try AI on work you already know, decide what needs your judgment, and work out how to bring what helps back to your team.</p>
-      <p className="mt-3 max-w-2xl leading-7 text-slate-200">If your team is ready to learn together, bring one shared task to Sweetwater AI Lab and build a workflow with Clint and Sheree.</p>
       <a href="/book/" className={button + ' mt-5 focus-visible:outline-blue-300'}>Book a coaching call</a>
     </section>
 
     <section className="mt-14 max-w-3xl space-y-4 leading-7 text-slate-700">
       <h2 className="text-3xl font-black tracking-tight text-slate-900">Start with work your team already knows</h2>
       <p>Maybe the same customer questions keep landing in your inbox. Maybe getting a proposal ready means hunting through old documents. Or maybe follow-up depends on one person remembering to do it.</p>
-      <p>We’ll start by walking through a task like that with you. Where does it slow down? What information does the team need? Which decisions depend on someone’s experience? That gives us a place to try AI and a way to judge whether it helped.</p>
+      <p>Those are the kinds of tasks we want to work on. We’ll look at where the work slows down, what information the team needs, and which decisions depend on someone’s experience.</p>
     </section>
 
     <section className="mt-12 max-w-3xl space-y-4 leading-7 text-slate-700">
       <h2 className="text-3xl font-black tracking-tight text-slate-900">Try it, check it, teach it</h2>
-      <p>We’ll try AI together on a familiar example. That could mean organizing the information your team uses for proposals or preparing a follow-up for someone to review. You’ll look at what the draft got right, what it missed, and how much effort it took to check.</p>
-      <p>Then walk another person through it. Can they tell when to use it, what to check, and when to take over? That’s how you find out whether it fits the way your team works.</p>
+      <p>For example, a team could use AI to draft a follow-up from their own notes. Someone checks what it got right and what it missed, then shows a teammate how to repeat the process.</p>
     </section>
 
     <section className="mt-14">
       <h2 className="text-3xl font-black tracking-tight text-slate-900">Meet Clint and Sheree</h2>
-      <p className="mt-4 max-w-3xl leading-7 text-slate-700">We each have more than 25 years in technology and have built more than 10 applications together. We use AI in our own work, and we bring that experience to the Lab.</p>
+      <p className="mt-4 max-w-3xl leading-7 text-slate-700">We each have more than 25 years in technology and have built more than 10 applications together. We use AI in our own work and bring that experience to the cohort.</p>
       <div className="mt-6 grid gap-5 md:grid-cols-2">
         <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <img src="/images/clint-crowe-portrait.png" alt="Portrait of Clint Crowe" width="88" height="88" className="rounded-full" loading="lazy" />
@@ -140,12 +141,7 @@ export function AiLab() {
       <a href="/about/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Meet Clint and Sheree</a>
     </section>
 
-    <section className="mt-14 max-w-3xl space-y-4 leading-7 text-slate-700">
-      <h2 className="text-3xl font-black tracking-tight text-slate-900">January program details</h2>
-      <p>Sweetwater AI Lab is a paid program. Founding-cohort pricing, the schedule, team participation details and tool requirements go to the January list first, before enrollment opens.</p>
-      <p>If a workflow needs to connect to the systems you already use, we can <a className="font-semibold text-blue-700 underline underline-offset-4" href="/services/">build the software or integration with you</a>.</p>
-      <a href="#interest" className={button}>{interestEnabled ? 'Join the January list' : 'Get January program details'}</a>
-    </section>
+    <p className="mt-10 max-w-3xl leading-7 text-slate-700">If a workflow needs to connect to the systems you already use, we can <a className="font-semibold text-blue-700 underline underline-offset-4" href="/services/">build the software or integration with you</a>.</p>
 
     <section className="mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <h2 className="text-2xl font-black text-slate-900">Not ready for January? Start now.</h2>
@@ -153,11 +149,5 @@ export function AiLab() {
       <a href="/resources/try-ai-this-week/" className="mt-2 inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Read Try AI This Week</a>
     </section>
 
-    <section id="interest" aria-labelledby="interest-title" className="mt-14 max-w-2xl scroll-mt-28 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-8">
-      <h2 id="interest-title" className="text-3xl font-black tracking-tight text-slate-900">Join the January list</h2>
-      <p className="mt-4 text-slate-700">Get the schedule, price and scope before anyone else.</p>
-      <p className="mt-2 text-slate-700">Get the first chance at a seat in the founding cohort.</p>
-      {interestEnabled ? <InterestForm /> : <a href={emailLink} className={button + ' mt-6'}>Email us for January details</a>}
-    </section>
   </main>;
 }

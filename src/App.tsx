@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { JanuaryLabBanner } from './components/JanuaryLabBanner';
+import { FloatingAiGuide } from './components/FloatingAiGuide';
 import { HomeClosing, HomeSections } from './components/HomeSections';
 import { Contact } from './components/Contact';
 import { AnimatedBackground } from './components/AnimatedBackground';
@@ -106,6 +107,7 @@ const App: React.FC<AppProps> = ({ path }) => {
           <HomeSections onSelectApp={setSelectedApp} />
           <Contact />
           <HomeClosing />
+          <FloatingAiGuide compact />
         </main>
       ) : currentPath === '/terms' || currentPath === '/privacy' ? (
         <LegalPage kind={currentPath === '/terms' ? 'terms' : 'privacy'} />
