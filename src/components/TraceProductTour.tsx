@@ -48,6 +48,8 @@ export function TraceProductTour() {
     if (root.current) observer.observe(root.current);
     return () => { observer.disconnect(); motion.removeEventListener('change', respectMotion); };
   }, []);
+  // Each freshly selected screen gets its full reading time, including after a pause.
+  useEffect(() => { remaining.current = sceneDuration; }, [index]);
   useEffect(() => {
     if (!playing || !visible) return;
     const started = performance.now();
