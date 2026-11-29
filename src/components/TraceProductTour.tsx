@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowRight, BookOpen, CalendarCheck, Check, CheckCheck, CheckCircle2, ClipboardList, GitBranch, MapPin, MessageSquare, Pause, Play, Users } from 'lucide-react';
 import './TraceProductTour.css';
 
@@ -9,6 +9,14 @@ const scenes = [
   { title: 'Give the team a playbook', tab: 'Playbook', detail: 'A teammate can open the published guide on their phone and answer the next customer without calling the owner.', icon: BookOpen },
 ];
 const sceneDuration = 7200;
+const motionPreference = '(prefers-reduced-motion: no-preference)';
+function subscribeToMotion(change: () => void) {
+  const media = window.matchMedia(motionPreference);
+  media.addEventListener('change', change);
+  return () => media.removeEventListener('change', change);
+}
+const deviceAllowsMotion = () => window.matchMedia(motionPreference).matches;
+const staticFirstRender = () => false;
 
 function Accounts() {
   return <div className="tt-accounts">
@@ -35,18 +43,16 @@ function Screen({ index }: { index: number }) {
 
 export function TraceProductTour() {
   const [index, select] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const allowMotion = useSyncExternalStore(subscribeToMotion, deviceAllowsMotion, staticFirstRender);
+  const [playChoice, setPlaying] = useState<boolean | null>(null);
+  const playing = playChoice ?? allowMotion;
   const [visible, setVisible] = useState(false);
   const root = useRef<HTMLElement>(null);
   const remaining = useRef(sceneDuration);
   useEffect(() => {
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPlaying(!motion.matches);
-    const respectMotion = () => { if (motion.matches) setPlaying(false); };
-    motion.addEventListener('change', respectMotion);
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {threshold: 0.2});
     if (root.current) observer.observe(root.current);
-    return () => { observer.disconnect(); motion.removeEventListener('change', respectMotion); };
+    return () => observer.disconnect();
   }, []);
   // Each freshly selected screen gets its full reading time, including after a pause.
   useEffect(() => { remaining.current = sceneDuration; }, [index]);
@@ -73,7 +79,7 @@ export function TraceProductTour() {
   return <section ref={root} className="trace-tour" aria-label="Sweetwater Trace product walkthrough">
     <div className="tt-controls"><div className="tt-select" role="group" aria-label="Choose a screen">{scenes.map(({tab,icon:Icon}, i) =>
       <button type="button" key={tab} aria-pressed={index===i} onClick={()=>choose(i)}><Icon size={16}/>{tab}</button>)}</div>
-      <button className="tt-play" type="button" aria-label={playing?'Pause walkthrough':'Play walkthrough'} onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={17}/>:<Play size={17}/>}</button></div>
+      <button className="tt-play" type="button" aria-label={playing?'Pause walkthrough':'Play walkthrough'} onClick={()=>setPlaying(!playing)}>{playing?<Pause size={17}/>:<Play size={17}/>}</button></div>
     <div className="tt-window"><div className="tt-windowbar"><span className="tt-product">Trace</span><span>Alder &amp; Pine Painting</span><span className="tt-demo-label">Fictional example</span></div>
       <div key={index} className={'tt-screen'+(playing&&visible?' tt-running':'')}><Screen index={index}/></div>
     </div>
