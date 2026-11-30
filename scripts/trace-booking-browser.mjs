@@ -11,19 +11,37 @@ async function checkExplainer(explainer) {
   const video = explainer.locator('video');
   assert.equal(await video.evaluate(player => player.controls && player.paused && !player.autoplay), true);
   const playback = await video.evaluate(async player => {
-    player.muted = true;
-    await player.play();
-    await new Promise(resolve => player.addEventListener('timeupdate', resolve, { once: true }));
-    player.pause();
-    const startTime = player.currentTime;
-    await new Promise(resolve => {
-      player.addEventListener('seeked', resolve, { once: true });
-      player.currentTime = player.duration - 0.5;
+    const listeners = new AbortController();
+    const options = { once: true, signal: listeners.signal };
+    const waitFor = event => new Promise(resolve => player.addEventListener(event, resolve, options));
+    let deadline;
+    const failure = new Promise((_, reject) => {
+      const mediaError = () => reject(new Error(player.error?.message || 'Trace video playback failed.'));
+      deadline = setTimeout(() => reject(new Error('Trace video playback did not finish within 15 seconds.')), 15000);
+      player.addEventListener('error', mediaError, options);
+      if (player.error) mediaError();
     });
-    const finished = new Promise(resolve => player.addEventListener('ended', resolve, { once: true }));
-    await player.play();
-    await finished;
-    return { duration: player.duration, width: player.videoWidth, startTime, ended: player.ended };
+    const playAndSeek = async () => {
+      player.muted = true;
+      await player.play();
+      await waitFor('timeupdate');
+      player.pause();
+      const startTime = player.currentTime;
+      const seeked = waitFor('seeked');
+      player.currentTime = player.duration - 0.5;
+      await seeked;
+      const finished = waitFor('ended');
+      await player.play();
+      await finished;
+      return { duration: player.duration, width: player.videoWidth, startTime, ended: player.ended };
+    };
+    try {
+      return await Promise.race([failure, playAndSeek()]);
+    } finally {
+      clearTimeout(deadline);
+      listeners.abort();
+      player.pause();
+    }
   });
   assert.equal(playback.duration, 37);
   assert.ok(playback.width > 0 && playback.startTime > 0 && playback.ended);
