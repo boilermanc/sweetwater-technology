@@ -6,7 +6,7 @@ import type { AppProject } from '../types';
 import { ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { SERVICES, WORK_PROFILES, type ServicePage, type WorkProfile } from '../marketing';
 
-const PageIntro: React.FC<{ eyebrow: string; title: string; description: string }> = ({ eyebrow, title, description }) => (
+const PageIntro: React.FC<{ eyebrow: string; title: React.ReactNode; description: string }> = ({ eyebrow, title, description }) => (
   <header className="max-w-4xl">
     <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-600">{eyebrow}</p>
     <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-900 sm:text-6xl">{title}</h1>
@@ -115,7 +115,21 @@ export const ServiceDetail: React.FC<{ service: ServicePage }> = ({ service }) =
 };
 
 export const WorkIndex: React.FC<{ onSelectApp: (app: AppProject) => void }> = ({ onSelectApp }) => (
-  <main className="relative z-10 min-h-screen px-5 pb-24 pt-32 sm:px-8"><div className="mx-auto max-w-6xl"><PageIntro eyebrow="Our work" title="Real products. Built around real work." description="We don’t just advise on AI. We build with it every day. Explore the apps, stores and practical tools we’ve built." /><WorkGallery onSelectApp={onSelectApp} /><ServiceContactForm /></div></main>
+  <main className="relative z-10 min-h-screen px-5 pb-24 pt-32 sm:px-8">
+    <div className="mx-auto max-w-6xl">
+      <PageIntro
+        eyebrow="Our work"
+        title={(
+          <span className="block text-[clamp(1.5rem,7.5vw,3.75rem)] leading-tight sm:leading-none">
+            Real products.<br />{' '}Built around real work.
+          </span>
+        )}
+        description="We don’t just advise on AI. We build with it every day. Explore the apps, stores and practical tools we’ve built."
+      />
+      <WorkGallery onSelectApp={onSelectApp} />
+      <ServiceContactForm />
+    </div>
+  </main>
 );
 
 export const WorkDetail: React.FC<{ profile: WorkProfile }> = ({ profile }) => {

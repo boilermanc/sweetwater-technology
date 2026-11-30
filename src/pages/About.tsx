@@ -106,7 +106,7 @@ export const About = () => (
           <a href="/book/" className="inline-flex min-h-12 items-center rounded-full bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
             Book a free 20-minute call
           </a>
-          <a href="/#contact-form" className="inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+          <a href="/#contact-form" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-700 px-6 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
             Send us a message
           </a>
         </div>
