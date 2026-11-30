@@ -1,9 +1,7 @@
-import { SERVICE_PRICING } from './servicesContent';
-
 export const HOME_FAQS = [
-  { question: 'Will AI replace my staff?', answer: 'We focus on helping your team with repetitive work. You decide what changes.' },
-  { question: 'Do I need to know anything about AI?', answer: 'No. A good place to start is a task your team already knows. We’ll help you find where AI could make it easier.' },
-  { question: 'What does it cost?', answer: SERVICE_PRICING + ' The January list is free. We’ll share program pricing before enrollment opens.' },
-  { question: 'Does it work with my current software?', answer: 'Often, yes. We’ll look at what you use and tell you where the limits are.' },
+  { question: 'What if I’m new to AI?', answer: 'Bring a job you already know how to do. We’ll work through it with you.' },
+  { question: 'Will my team still check the work?', answer: 'Yes. Your team decides what to use and what to send.' },
+  { question: 'What does it cost?', answer: 'The first 20-minute call is free. If it makes sense to take a closer look, we’ll tell you what that costs. If you want us to build something, we’ll give you a separate quote.' },
+  { question: 'Can you work with what we already use?', answer: 'Often, yes. Show us the tools you use and we’ll tell you what can work together.' },
 ];
 export const HOME_DESCRIPTION = 'Sweetwater Technology helps small businesses put AI to work through one-on-one executive coaching, hands-on team training, and custom software.';

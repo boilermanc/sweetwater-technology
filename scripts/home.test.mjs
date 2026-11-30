@@ -38,36 +38,37 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   const html = file => readFileSync(new URL('../dist/' + file, import.meta.url), 'utf8');
   const home = html('index.html');
   assert.match(home, /Practical AI for Your Business/);
-  assert.match(home, /Put AI to work in your business, <span[^>]*>not just in another chat\./);
-  assert.match(home, /href="\/ai-lab\/"[^>]*>Explore the January AI Cohort/);
-  assert.match(home, /href="\/book\/"[^>]*>Book a coaching or project call/);
-  assert.match(home, /href="\/book\/"[^>]*>Book a coaching call/);
-  for (const route of ['/ai-help?src=homepage', '/app-idea?src=homepage', '/resources/try-ai-this-week', '#contact-form']) assert.ok(home.includes(route));
-  const headings = ['Where the week goes', 'See a workflow in practice', 'How we work with you', 'Executive Coaching &amp; Team Training', 'Custom Software &amp; Automation', 'Sweetwater Trace', 'What we’ve built', 'Meet Clint and Sheree', 'Not ready to talk yet? Start here.', 'Common questions', 'Less busywork. Better follow-through.'];
+  const hero = home.match(/<section id="top"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(hero, /<h1[^>]*>Make everyday work easier<\/h1>/);
+  assert.match(hero, /You’re entering the same job in three places\./);
+  assert.match(hero, /We’re Clint and Sheree\. We help small-business owners and the people who keep things running/);
+  assert.match(hero, /href="\/book\/"[^>]*>Book a free 20-minute call/);
+  assert.match(hero, /href="#workflow-explainer"[^>]*>Watch the 34-second example/);
+  assert.equal([...hero.matchAll(/<a\b/g)].length, 2);
+  assert.match(home, /href="\/resources\/try-ai-this-week\/"[^>]*>Read the free guide/);
+  assert.match(home, /href="\/about\/"[^>]*>About us/);
+  assert.match(home, /href="#contact-form"[^>]*>Tell us what you need/);
+  const headings = ['What takes longer than it should?', 'See what this looks like', 'Two ways we can help', 'We’ll show your team how', 'We’ll build a tool that fits', 'What we’ve built', 'Meet Clint and Sheree', 'Try one thing this week', 'A few common questions', 'What keeps slowing your team down?'];
   let cursor = -1;
   for (const heading of headings) {
     const position = home.indexOf(heading, cursor + 1);
     assert.ok(position > cursor, heading + ' missing or out of order');
     cursor = position;
   }
-  assert.ok(home.includes('href="/ai-lab/#interest"'));
-  const trace = home.match(/<article id="sweetwater-trace"[\s\S]*?<\/article>/)?.[0] ?? '';
-  assert.match(trace, /href="\/book\/\?demo=trace"[^>]*>Book a demo/);
-  assert.match(trace, /Find what to automate across your business/);
-  assert.match(trace, /href="\/trace\/"[^>]*>Explore Sweetwater Trace/);
-  for (const workflow of ['Take incoming requests', 'Follow up on estimates', 'Schedule jobs', 'Check stock and reorder', 'Send invoices and collect payments', 'Onboard new hires']) {
-    assert.ok(trace.includes(workflow), workflow);
-  }
-  assert.doesNotMatch(trace, /cohort|\$49|\$199/i);
+  const help = home.match(/<section\b[^>]*aria-labelledby="paths-title"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.equal([...help.matchAll(/<article\b/g)].length, 2);
+  assert.match(help, /January AI training for small teams[\s\S]*?href="\/ai-lab\/#interest"[^>]*>Get January updates/);
+  assert.match(help, /href="\/book\/"[^>]*>Ask about training/);
+  assert.match(help, /Rather start on your own\? <a href="\/trace\/"[^>]*>Sweetwater Trace<\/a> lets your team map a process side by side\./);
+  assert.doesNotMatch(home, /Get the steps out of someone’s head|\/media\/trace-explainer\.mp4/);
   const tracePage = html('trace/index.html');
   assert.match(tracePage, /<title>Sweetwater Trace \| Workflow Discovery for Teams<\/title>/);
   assert.match(tracePage, /<h1[^>]*>Find what to automate across your business/);
   assert.match(tracePage, /href="\/book\/\?demo=trace"/);
-  for (const placement of [trace, tracePage]) {
-    assert.match(placement, /<video controls=""[^>]*preload="none"[^>]*poster="\/media\/trace-explainer\.webp"/);
-    assert.match(placement, /<source src="\/media\/trace-explainer\.mp4" type="video\/mp4"/);
-    assert.match(placement, /Read the video transcript/);
-  }
+  assert.match(tracePage, /<video controls=""[^>]*preload="none"[^>]*poster="\/media\/trace-explainer\.webp"/);
+  assert.match(tracePage, /<source src="\/media\/trace-explainer\.mp4" type="video\/mp4"/);
+  assert.match(tracePage, /Read the video transcript/);
+  assert.match(tracePage, /Get the steps out of someone’s head/);
   assert.equal(readFileSync(new URL('../dist/media/trace-explainer.mp4', import.meta.url)).toString('ascii', 4, 8), 'ftyp');
   assert.equal(readFileSync(new URL('../dist/media/trace-explainer.webp', import.meta.url)).toString('ascii', 8, 12), 'WEBP');
   assert.match(tracePage, /whole workflows worth automating/);
@@ -80,15 +81,14 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.ok(html('sitemap.xml').includes('/trace/</loc>'));
   assert.match(home, /href="\/ai-lab\/#executive-coaching"[^>]*>Executive Coaching/);
   const lab = html('ai-lab/index.html');
-  for (const [page, href] of [[home, '/ai-lab/#interest'], [lab, '#interest']]) {
-    const banner = page.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
-    assert.ok(banner.includes('January 2027 AI Cohort'));
-    assert.ok(banner.includes('href="' + href + '"'));
-    assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
-    assert.match(page, /<header\b[^>]*class="sticky\b/);
-    assert.ok(page.indexOf('</header>') < page.indexOf(banner));
-    assert.ok(page.indexOf(banner) < page.indexOf('<h1'), 'Banner should appear before the hero heading');
-  }
+  assert.doesNotMatch(home, /aria-label="January founding cohort"/);
+  const banner = lab.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.ok(banner.includes('January 2027 AI Cohort'));
+  assert.ok(banner.includes('href="#interest"'));
+  assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
+  for (const page of [home, lab]) assert.match(page, /<header\b[^>]*class="sticky\b/);
+  assert.ok(lab.indexOf('</header>') < lab.indexOf(banner));
+  assert.ok(lab.indexOf(banner) < lab.indexOf('<h1'), 'Banner should appear before the hero heading');
   assert.match(lab, /<section id="executive-coaching"[\s\S]*?href="\/book\/"[^>]*>Book a coaching call/);
   assert.match(lab, /href="\/services\/"[^>]*>build the software or integration with you/);
   assert.match(lab, /id="interest-title"[^>]*>Join the January list/);
@@ -111,11 +111,31 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.ok(!/>7<|>21<|>33<|>44<|>9</.test(work), 'Stray lottery numbers remain');
 });
 
+test('homepage shows the narrated workflow walkthrough inline with English captions', () => {
+  const home = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  const workflow = home.match(/<section id="workflow-explainer" aria-labelledby="workflow-preview-title"[\s\S]*?<\/section>/)?.[0] ?? '';
+  const player = workflow.match(/<video\b[\s\S]*?<\/video>/)?.[0] ?? '';
+  assert.doesNotMatch(workflow, /<(?:details|button)\b/);
+  assert.match(workflow, /See what this looks like[\s\S]*?<video\b/);
+  assert.match(player, /<video\b[^>]*\bcontrols=""[^>]*\bpreload="none"/);
+  assert.doesNotMatch(player, /\bautoplay\b/i);
+  assert.match(player, /poster="\/media\/workflow-walkthrough\.webp"/);
+  assert.match(player, /<source src="\/media\/workflow-walkthrough\.mp4" type="video\/mp4"/);
+  assert.match(player, /<track kind="captions" src="\/media\/workflow-walkthrough\.vtt" srcLang="en"/i);
+  assert.match(workflow, /href="#week-section"/);
+  const media = name => readFileSync(new URL('../dist/media/workflow-walkthrough.' + name, import.meta.url));
+  assert.equal(media('mp4').toString('ascii', 4, 8), 'ftyp');
+  assert.equal(media('webp').toString('ascii', 8, 12), 'WEBP');
+  const captions = media('vtt').toString('utf8');
+  assert.match(captions, /^WEBVTT\b/);
+  assert.match(captions, /Find a task to start with\./);
+});
+
 test('footer destinations, published legal pages and the printable guide are available', () => {
   const html = file => readFileSync(new URL('../dist/' + file, import.meta.url), 'utf8');
   const home = html('index.html');
   for (const link of ['/terms', '/privacy', '/#contact-form', '/portal', '/headwaters/', '/downloads/try-ai-this-week.pdf']) assert.ok(home.includes('href="' + link + '"'), link);
-  assert.ok(home.includes('Not ready to talk yet? Start here.'));
+  assert.ok(home.includes('Try one thing this week'));
   assert.ok(!html('work/index.html').includes('Alison.'));
   assert.ok(!html('work/index.html').includes('Shane'));
   assert.equal(readFileSync(new URL('../dist/downloads/try-ai-this-week.pdf', import.meta.url)).subarray(0,5).toString(), '%PDF-');
@@ -143,7 +163,7 @@ test('booking page is discoverable and renders the configured booking experience
     assert.ok(book.includes('Email team@sweetwater.technology'));
   }
   assert.ok(html('sitemap.xml').includes('/book/</loc>'));
-  assert.ok(html('index.html').includes('href="/book"'));
+  assert.ok(html('index.html').includes('href="/book/"'));
   const href = book.match(/href="(mailto:[^"]+)"/)[1].replaceAll('&amp;', '&');
   if (!enabled) assert.ok(new URL(href).searchParams.get('body').includes('free 20-minute introductory call'));
   for (const route of ['index.html','about/index.html','services/index.html','services/ai-workflow-automation/index.html','resources/try-ai-this-week/index.html','card/index.html','ai-help/index.html','app-idea/index.html']) {

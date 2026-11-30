@@ -81,10 +81,8 @@ async function checkBooking(live) {
       return route.continue();
     });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
-    const traceCard = page.getByRole('article', { name: 'Sweetwater Trace' });
-    await checkExplainer(traceCard.getByRole('region', { name: 'Watch how Trace works' }));
-    await traceCard.getByText('Workflows you can map', { exact: true }).click();
-    await traceCard.getByText('Onboard new hires', { exact: true }).waitFor();
+    const traceLink = page.getByRole('region', { name: 'Two ways we can help' }).getByRole('link', { name: 'Sweetwater Trace', exact: true });
+    assert.equal(await traceLink.getAttribute('href'), '/trace/');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
     if (!live) await page.getByRole('button', { name: 'Open menu' }).click();
@@ -93,8 +91,9 @@ async function checkBooking(live) {
     await programs.press('Enter');
     const traceProgram = programs.locator('..').getByRole('link', { name: 'Sweetwater Trace', exact: true });
     assert.equal(await traceProgram.getAttribute('href'), '/trace/');
-    await traceProgram.focus();
-    await traceProgram.press('Enter');
+    if (!live) await page.getByRole('navigation').getByRole('button', { name: 'Close menu' }).click();
+    await traceLink.focus();
+    await traceLink.press('Enter');
     await page.getByRole('heading', { name: /Find what to automate across your business/ }).waitFor();
     await checkExplainer(page.getByRole('region', { name: 'Watch how Trace works' }));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
