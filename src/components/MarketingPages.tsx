@@ -120,7 +120,7 @@ export const WorkIndex: React.FC<{ onSelectApp: (app: AppProject) => void }> = (
       <PageIntro
         eyebrow="Our work"
         title={(
-          <span className="block text-[clamp(1.5rem,7.5vw,3.75rem)] leading-tight sm:leading-none">
+          <span className="block text-2xl sm:text-5xl md:text-6xl">
             Real products.<br />{' '}Built around real work.
           </span>
         )}
