@@ -117,8 +117,8 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
 
   if (path === '/trace') {
     return {
-      title: 'Sweetwater Trace | Workflow Playbooks for Your Team',
-      description: 'See how Sweetwater Trace turns team walkthroughs into a practical playbook. Explore a fictional painting estimate and book a 20-minute demo.',
+      title: 'Sweetwater Trace | Workflow Discovery for Teams',
+      description: 'Find what to automate across your business. Sweetwater Trace maps how teams work across customer service, operations, purchasing, finance, and more.',
       canonical, type: 'website',
       jsonLd: [organization, breadcrumbJsonLd([{ name: 'Home', url: SITE_URL + '/' }, { name: 'Sweetwater Trace', url: canonical }])],
     };

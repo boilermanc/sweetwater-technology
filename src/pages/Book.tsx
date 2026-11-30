@@ -14,12 +14,12 @@ export function Book() {
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
       {trace ? <div>
         <h1 className="text-4xl font-black leading-tight tracking-tight text-slate-900 sm:text-6xl">Book your Sweetwater Trace demo</h1>
-        <p className="mt-6 text-lg leading-8 text-slate-600">In 20 minutes, walk through a painting company’s quote request and see how two different answers become one clear instruction for the team.</p>
-        <h2 className="mt-9 text-xl font-bold text-slate-900">What you’ll try</h2>
+        <p className="mt-6 text-lg leading-8 text-slate-600">In 20 minutes, see how Trace maps work and helps you find opportunities to automate it. Bring a recurring job from any team, whether it’s scheduling, purchasing, invoicing, or onboarding.</p>
+        <h2 className="mt-9 text-xl font-bold text-slate-900">What we’ll cover</h2>
         <ul className="mt-4 list-disc space-y-3 pl-5 leading-7 text-slate-600">
-          <li>Compare how the owner and estimator handle the same job.</li>
-          <li>Choose when an exception applies and see the playbook update.</li>
-          <li>Open the employee view and find the next step for a returning customer.</li>
+          <li>Compare how people on the team handle the same job.</li>
+          <li>See how an exception changes what someone does next.</li>
+          <li>Review where automation could help and what needs a person.</li>
         </ul>
         <p className="mt-6 leading-7 text-slate-600">Have a workflow in mind? Bring it along and we’ll talk about how your team could start.</p>
       </div> : <div>

@@ -1,10 +1,12 @@
 # Trace
 
-Trace includes a presenter demo, an invited customer workspace and the original facilitator study library. The React/TypeScript UI, Node API, seed data and build live in this directory. The marketing site builds independently.
+Trace includes a public explainer, a presenter demo, an invited customer workspace and the original facilitator study library. The React/TypeScript UI, Node API, seed data and build live in this directory. The marketing site builds independently.
+
+## Public explainer
+
+The marketing site embeds a 37-second explainer and transcript in the homepage Trace section (`/#sweetwater-trace`) and on the dedicated Trace page (`/trace/#trace-explainer`). It introduces automation opportunities across business teams, works through a service request, and invites viewers to book a 20-minute demo. The MP4 and its poster live in `public/media/`. The editable HyperFrames project is `video-projects/trace-explainer` in the video workspace. The public `/trace/demo/` URLs point to the dedicated explainer.
 
 ## Presenter demo
-
-The public marketing build publishes the animated product tour at `/trace/` and the interactive sample at `/trace/demo/`. Both are static and use fictional data. Only the private customer pilot requires the Node service and Trellis configuration.
 
 Run `npm run demo:trace` and open [the walkthrough](http://127.0.0.1:4187/demo/walkthrough) or [the comparison screen](http://127.0.0.1:4187/demo/compare). The fictional painting example runs entirely in the browser. Try both accounts, decide when photos are required, publish the guide, then open the employee view. Restart demo restores the sample. This Vite preview serves the presentation only. The Trace Node service also serves the four demo routes from its production build.
 

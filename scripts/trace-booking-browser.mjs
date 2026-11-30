@@ -7,6 +7,30 @@ const { chromium } = process.env.PLAYWRIGHT_MODULE
   : await import('playwright');
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
 
+async function checkExplainer(explainer) {
+  const video = explainer.locator('video');
+  assert.equal(await video.evaluate(player => player.controls && player.paused && !player.autoplay), true);
+  const playback = await video.evaluate(async player => {
+    player.muted = true;
+    await player.play();
+    await new Promise(resolve => player.addEventListener('timeupdate', resolve, { once: true }));
+    player.pause();
+    const startTime = player.currentTime;
+    await new Promise(resolve => {
+      player.addEventListener('seeked', resolve, { once: true });
+      player.currentTime = player.duration - 0.5;
+    });
+    const finished = new Promise(resolve => player.addEventListener('ended', resolve, { once: true }));
+    await player.play();
+    await finished;
+    return { duration: player.duration, width: player.videoWidth, startTime, ended: player.ended };
+  });
+  assert.equal(playback.duration, 37);
+  assert.ok(playback.width > 0 && playback.startTime > 0 && playback.ended);
+  await explainer.getByText('Read the video transcript', { exact: true }).click();
+  await explainer.getByText(/Examples include logging incoming requests, flagging low stock, and sending routine payment reminders/).waitFor();
+}
+
 async function checkBooking(live) {
   const server = await createServer({
     server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
@@ -24,7 +48,8 @@ async function checkBooking(live) {
   try {
     await server.listen();
     const origin = server.resolvedUrls.local[0];
-    const slot = { start: new Date(Date.now() + 86400000).toISOString(), end: new Date(Date.now() + 87600000).toISOString() };
+    const start = Date.now() + 86400000;
+    const slot = { start: new Date(start).toISOString(), end: new Date(start + 1200000).toISOString() };
     let submitted;
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
@@ -38,22 +63,29 @@ async function checkBooking(live) {
       return route.continue();
     });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'See how Trace works' }).click();
-    await page.getByRole('heading', { name: /Give your team a playbook/ }).waitFor();
-    const tour = page.getByRole('region', { name: 'Sweetwater Trace product walkthrough' });
-    await tour.getByRole('button', { name: 'Play walkthrough' }).waitFor();
-    await tour.getByRole('button', { name: 'Compare', exact: true }).click();
-    await tour.getByRole('heading', { name: 'When are photos required?' }).waitFor();
-    await tour.getByRole('button', { name: 'Playbook', exact: true }).click();
-    await tour.getByRole('heading', { name: 'Give the team a playbook' }).waitFor();
+    const traceCard = page.getByRole('article', { name: 'Sweetwater Trace' });
+    await checkExplainer(traceCard.getByRole('region', { name: 'Watch how Trace works' }));
+    await traceCard.getByText('Workflows you can map', { exact: true }).click();
+    await traceCard.getByText('Onboard new hires', { exact: true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    await page.goBack({ waitUntil: 'domcontentloaded' });
-    const demoLink = page.getByRole('link', { name: 'Book a demo', exact: true });
+
+    if (!live) await page.getByRole('button', { name: 'Open menu' }).click();
+    const programs = page.locator('summary:visible').filter({ hasText: 'Programs' });
+    await programs.focus();
+    await programs.press('Enter');
+    const traceProgram = programs.locator('..').getByRole('link', { name: 'Sweetwater Trace', exact: true });
+    assert.equal(await traceProgram.getAttribute('href'), '/trace/');
+    await traceProgram.focus();
+    await traceProgram.press('Enter');
+    await page.getByRole('heading', { name: /Find what to automate across your business/ }).waitFor();
+    await checkExplainer(page.getByRole('region', { name: 'Watch how Trace works' }));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    const demoLink = page.getByRole('link', { name: 'Book a 20-minute Trace demo', exact: true });
     await demoLink.focus();
     await demoLink.press('Enter');
     await page.getByRole('heading', { name: 'Book your Sweetwater Trace demo' }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    const workflow = 'Booking a painting estimate';
+    const workflow = 'Handling a same-day service request';
     if (live) {
       await page.getByRole('group', { name: 'Available appointments' }).getByRole('button').first().click();
       await page.getByLabel('Your name').fill('Demo Guest');
