@@ -53,15 +53,29 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.ok(home.includes('href="/ai-lab/#interest"'));
   const trace = home.match(/<article id="sweetwater-trace"[\s\S]*?<\/article>/)?.[0] ?? '';
   assert.match(trace, /href="\/book\/\?demo=trace"[^>]*>Book a demo/);
-  assert.match(trace, /Fictional example/);
-  assert.match(trace, /href="\/trace\/"[^>]*>See how Trace works/);
-  assert.match(trace, /Returning customer\?/);
+  assert.match(trace, /Find what to automate across your business/);
+  assert.match(trace, /href="\/trace\/"[^>]*>Explore Sweetwater Trace/);
+  for (const workflow of ['Take incoming requests', 'Follow up on estimates', 'Schedule jobs', 'Check stock and reorder', 'Send invoices and collect payments', 'Onboard new hires']) {
+    assert.ok(trace.includes(workflow), workflow);
+  }
   assert.doesNotMatch(trace, /cohort|\$49|\$199/i);
   const tracePage = html('trace/index.html');
-  assert.match(tracePage, /<title>Sweetwater Trace \| Workflow Playbooks for Your Team<\/title>/);
-  assert.match(tracePage, /<h1[^>]*>Give your team a playbook/);
+  assert.match(tracePage, /<title>Sweetwater Trace \| Workflow Discovery for Teams<\/title>/);
+  assert.match(tracePage, /<h1[^>]*>Find what to automate across your business/);
   assert.match(tracePage, /href="\/book\/\?demo=trace"/);
-  assert.match(tracePage, /href="\/trace\/demo\/"[^>]*>Try the fictional walkthrough/);
+  for (const placement of [trace, tracePage]) {
+    assert.match(placement, /<video controls=""[^>]*preload="none"[^>]*poster="\/media\/trace-explainer\.webp"/);
+    assert.match(placement, /<source src="\/media\/trace-explainer\.mp4" type="video\/mp4"/);
+    assert.match(placement, /Read the video transcript/);
+  }
+  assert.equal(readFileSync(new URL('../dist/media/trace-explainer.mp4', import.meta.url)).toString('ascii', 4, 8), 'ftyp');
+  assert.equal(readFileSync(new URL('../dist/media/trace-explainer.webp', import.meta.url)).toString('ascii', 8, 12), 'WEBP');
+  assert.match(tracePage, /whole workflows worth automating/);
+  assert.match(tracePage, /sending routine payment reminders/);
+  assert.match(tracePage, /href="\/book\/\?demo=trace"[^>]*>Book a 20-minute Trace demo/);
+  for (const legacyPath of ['', 'walkthrough/', 'compare/', 'decision/', 'playbook/']) {
+    assert.match(html('trace/demo/' + legacyPath + 'index.html'), /content="0; url=\/trace\/#trace-explainer"/);
+  }
   assert.doesNotMatch(tracePage, /aria-label="January founding cohort"|\$49|\$199/);
   assert.ok(html('sitemap.xml').includes('/trace/</loc>'));
   assert.match(home, /href="\/ai-lab\/#executive-coaching"[^>]*>Executive Coaching/);
@@ -78,7 +92,7 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.match(lab, /<section id="executive-coaching"[\s\S]*?href="\/book\/"[^>]*>Book a coaching call/);
   assert.match(lab, /href="\/services\/"[^>]*>build the software or integration with you/);
   assert.match(lab, /id="interest-title"[^>]*>Join the January list/);
-  assert.doesNotMatch(lab, /Sweetwater Trace/);
+  assert.doesNotMatch(lab.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '', /Sweetwater Trace/);
   assert.ok(lab.indexOf('id="interest"') < lab.indexOf('id="executive-coaching"'));
   const floatingGuide = home.match(/<aside aria-label="Free AI guide"[\s\S]*?<\/aside>/)?.[0] ?? '';
   assert.match(floatingGuide, /href="\/downloads\/try-ai-this-week\.pdf" download=""/);

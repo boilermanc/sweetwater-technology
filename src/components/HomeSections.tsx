@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PROJECTS } from '../constants';
 import type { AppProject } from '../types';
 import { WORK_GALLERY, WORK_VISUALS } from '../workGallery';
+import { TraceExplainer } from './TraceExplainer';
 import { WorkflowPreview } from './WorkflowPreview';
 
 const issues = [
@@ -93,29 +94,37 @@ export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) =
           <a href="/book/" className="mt-3 inline-flex min-h-12 items-center justify-center self-start rounded-full border border-blue-700 px-5 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4">Book a free 20-minute call</a>
         </article>
       </div>
-      <article id="sweetwater-trace" aria-labelledby="trace-title" className="mt-5 grid scroll-mt-24 gap-8 rounded-3xl border border-blue-200 bg-white p-6 sm:p-8 lg:grid-cols-2 lg:items-center">
+      <article id="sweetwater-trace" aria-labelledby="trace-title" className="mt-5 grid scroll-mt-24 gap-8 rounded-3xl border border-blue-200 bg-white p-6 sm:p-8 lg:grid-cols-2 lg:items-start">
         <div>
           <h3 id="trace-title" className="font-bold text-blue-700">Sweetwater Trace</h3>
-          <p className="mt-3 text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-4xl">Turn the jobs you keep explaining into a playbook your team can use.</p>
-          <p className="mt-4 leading-7 text-slate-700">Two people can handle the same job a little differently. Sometimes there’s a good reason. In a 20-minute demo, we’ll show you how Trace brings their walkthroughs together, helps you decide when each approach applies, and turns that decision into instructions your team can follow.</p>
+          <p className="mt-3 text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-4xl">Find what to automate across your business.</p>
+          <p className="mt-4 leading-7 text-slate-700">Trace maps how each team does its work. Compare the steps and exceptions, then decide which steps or whole workflows could be automated, where AI can help, and what needs a person.</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
             <a href="/book/?demo=trace" className={button + ' gap-2'}>Book a demo <ArrowRight size={16} aria-hidden="true" /></a>
-            <a href="/trace/" className="inline-flex min-h-11 items-center font-bold text-blue-800 underline underline-offset-4">See how Trace works</a>
+            <a href="/trace/" className="inline-flex min-h-11 items-center font-bold text-blue-800 underline underline-offset-4">Explore Sweetwater Trace</a>
           </div>
         </div>
-        <figure className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
-          <figcaption className="mb-4 text-sm font-semibold text-slate-600">Fictional example · Booking a painting estimate</figcaption>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <blockquote className="rounded-lg border border-slate-200 bg-white p-3"><p className="text-xs font-bold text-blue-800">Owner</p><p className="mt-1 text-sm text-slate-800">“I ask for photos before booking.”</p></blockquote>
-            <blockquote className="rounded-lg border border-slate-200 bg-white p-3"><p className="text-xs font-bold text-blue-800">Estimator</p><p className="mt-1 text-sm text-slate-800">“For returning customers, I book first.”</p></blockquote>
-          </div>
-          <div aria-hidden="true" className="mx-auto h-4 w-px bg-blue-300" />
-          <p className="mx-auto w-fit rounded-lg border border-blue-300 bg-blue-100 px-4 py-2 text-center text-sm font-bold text-blue-950">Returning customer?</p>
-          <dl className="mt-3 grid gap-2 border-l-2 border-blue-200 pl-3 text-sm sm:mx-4 sm:grid-cols-2 sm:border-t-2 sm:border-l-0 sm:pt-3 sm:pl-0">
-            <div><dt className="font-bold text-blue-900">First-time customer</dt><dd className="mt-1 text-slate-700">Collect photos before booking the estimate.</dd></div>
-            <div><dt className="font-bold text-blue-900">Returning customer</dt><dd className="mt-1 text-slate-700">Book the estimate and collect photos afterward.</dd></div>
-          </dl>
-        </figure>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
+          <TraceExplainer compact />
+          <details className="mt-4 border-t border-slate-200 pt-4">
+            <summary className="cursor-pointer rounded-sm font-semibold text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4">Workflows you can map</summary>
+            <dl className="mt-2 divide-y divide-slate-200 text-sm">
+              {[
+                ['Customer service', 'Take incoming requests'],
+                ['Sales', 'Follow up on estimates'],
+                ['Operations', 'Schedule jobs'],
+                ['Purchasing', 'Check stock and reorder'],
+                ['Finance', 'Send invoices and collect payments'],
+                ['HR', 'Onboard new hires'],
+              ].map(([team, task]) => (
+                <div key={team} className="grid gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[8.5rem_1fr]">
+                  <dt className="font-semibold text-blue-900">{team}</dt>
+                  <dd className="text-slate-700">{task}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </div>
       </article>
     </div></section>
 

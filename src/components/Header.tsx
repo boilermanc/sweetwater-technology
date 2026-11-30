@@ -16,6 +16,7 @@ const NAV_LINKS = [
 const PROGRAM_LINKS = [
   { href: '/ai-lab/#executive-coaching', label: 'Executive Coaching' },
   { href: '/ai-lab/', label: 'January AI Cohort' },
+  { href: '/trace/', label: 'Sweetwater Trace' },
   { href: '/services/', label: 'Services' },
 ];
 
