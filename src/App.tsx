@@ -4,7 +4,7 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { JanuaryLabBanner } from './components/JanuaryLabBanner';
 import { FloatingAiGuide } from './components/FloatingAiGuide';
-import { HomeClosing, HomeSections } from './components/HomeSections';
+import { HomeSections } from './components/HomeSections';
 import { Contact } from './components/Contact';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import type { AppProject } from './types';
@@ -93,21 +93,20 @@ const App: React.FC<AppProps> = ({ path }) => {
     return <CardLanding />;
   }
 
-  const showJanuaryBanner = currentPath === '/' || currentPath === '/ai-lab';
+  const showJanuaryBanner = currentPath === '/ai-lab';
 
   return (
     <div className="relative min-h-screen selection:bg-blue-100 selection:text-blue-800 transition-colors duration-700">
       <AnimatedBackground texture="flow" />
 
-      {currentPath !== '/portfolio' && <Header darkOverHero={currentPath === '/'} sticky={showJanuaryBanner} />}
-      {showJanuaryBanner && <JanuaryLabBanner href={currentPath === '/ai-lab' ? '#interest' : '/ai-lab/#interest'} />}
+      {currentPath !== '/portfolio' && <Header darkOverHero={currentPath === '/'} sticky={currentPath === '/' || showJanuaryBanner} />}
+      {showJanuaryBanner && <JanuaryLabBanner href="#interest" />}
 
       {currentPath === '/' ? (
         <main className="relative z-10">
           <Hero />
           <HomeSections onSelectApp={setSelectedApp} />
           <Contact />
-          <HomeClosing />
           <FloatingAiGuide compact />
         </main>
       ) : currentPath === '/terms' || currentPath === '/privacy' ? (
@@ -159,7 +158,7 @@ const App: React.FC<AppProps> = ({ path }) => {
             <p className="text-center text-xs text-slate-500 sm:text-sm">© {new Date().getFullYear()} Sweetwater Technology. All rights reserved.</p>
           </div>
         </footer>
-      ) : <Footer />}
+      ) : <Footer description={currentPath === '/' ? 'AI training and software for small teams.' : undefined} />}
 
       <Suspense fallback={null}>
         <AnimatePresence>

@@ -22,6 +22,10 @@ npm run lint
 npm run build
 ```
 
+The homepage's workflow card shows a narrated walkthrough with an inline player. The MP4, poster, and English captions are served from `public/media/workflow-walkthrough.*`. Keep the caption timings aligned when updating the video.
+
+The homepage training card links to the January signup at `/ai-lab/#interest`. The AI Lab page owns signup validation, delivery, and the email fallback.
+
 Portfolio content lives in `src/constants.tsx`. Product-specific card designs live in `src/components/cards/`, while the reusable project detail dialog is in `src/components/AppDetail.tsx`.
 
 The standalone `/portfolio` landing page shares that full project catalog and detail dialogs. It is designed for direct links from other sites, with no main-site navigation link. It is prerendered with social sharing metadata, marked `noindex, follow`, and omitted from the sitemap. Edit its introduction and contact call to action in `src/pages/Portfolio.tsx`.

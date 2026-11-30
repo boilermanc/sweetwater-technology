@@ -14,6 +14,12 @@ export function Trace() {
       </div>
     </header>
     <TraceExplainer />
+    <section aria-labelledby="trace-steps-title" className="mt-10 max-w-3xl">
+      <h2 id="trace-steps-title" className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Get the steps out of someone’s head</h2>
+      <p className="mt-3 leading-7 text-slate-700">Ask two people how they schedule a job and you might get two answers. Trace puts both sets of steps side by side so your team can agree on what to do and see where a tool could help.</p>
+      <p className="mt-3 leading-7 text-slate-700">You could start with getting jobs on the calendar, sending invoices, or showing a new hire how to get started.</p>
+      <a href="/book/?demo=trace" className="mt-3 inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Book a Trace demo</a>
+    </section>
     <section aria-labelledby="trace-demo-title" className="mt-10 grid items-center gap-6 rounded-3xl border border-blue-200 bg-blue-50 px-6 py-8 sm:px-9 lg:grid-cols-[1fr_auto]">
       <div>
         <h2 id="trace-demo-title" className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Bring one workflow.</h2>

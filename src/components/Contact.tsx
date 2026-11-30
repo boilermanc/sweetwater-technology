@@ -1,9 +1,29 @@
 import { HOME_FAQS } from '../homeContent';
 import { ContactForm } from './ServiceContactForm';
 
-export const Contact = () => <section id="contact" className="scroll-mt-24 border-y border-blue-100 bg-blue-50"><div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-  <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-    <div><h2 className="text-3xl font-black tracking-tight text-slate-900">Common questions</h2><div className="mt-7 space-y-3">{HOME_FAQS.map(faq => <details key={faq.question} className="rounded-2xl border border-slate-200 bg-white/80 p-5"><summary className="cursor-pointer font-bold text-slate-900">{faq.question}</summary><p className="mt-4 leading-7 text-slate-600">{faq.answer}</p></details>)}</div></div>
-    <div id="contact-form" className="scroll-mt-28"><h2 className="text-3xl font-black tracking-tight text-slate-900">Tell us what’s slowing you down</h2><p className="mb-7 mt-4 leading-7 text-slate-600">A few sentences is plenty. Clint will follow up.</p><p className="mb-6">Prefer to talk? <a href="/book" className="inline-flex min-h-11 items-center font-bold text-blue-700 underline">Book a free 20-minute call →</a></p><ContactForm /></div>
-  </div>
-</div></section>;
+export const Contact = () => <>
+  <section aria-labelledby="questions-title" className="bg-white">
+    <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+      <h2 id="questions-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">A few common questions</h2>
+      <div className="mt-6 space-y-3">
+        {HOME_FAQS.map(faq => <details key={faq.question} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          <summary className="cursor-pointer rounded font-bold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">{faq.question}</summary>
+          <p className="mt-3 leading-7 text-slate-700">{faq.answer}</p>
+        </details>)}
+      </div>
+    </div>
+  </section>
+  <section id="contact" aria-labelledby="contact-title" className="scroll-mt-24 border-y border-blue-100 bg-blue-50">
+    <div className="mx-auto grid max-w-6xl gap-6 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-2 lg:gap-10">
+      <div>
+        <h2 id="contact-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">What keeps slowing your team down?</h2>
+        <p className="mt-3 leading-7 text-slate-700">A couple of sentences is plenty. “We enter every new job in three places” is enough to get us started. Clint will get back to you.</p>
+        <a href="/book/" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-full bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">Book a free 20-minute call</a>
+      </div>
+      <div id="contact-form" className="scroll-mt-28">
+        <h3 className="mb-3 text-xl font-bold text-slate-900">Send us a note</h3>
+        <ContactForm />
+      </div>
+    </div>
+  </section>
+</>;
