@@ -43,7 +43,6 @@ const organization = {
     addressRegion: 'GA',
     addressCountry: 'US',
   },
-  telephone: '+1-678-521-1798',
   email: 'team@sweetwater.technology',
   knowsAbout: [
     'Custom web application development',
