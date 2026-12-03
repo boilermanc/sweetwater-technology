@@ -257,12 +257,12 @@ test('stale edits and invalid generated branches leave the saved interview intac
     [...tree, { ...tree[0] }],
   ]) {
     response = { question: '', tree: invalid }
-    await assert.rejects(run('interviewGenerate', { finish: true }))
+    await assert.rejects(run('interviewGenerate', { finish: true }), { status: 502 })
     assert.deepEqual(await load(), saved)
   }
   response = { question: '', tree }
   await run('interviewGenerate', { finish: true })
-  await assert.rejects(run('interviewPublish', { tree: tree.filter(node => node.path !== 'Y') }))
+  await assert.rejects(run('interviewPublish', { tree: tree.filter(node => node.path !== 'Y') }), { status: 400 })
   assert.equal((await load()).studies[0].publications.length, 0)
 })
 

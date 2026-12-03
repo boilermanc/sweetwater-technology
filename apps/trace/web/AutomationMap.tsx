@@ -47,8 +47,8 @@ export function AutomationMap({ workflows }: { workflows: MappedWorkflow[] }) {
           <header><a href={flow.href}>{flow.name}<ArrowUpRight size={15}/></a><span>{flow.status}</span></header>
           {tasks.length ? <div className="am-cells">{tasks.map(t => <button key={t.path} title={t.text} aria-label={t.text}
               aria-pressed={active?.flow.id === flow.id && task?.path === t.path}
-              onClick={event=>{
-                selectedButton.current = event.currentTarget
+              ref={active?.flow.id === flow.id && task?.path === t.path ? selectedButton : undefined}
+              onClick={()=>{
                 select({ id:flow.id, path:t.path })
                 if (window.matchMedia('(max-width:760px)').matches) inspector.current?.focus()
               }}>
