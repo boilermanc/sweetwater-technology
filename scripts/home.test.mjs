@@ -113,6 +113,23 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.ok(!/>7<|>21<|>33<|>44<|>9</.test(work), 'Stray lottery numbers remain');
 });
 
+test('January AI Lab publishes workshop dates, support and the founding business price', () => {
+  const lab = readFileSync(new URL('../dist/ai-lab/index.html', import.meta.url), 'utf8');
+  const schedule = lab.match(/<section id="workshop-schedule"[\s\S]*?<\/section>/)?.[0] ?? '';
+  const dates = [...schedule.matchAll(/<time\b[^>]*\bdatetime="([^"]+)"/gi)].map(([, date]) => date);
+  assert.deepEqual(dates, ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28']);
+  assert.match(schedule, /noon to 1:30 p\.m\. ET/);
+
+  const included = lab.match(/<section aria-labelledby="included-title"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(included, /up to two people from the same business/);
+  assert.match(included, /private 30-minute setup call/);
+  assert.match(included, /office hours on Tuesdays, January 12, 19, and 26/);
+
+  const interest = lab.match(/<section id="interest"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(interest, /\$995 per business/);
+  assert.match(interest, /email you when registration opens/);
+});
+
 test('homepage shows the narrated workflow walkthrough inline with English captions', () => {
   const home = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   const workflow = home.match(/<section id="workflow-explainer" aria-labelledby="workflow-preview-title"[\s\S]*?<\/section>/)?.[0] ?? '';
