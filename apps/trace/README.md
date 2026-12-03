@@ -22,6 +22,18 @@ node --experimental-strip-types apps/trace/server/provision.ts WORKSPACE_UUID "B
 
 Choose 1 or 5 workflows. Use a fresh UUID for each intentional package grant and retain that same grant UUID when retrying. Share the printed workspace link with the invited owner. Each confirmed study consumes one workflow. Contributors and readers use their assigned email and study link. The owner can revoke study access. Published versions remain available while the owner prepares revisions. No checkout runs during the pilot. Discuss the proposed $49 single or $199 five-pack privately during a demo.
 
+## Guided interview
+
+Open a customer pilot workflow as its owner and choose **Interview**. Enter the business profile and paste the workflow interview notes. Use fictional notes for a local demonstration. Each completed intake step saves to the workflow.
+
+When the owner requests AI assistance, the Trace server sends the workflow context, business profile, notes and previous answers to OpenAI. Supply `OPENAI_API_KEY` to the Node service. Local `npm run dev:trace` also reads the current checkout’s ignored `.env.local`. To use an env file from another checkout, build with `npm run build:trace` and run `node --env-file="PATH_TO_LOCAL_ENV" --experimental-strip-types apps/trace/server/start.ts --demo`. Keep the key server-side. The presentation server on port 4187 serves the scripted tour.
+
+The owner can answer or skip a follow-up, or request a draft early. Trace moves to review when the model finds enough detail, repeats a previous question, or reaches 16 answered or skipped questions. Saving changes to the source profile or notes starts a fresh round and clears the current answers and draft. Earlier published versions remain available in the playbook.
+
+In review, follow **Next** through ordered actions and **Yes** or **No** at a decision. Select a task to see the proposed assignment, why it fits, what the agent could do, and where a person would take over. Check the linked interview excerpt and edit the assignment and instructions before publishing. Readers see the approved instructions and rationale. Only the owner can view the interview evidence. The map documents proposed responsibilities. Connecting or executing those tasks is a separate implementation step.
+
+Open **Automation map** from the owner workspace to compare tasks across workflows. Select an assignment to filter the map, then a task to inspect its responsibilities or open its workflow. Counts use the current interview draft when available and otherwise the latest playbook. Written steps without an assignment appear as **Unassessed**. The presenter demo includes a fictional example at `/demo/map/`.
+
 ## Run locally
 
 From the repository root, use Node 22.18 or later and install the locked dependencies with `npm ci`.

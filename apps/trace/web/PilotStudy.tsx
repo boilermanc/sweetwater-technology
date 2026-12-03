@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, BookOpen, Check, CornerDownRight, FileText, GitBranch, Mail, MessageSquare, Printer, Users } from 'lucide-react'
+import { Interview, PublishedTree } from './Interview.tsx'
 import type { Decision, PilotStudyView, PilotView, Publication } from '../pilot-model.ts'
 import { studyLink, type SavePilot } from './pilot-client.ts'
 
@@ -111,7 +112,7 @@ function Playbook({ study, view, save }: ScreenProps) {
   const decision = study.decision
   const changed = decision && (!latest || decision.standard !== latest.standard || decision.condition !== latest.condition || decision.instruction !== latest.instruction
     || JSON.stringify(latest.sources) !== JSON.stringify(study.submittedWalkthroughs))
-  const [version, setVersion] = useState<number | 'latest' | 'draft'>(study.role === 'owner' && (changed || decision?.question) ? 'draft' : 'latest')
+  const [version, setVersion] = useState<number | 'latest' | 'draft'>(study.role === 'owner' && !latest?.tree && (changed || decision?.question) ? 'draft' : 'latest')
   const publication = version === 'latest' ? latest : study.publications.find(p => p.version === version)
   const draft = version === 'draft' && study.role === 'owner' ? study.decision : null
   const selected = draft || publication
@@ -131,7 +132,7 @@ function Playbook({ study, view, save }: ScreenProps) {
     {selected ? <>
       <div className="pilot-status"><BookOpen size={16} />{draft ? 'Working draft' : 'Version ' + publication!.version + ' · ' + new Date(publication!.date).toLocaleDateString(undefined, { dateStyle: 'long' })}</div>
       <dl><dt>Use this when</dt><dd>{study.start}</dd></dl>
-      <Instructions {...selected} />
+      {publication?.tree ? <PublishedTree tree={publication.tree} /> : <Instructions {...selected} />}
       <dl><dt>Finished when</dt><dd>{study.end}</dd></dl>
       {publication?.sources && <details className="pilot-sources"><summary>Sources behind this version</summary>{publication.sources.map(source => <figure key={source.email}><figcaption>{source.email}</figcaption><blockquote>{source.steps}{source.exception && '\n\n' + source.exception}</blockquote></figure>)}</details>}
       {draft ? <div className="pilot-publish"><p>{!ready ? 'Submit your walkthrough and collect one from a teammate before publishing.' : draft.question ? 'Open question: ' + draft.question : changed ? 'Publishing shares this version with invited readers.' : 'The published version already includes these instructions.'}</p>
@@ -173,13 +174,13 @@ function Team({ study, view, save }: ScreenProps) {
   </div>
 }
 
-type Tab = 'Walkthrough' | 'Compare' | 'Playbook' | 'Team'
-const icons = { Walkthrough: FileText, Compare: GitBranch, Playbook: BookOpen, Team: Users }
+type Tab = 'Interview' | 'Walkthrough' | 'Compare' | 'Playbook' | 'Team'
+const icons = { Interview: MessageSquare, Walkthrough: FileText, Compare: GitBranch, Playbook: BookOpen, Team: Users }
 
 export function PilotStudy(props: ScreenProps & { refresh: () => Promise<boolean> }) {
   const { study } = props
   const owner = study.role === 'owner'
-  const tabs: Tab[] = owner ? ['Walkthrough', 'Compare', 'Playbook', 'Team'] : study.role === 'reader' ? ['Playbook'] : ['Walkthrough']
+  const tabs: Tab[] = owner ? ['Walkthrough', 'Interview', 'Compare', 'Playbook', 'Team'] : study.role === 'reader' ? ['Playbook'] : ['Walkthrough']
   const [tab, setTab] = useState<Tab>(() => tabs.find(t => '#' + t.toLowerCase() === location.hash) ?? tabs[0])
   return <>
     <div className="pilot-title"><div><p className="pilot-context">{owner ? 'Workflow owner' : study.role === 'reader' ? 'Shared playbook' : 'Assigned walkthrough'}</p><h1>{study.name}</h1></div></div>
@@ -191,6 +192,7 @@ export function PilotStudy(props: ScreenProps & { refresh: () => Promise<boolean
         setTab(item)
       }}><Icon size={16} />{item}</button>
     })}</nav>}
+    {tab === 'Interview' && owner && <Interview study={study} save={props.save} businessName={props.view.name} />}
     {tab === 'Walkthrough' && <WalkthroughForm {...props} />}
     {tab === 'Compare' && owner && <Compare {...props} />}
     {tab === 'Playbook' && <Playbook {...props} />}

@@ -4,6 +4,8 @@ import { SweetwaterLogo } from '../../../src/components/SweetwaterLogo'
 import type { PilotView } from '../pilot-model.ts'
 import { PilotRequestError, pilotRequest, studyLink, type SavePilot } from './pilot-client.ts'
 import { PilotStudy } from './PilotStudy.tsx'
+import { AutomationMap } from './AutomationMap.tsx'
+import { mapWorkflow } from './workflow-map.ts'
 import './pilot.css'
 
 const clientId = location.pathname.split('/')[2] || ''
@@ -59,7 +61,7 @@ function CreateWorkflow({ credits, save, onCancel }: { credits: number; save: Sa
     const data = new FormData(event.currentTarget)
     const field = (key: string) => String(data.get(key) ?? '').trim()
     if (await save({ action: 'create', id, name: field('name'), start: field('start'), end: field('end') }, 'Workflow created.')) {
-      location.assign(studyLink(clientId, id))
+      location.assign(studyLink(clientId, id) + (data.get('entry') === 'interview' ? '#interview' : '#walkthrough'))
     }
   }
   return <section className="pilot-card pilot-create">
@@ -68,6 +70,7 @@ function CreateWorkflow({ credits, save, onCancel }: { credits: number; save: Sa
       <label>Workflow name<input autoFocus name="name" required maxLength={120} placeholder="From quote request to booked visit" /></label>
       <label>What starts the job?<input name="start" required maxLength={500} placeholder="A customer asks for a quote" /></label>
       <label>How do you know it is finished?<input name="end" required maxLength={500} placeholder="A visit is confirmed on the calendar" /></label>
+      <label>How would you like to start?<select name="entry" defaultValue="walkthrough"><option value="walkthrough">Collect team walkthroughs</option><option value="interview">Build a decision tree from interview notes</option></select></label>
       <p>Starting this workflow uses 1 of your {credits} remaining {credits === 1 ? 'credit' : 'credits'}.</p>
       <div className="pilot-actions"><button className="primary">Use 1 credit and start</button><button type="button" onClick={onCancel}>Cancel</button></div>
     </form>
@@ -76,12 +79,22 @@ function CreateWorkflow({ credits, save, onCancel }: { credits: number; save: Sa
 
 function Workspace({ view, save }: { view: PilotView; save: SavePilot }) {
   const [creating, setCreating] = useState(false)
+  const [map, setMap] = useState(view.isOwner && location.hash === '#map')
+  function changeView(next: boolean) {
+    setMap(next)
+    history.replaceState(null, '', location.pathname + (next ? '#map' : ''))
+  }
   return <>
-    <div className="pilot-title"><div><p className="pilot-context">{view.name}</p><h1>Your workflows</h1></div>
+    <div className="pilot-title"><div><p className="pilot-context">{view.name}</p><h1>{map ? 'Automation map' : 'Your workflows'}</h1></div>
       {view.isOwner && <div className="pilot-actions"><span className="pilot-credit">{view.credits} workflow {view.credits === 1 ? 'credit' : 'credits'}</span>
-        {view.credits > 0 && !creating && <button className="primary" onClick={() => setCreating(true)}><Plus size={16} />Start a workflow</button>}
+        {view.credits > 0 && !creating && <button className="primary" onClick={() => { changeView(false); setCreating(true) }}><Plus size={16} />Start a workflow</button>}
       </div>}
     </div>
+    {view.isOwner && <nav className="am-workspace-nav" aria-label="Workspace views">
+      <button aria-pressed={!map} onClick={()=>changeView(false)}>Workflows</button>
+      <button aria-pressed={map} onClick={()=>changeView(true)}>Automation map</button>
+    </nav>}
+    {map ? <AutomationMap workflows={view.studies.map(study=>mapWorkflow(view.clientId, study))}/> : <>
     {creating && <CreateWorkflow credits={view.credits} save={save} onCancel={() => setCreating(false)} />}
     {view.isOwner && !view.credits && <p className="pilot-note">Contact <a href="mailto:team@sweetwater.technology?subject=Sweetwater%20Trace%20workflow%20credits">Sweetwater</a> for more workflow credits. Your existing workflows remain available.</p>}
     {!view.studies.length && !creating && <div className="pilot-card pilot-empty"><GitBranch size={28} /><h2>{view.isOwner ? 'Your first workflow starts here' : 'Your assignments will appear here'}</h2>
@@ -93,6 +106,9 @@ function Workspace({ view, save }: { view: PilotView; save: SavePilot }) {
       let section = 'walkthrough'
       if (study.role === 'reader' || (study.role === 'owner' && published && !study.decision?.question)) {
         action = 'Read playbook'; section = 'playbook'
+      } else if (study.role === 'owner' && study.interview) {
+        action = study.interview.tree.length ? 'Review decision tree' : 'Continue interview'
+        section = 'interview'
       } else if (study.role === 'owner' && mine?.done) {
         const hasTeamAccount = study.submittedWalkthroughs.some(w => w.email !== view.email)
         action = hasTeamAccount ? 'Review team accounts' : 'Invite a teammate'
@@ -104,6 +120,7 @@ function Workspace({ view, save }: { view: PilotView; save: SavePilot }) {
         <strong>{action}<ArrowRight size={15} /></strong>
       </a>
     })}</div>
+    </>}
   </>
 }
 
@@ -116,6 +133,11 @@ export default function Pilot() {
   const [conflict, setConflict] = useState(false)
   const [reload, setReload] = useState(0)
   const saveLock = useRef(false)
+  const revision = useRef(0)
+  function acceptView(next: PilotView) {
+    revision.current = next.revision
+    setView(next)
+  }
 
   function signOut() {
     sessionStorage.removeItem(tokenKey)
@@ -125,7 +147,7 @@ export default function Pilot() {
     if (!token || !clientId) return
     let active = true
     pilotRequest<PilotView>(clientId, token).then(next => {
-      if (active) { setView(next); setError(''); setConflict(false) }
+      if (active) { acceptView(next); setError(''); setConflict(false) }
     }).catch((err: Error) => {
       if (!active) return
       if (err instanceof PilotRequestError && err.status === 401) signOut()
@@ -138,8 +160,8 @@ export default function Pilot() {
     saveLock.current = true
     setSaving(true); setError(''); setNotice('')
     try {
-      const next = await pilotRequest<PilotView>(clientId, token, { ...change, revision: view.revision })
-      setView(next); setNotice(message)
+      const next = await pilotRequest<PilotView>(clientId, token, { ...change, revision: revision.current })
+      acceptView(next); setNotice(message)
       return true
     } catch (err) {
       if (err instanceof PilotRequestError && err.status === 409) setConflict(true)
@@ -157,7 +179,7 @@ export default function Pilot() {
     setSaving(true); setError(''); setNotice('')
     try {
       const next = await pilotRequest<PilotView>(clientId, token)
-      setView(next)
+      acceptView(next)
       return true
     } catch (err) {
       if (err instanceof PilotRequestError && err.status === 401) signOut()

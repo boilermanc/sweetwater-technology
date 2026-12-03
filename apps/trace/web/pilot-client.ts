@@ -1,4 +1,10 @@
+import type { Profile, TreeNode } from '../interview-model.ts'
+
 export type PilotMutation =
+  | { action: 'interviewSetup'; studyId: string; profile: Profile; notes: string }
+  | { action: 'interviewGenerate'; studyId: string; finish: boolean }
+  | { action: 'interviewAnswer'; studyId: string; answer: string }
+  | { action: 'interviewReview' | 'interviewPublish'; studyId: string; tree: TreeNode[] }
   | { action: 'create'; id: string; name: string; start: string; end: string }
   | { action: 'walkthrough'; studyId: string; steps: string; exception: string; done: boolean }
   | { action: 'invite'; studyId: string; role: 'contributor' | 'reader'; email: string }
@@ -27,7 +33,7 @@ export async function pilotRequest<T>(client: string, token: string, body?: obje
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'omit',
     cache: 'no-store',
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(body && 'action' in body && body.action === 'interviewGenerate' ? 65000 : 30000),
   })
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
