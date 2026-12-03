@@ -1,5 +1,5 @@
 export const AI_LAB_TITLE = 'January AI Cohort | Sweetwater Technology';
-export const AI_LAB_DESCRIPTION = 'Join the January list for Sweetwater Technology’s January AI Cohort for owners and small teams. Get the program details when they’re ready.';
+export const AI_LAB_DESCRIPTION = 'Join Sweetwater’s January AI Cohort for small businesses. Build a business knowledge kit and learn to test AI workflows on the jobs your team does every week.';
 
 export const AI_LAB_JANUARY_START = Date.parse('2027-01-01T00:00:00-05:00');
 export const AI_LAB_JANUARY_END = Date.parse('2027-02-01T00:00:00-05:00');
