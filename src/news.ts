@@ -37,6 +37,30 @@ export const CHATGPT_FEATURE = {
 
 export const NEWS_ARTICLES: NewsArticle[] = [
   {
+    slug: 'sweetwater-trace-what-to-automate-first',
+    title: 'Sweetwater Trace helps small teams decide what to automate first',
+    description: 'See how comparing two ways to schedule a job can help a team decide which step to automate and where a person should stay involved.',
+    publishedAt: '2026-12-03T09:00:00-05:00',
+    updatedAt: '2026-12-03T09:00:00-05:00',
+    author: 'Sweetwater Technology',
+    image: '/media/trace-explainer.webp',
+    imageAlt: 'Sweetwater Trace walkthrough showing examples of everyday workflows, including scheduling jobs, sending invoices, and onboarding new hires',
+    imageWidth: 1280,
+    imageHeight: 720,
+    body: [
+      {
+        paragraphs: [
+          'Ask two people how a new job gets scheduled and you might get two different answers. The office texts available times. The field team calls back when someone needs help that day. Both are doing what makes sense, and each sees a different part of the process.',
+          'We built Sweetwater Trace to put those walkthroughs side by side. Once the team can see how the work actually happens, it’s easier to decide what a tool could take off their plate and where a person should stay involved. In our example, logging the request is a good place to start. A person still handles the reply.',
+          'You can use the same approach for estimates, invoices, or getting a new hire up to speed. Start with one job your team does every week.',
+        ],
+      },
+    ],
+    links: [
+      { label: 'Watch the 37-second Sweetwater Trace walkthrough', url: '/trace/' },
+    ],
+  },
+  {
     slug: CHATGPT_FEATURE.slug,
     title: 'Clint and Sheree Crowe Featured in ChatGPT for Pros',
     description: 'A new feature explores how Clint and Sheree connect farming, software, and practical AI at Sweetwater Urban Farms.',
