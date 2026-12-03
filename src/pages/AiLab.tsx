@@ -92,35 +92,31 @@ function InterestForm() {
 export function AiLab() {
   return <main className="relative z-10 mx-auto max-w-6xl px-5 pb-24 pt-16 sm:px-8">
     <section className="max-w-4xl">
-      <h1 className="text-3xl font-black tracking-tight text-balance text-slate-900 sm:text-5xl">January AI Cohort</h1>
-      <p className="mt-5 max-w-2xl text-xl leading-8 text-slate-700">Sweetwater AI Lab's founding cohort runs in January 2027. It's a hands-on program for business owners and small teams: bring a task your team already does, and build an AI workflow around it with Clint and Sheree. Join the January list to get the schedule and pricing first.</p>
+      <h1 className="text-3xl font-black tracking-tight text-balance text-slate-900 sm:text-5xl">Put AI to work on the jobs your team does every week</h1>
+      <p className="mt-5 max-w-2xl text-xl leading-8 text-slate-700">Sweetwater AI Lab’s January 2027 cohort is hands-on training for business owners and small teams. Bring the work that keeps piling up. Clint and Sheree will help you build and test AI workflows on real examples from your business.</p>
+      <p className="mt-4 max-w-2xl leading-7 text-slate-700">You’ll leave with a business knowledge kit your team can keep using and a practical way to apply what you learned to more of your work.</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
         <a href="#interest" className={button}>{interestEnabled ? 'Join the January list' : 'Get January program details'}</a>
-        <a href="#executive-coaching" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-700 px-6 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">Explore executive coaching</a>
+        <a href="#knowledge-kit" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-700 px-6 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">See what you’ll take home</a>
       </div>
+    </section>
+
+    <section id="knowledge-kit" aria-labelledby="knowledge-kit-title" className="mt-12 max-w-3xl scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 leading-7 text-slate-700 sm:p-6">
+      <h2 id="knowledge-kit-title" className="text-3xl font-black tracking-tight text-slate-900">Build a business knowledge kit you can keep</h2>
+      <p className="mt-4">Bring together the information your team reaches for most, like approved customer answers, service details, and examples of good work. Your team can use the kit as a reference and give AI the same information to work from.</p>
+      <p className="mt-4">For example, the same service details can help draft a customer reply and give a new hire a reliable place to look up the answer. We’ll show you how to keep those details current as the business changes.</p>
+    </section>
+
+    <section className="mt-12 max-w-3xl space-y-4 leading-7 text-slate-700">
+      <h2 className="text-3xl font-black tracking-tight text-slate-900">Try it, check it, teach it</h2>
+      <p>Start with work your team already knows. Maybe quotes take too long to put together, or follow-up depends on someone remembering to do it. We’ll help you identify where AI could help and what still needs someone’s judgment.</p>
+      <p>Test the steps with real examples, write down what a person needs to check, and have a teammate try the instructions. Then use the same approach on other jobs your team wants to make easier.</p>
     </section>
 
     <section id="interest" aria-labelledby="interest-title" className="mt-10 max-w-2xl scroll-mt-28 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-8">
       <h2 id="interest-title" className="text-3xl font-black tracking-tight text-slate-900">Join the January list</h2>
       <p className="mt-4 text-slate-700">We’ll send the format, schedule, pricing, and enrollment details before registration opens.</p>
       {interestEnabled ? <InterestForm /> : <a href={emailLink} className={button + ' mt-6'}>Email us for January details</a>}
-    </section>
-
-    <section id="executive-coaching" aria-labelledby="coaching-title" className="mt-12 max-w-4xl scroll-mt-28 rounded-3xl border border-slate-800 bg-slate-950 p-6 text-white sm:p-8">
-      <h2 id="coaching-title" className="text-3xl font-black tracking-tight">One-on-one executive coaching</h2>
-      <p className="mt-4 max-w-2xl leading-7 text-slate-200">Work with Sheree Crowe on a task that keeps taking up your week. Together, you’ll try AI on work you already know, decide what needs your judgment, and work out how to bring what helps back to your team.</p>
-      <a href="/book/" className={button + ' mt-5 focus-visible:outline-blue-300'}>Book a coaching call</a>
-    </section>
-
-    <section className="mt-14 max-w-3xl space-y-4 leading-7 text-slate-700">
-      <h2 className="text-3xl font-black tracking-tight text-slate-900">Start with work your team already knows</h2>
-      <p>Maybe the same customer questions keep landing in your inbox. Maybe getting a proposal ready means hunting through old documents. Or maybe follow-up depends on one person remembering to do it.</p>
-      <p>Those are the kinds of tasks we want to work on. We’ll look at where the work slows down, what information the team needs, and which decisions depend on someone’s experience.</p>
-    </section>
-
-    <section className="mt-12 max-w-3xl space-y-4 leading-7 text-slate-700">
-      <h2 className="text-3xl font-black tracking-tight text-slate-900">Try it, check it, teach it</h2>
-      <p>For example, a team could use AI to draft a follow-up from their own notes. Someone checks what it got right and what it missed, then shows a teammate how to repeat the process.</p>
     </section>
 
     <section className="mt-14">
@@ -139,6 +135,12 @@ export function AiLab() {
         </article>
       </div>
       <a href="/about/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Meet Clint and Sheree</a>
+    </section>
+
+    <section id="executive-coaching" aria-labelledby="coaching-title" className="mt-12 max-w-4xl scroll-mt-28 rounded-3xl border border-slate-800 bg-slate-950 p-6 text-white sm:p-8">
+      <h2 id="coaching-title" className="text-3xl font-black tracking-tight">One-on-one executive coaching</h2>
+      <p className="mt-4 max-w-2xl leading-7 text-slate-200">Work with Sheree Crowe on a task that keeps taking up your week. Together, you’ll try AI on work you already know, decide what needs your judgment, and work out how to bring what helps back to your team.</p>
+      <a href="/book/" className={button + ' mt-5 focus-visible:outline-blue-300'}>Book a coaching call</a>
     </section>
 
     <p className="mt-10 max-w-3xl leading-7 text-slate-700">If a workflow needs to connect to the systems you already use, we can <a className="font-semibold text-blue-700 underline underline-offset-4" href="/services/">build the software or integration with you</a>.</p>
