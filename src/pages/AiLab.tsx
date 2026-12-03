@@ -12,6 +12,33 @@ const businessTypes = ['Home services', 'Professional services', 'Health and wel
 const button = 'inline-flex min-h-12 items-center justify-center rounded-full bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700';
 const field = 'mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-blue-600';
 const subscribe = () => () => {};
+const foundingPrice = '$995 per business';
+const workshops = [
+  {
+    date: '2027-01-07',
+    label: 'January 7',
+    title: 'Start with familiar work',
+    description: 'Map a job your team does regularly, try it with AI, and see where a person still needs to make the call.',
+  },
+  {
+    date: '2027-01-14',
+    label: 'January 14',
+    title: 'Build your business knowledge kit',
+    description: 'Pull together the information your team relies on and see how the same material can help with a different job.',
+  },
+  {
+    date: '2027-01-21',
+    label: 'January 21',
+    title: 'Test and improve your workflow',
+    description: 'Try everyday cases, exceptions, and examples with missing information. Write down what someone needs to check before using the result.',
+  },
+  {
+    date: '2027-01-28',
+    label: 'January 28',
+    title: 'Hand it off and plan what’s next',
+    description: 'Have someone try your instructions on a fresh example, fix what trips them up, and make a 30-day plan for using the method elsewhere.',
+  },
+];
 
 function InterestForm() {
   const search = useSyncExternalStore(subscribe, () => window.location.search, () => '');
@@ -63,7 +90,7 @@ function InterestForm() {
 
   return <>
     <div role="status" aria-live="polite">
-      {saved && <p className="mt-5 rounded-xl bg-blue-100 p-4 font-semibold">Thanks. You’re on the January list. We’ll send the details as soon as they’re set.</p>}
+      {saved && <p className="mt-5 rounded-xl bg-blue-100 p-4 font-semibold">Thanks. You’re on the January list. We’ll email you when registration opens.</p>}
     </div>
     {!saved && <form method="post" onSubmit={submit} className="mt-6" aria-labelledby="interest-title">
       {Object.entries(utm).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
@@ -95,9 +122,10 @@ export function AiLab() {
       <h1 className="text-3xl font-black tracking-tight text-balance text-slate-900 sm:text-5xl">Put AI to work on the jobs your team does every week</h1>
       <p className="mt-5 max-w-2xl text-xl leading-8 text-slate-700">Sweetwater AI Lab’s January 2027 cohort is hands-on training for business owners and small teams. Bring the work that keeps piling up. Clint and Sheree will help you build and test AI workflows on real examples from your business.</p>
       <p className="mt-4 max-w-2xl leading-7 text-slate-700">You’ll leave with a business knowledge kit your team can keep using and a practical way to apply what you learned to more of your work.</p>
+      <p className="mt-4 font-semibold text-slate-900">Four live online workshops · {foundingPrice}</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <a href="#interest" className={button}>{interestEnabled ? 'Join the January list' : 'Get January program details'}</a>
-        <a href="#knowledge-kit" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-700 px-6 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">See what you’ll take home</a>
+        <a href="#interest" className={button}>{interestEnabled ? 'Join the January list' : 'Get registration details'}</a>
+        <a href="#workshop-schedule" className="inline-flex min-h-12 items-center justify-center rounded-full border border-blue-700 px-6 py-3 font-bold text-blue-800 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">See the workshop schedule</a>
       </div>
     </section>
 
@@ -107,15 +135,36 @@ export function AiLab() {
       <p className="mt-4">For example, the same service details can help draft a customer reply and give a new hire a reliable place to look up the answer. We’ll show you how to keep those details current as the business changes.</p>
     </section>
 
-    <section className="mt-12 max-w-3xl space-y-4 leading-7 text-slate-700">
-      <h2 className="text-3xl font-black tracking-tight text-slate-900">Try it, check it, teach it</h2>
-      <p>Start with work your team already knows. Maybe quotes take too long to put together, or follow-up depends on someone remembering to do it. We’ll help you identify where AI could help and what still needs someone’s judgment.</p>
-      <p>Test the steps with real examples, write down what a person needs to check, and have a teammate try the instructions. Then use the same approach on other jobs your team wants to make easier.</p>
+    <section id="workshop-schedule" aria-labelledby="workshop-schedule-title" className="mt-12 max-w-3xl scroll-mt-28 leading-7 text-slate-700">
+      <h2 id="workshop-schedule-title" className="text-3xl font-black tracking-tight text-slate-900">Workshop schedule</h2>
+      <p className="mt-4">Thursdays in January 2027, noon to 1:30 p.m. ET. Plan on about 2½ hours a week for the workshop and practice, plus optional office hours.</p>
+      <ol className="mt-4 divide-y divide-slate-200" role="list">
+        {workshops.map(workshop => <li key={workshop.date} className="py-4 sm:grid sm:grid-cols-[8rem_1fr] sm:gap-4">
+          <time dateTime={workshop.date} className="font-semibold text-blue-800">{workshop.label}</time>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">{workshop.title}</h3>
+            <p className="mt-1">{workshop.description}</p>
+          </div>
+        </li>)}
+      </ol>
+    </section>
+
+    <section aria-labelledby="included-title" className="mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 leading-7 text-slate-700 sm:p-6">
+      <h2 id="included-title" className="text-3xl font-black tracking-tight text-slate-900">What’s included</h2>
+      <p className="mt-4">Bring a teammate who does the work. The founding price covers up to two people from the same business, and solo owners are welcome. We’re keeping this group to six businesses so each team gets feedback.</p>
+      <ul className="mt-4 list-disc space-y-2 pl-5">
+        <li>A private 30-minute setup call to choose where to start and get your AI workspace ready</li>
+        <li>Four live, hands-on workshops with Clint and Sheree</li>
+        <li>Optional 45-minute group office hours on Tuesdays, January 12, 19, and 26</li>
+        <li>Recordings of the teaching and demos, plus editable templates for your knowledge kit, testing, and teammate handoff</li>
+      </ul>
+      <p className="mt-4">We’ll share any AI software requirements and subscription costs before you enroll.</p>
     </section>
 
     <section id="interest" aria-labelledby="interest-title" className="mt-10 max-w-2xl scroll-mt-28 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-8">
       <h2 id="interest-title" className="text-3xl font-black tracking-tight text-slate-900">Join the January list</h2>
-      <p className="mt-4 text-slate-700">We’ll send the format, schedule, pricing, and enrollment details before registration opens.</p>
+      <p className="mt-4 font-semibold text-slate-900">{foundingPrice} for the January founding cohort</p>
+      <p className="mt-2 text-slate-700">We’ll email you when registration opens.</p>
       {interestEnabled ? <InterestForm /> : <a href={emailLink} className={button + ' mt-6'}>Email us for January details</a>}
     </section>
 
