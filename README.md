@@ -80,6 +80,9 @@ unique viewers or proof that a lead came from a camera scan rather than a shared
 copy of the QR URL. Actual downstream reporting depends on the deployed n8n
 workflow. Keep this video ID specific to this film when creating future campaigns.
 
+Sage offers a free 20-minute call once visitors finish its introductory questions
+or provide their details in its direct-contact path. The invitation links to `/book/`.
+
 For local landing-page review, append `&test=1` to either destination. This skips
 the scan webhook, but Sage still calls its webhook with `testMode: true`; automated
 tests must intercept external requests to avoid sending messages or notifications.
