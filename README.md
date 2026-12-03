@@ -24,7 +24,7 @@ npm run build
 
 The homepage's workflow card shows a narrated walkthrough with an inline player. The MP4, poster, and English captions are served from `public/media/workflow-walkthrough.*`. Keep the caption timings aligned when updating the video.
 
-The homepage training card links to the January signup at `/ai-lab/#interest`. The AI Lab page owns signup validation, delivery, and the email fallback.
+The homepage countdown banner and training card link to the January signup at `/ai-lab/#interest`. The AI Lab page owns signup validation, delivery, and the email fallback.
 
 Portfolio content lives in `src/constants.tsx`. Product-specific card designs live in `src/components/cards/`, while the reusable project detail dialog is in `src/components/AppDetail.tsx`.
 

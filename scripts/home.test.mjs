@@ -81,14 +81,16 @@ test('prerendered homepage, guide and catalog preserve the agreed journeys', () 
   assert.ok(html('sitemap.xml').includes('/trace/</loc>'));
   assert.match(home, /href="\/ai-lab\/#executive-coaching"[^>]*>Executive Coaching/);
   const lab = html('ai-lab/index.html');
-  assert.doesNotMatch(home, /aria-label="January founding cohort"/);
-  const banner = lab.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.ok(banner.includes('January 2027 AI Cohort'));
-  assert.ok(banner.includes('href="#interest"'));
-  assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
-  for (const page of [home, lab]) assert.match(page, /<header\b[^>]*class="sticky\b/);
-  assert.ok(lab.indexOf('</header>') < lab.indexOf(banner));
-  assert.ok(lab.indexOf(banner) < lab.indexOf('<h1'), 'Banner should appear before the hero heading');
+  for (const [page, interestHref] of [[home, '/ai-lab/#interest'], [lab, '#interest']]) {
+    const banner = page.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.match(banner, /January 2027 AI Cohort/);
+    assert.ok(banner.includes(`href="${interestHref}"`));
+    assert.match(banner, /Join the January list/);
+    assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
+    assert.match(page, /<header\b[^>]*class="sticky\b/);
+    assert.ok(page.indexOf('</header>') < page.indexOf(banner));
+    assert.ok(page.indexOf(banner) < page.indexOf('<h1'), 'Banner should appear before the hero heading');
+  }
   assert.match(lab, /<section id="executive-coaching"[\s\S]*?href="\/book\/"[^>]*>Book a coaching call/);
   assert.match(lab, /href="\/services\/"[^>]*>build the software or integration with you/);
   assert.match(lab, /id="interest-title"[^>]*>Join the January list/);

@@ -93,14 +93,14 @@ const App: React.FC<AppProps> = ({ path }) => {
     return <CardLanding />;
   }
 
-  const showJanuaryBanner = currentPath === '/ai-lab';
+  const showJanuaryBanner = currentPath === '/' || currentPath === '/ai-lab';
 
   return (
     <div className="relative min-h-screen selection:bg-blue-100 selection:text-blue-800 transition-colors duration-700">
       <AnimatedBackground texture="flow" />
 
-      {currentPath !== '/portfolio' && <Header darkOverHero={currentPath === '/'} sticky={currentPath === '/' || showJanuaryBanner} />}
-      {showJanuaryBanner && <JanuaryLabBanner href="#interest" />}
+      {currentPath !== '/portfolio' && <Header darkOverHero={currentPath === '/'} sticky={showJanuaryBanner} />}
+      {showJanuaryBanner && <JanuaryLabBanner href={currentPath === '/' ? '/ai-lab/#interest' : '#interest'} />}
 
       {currentPath === '/' ? (
         <main className="relative z-10">
