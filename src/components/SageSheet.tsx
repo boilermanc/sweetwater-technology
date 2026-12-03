@@ -481,6 +481,12 @@ function CardSageSheet({ segment, setSegment, onInterestReady, onDetailsReady, o
                     <span>I just want to get ahold of Clint</span>
                   </button>
                 )}
+                {(stage === 'chat' || showContactActions) && (
+                  <div className="max-w-[88%] rounded-2xl rounded-bl-md border border-[#24345b] bg-[#16223c] px-4 py-3 text-sm leading-relaxed text-[#dce5ff]">
+                    <p>Would you like to book a free 20-minute call with the team?</p>
+                    <a href="/book/" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#2e5ce6] px-4 font-semibold text-white transition hover:bg-[#3c69e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9bb5ff]">Choose a time</a>
+                  </div>
+                )}
                 {showContactActions && (
                   <div className="grid gap-2 sm:grid-cols-2">
                     <a href="mailto:clint@sweetwater.technology" className="flex items-center gap-3 rounded-2xl border border-[#365080] bg-[#15213b] px-4 py-3 text-sm font-bold text-white transition hover:border-[#5d81ed] hover:bg-[#1b2b4c]"><Mail size={18} className="text-[#9bb5ff]" /> Email Clint</a>
