@@ -75,7 +75,7 @@ export default function Demo() {
   ]
   const active = screens.find(s => s.id === screen)!
   return <div className="trace-demo">
-    <header className="td-top"><SweetwaterLogo markClassName="h-8 w-8" /><span className="td-brand">Trace</span><span className="td-sample">Fictional demo</span></header>
+    <header className="td-top"><SweetwaterLogo className="td-logo" markClassName="td-logo-mark" /><span className="td-brand">Trace</span><span className="td-sample">Fictional demo</span></header>
     <div className="td-layout">
       <aside className="td-side"><p className="td-client">Alder &amp; Pine Painting</p><nav aria-label="Demo screens">{screens.map(({ id, label, icon: Icon }) =>
         <a href={base + '/' + id + '/'} key={id} aria-current={screen === id ? 'page' : undefined} onClick={e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); navigate(id) } }}><Icon size={17}/>{label}</a>)}</nav>
