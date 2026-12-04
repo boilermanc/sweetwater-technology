@@ -134,6 +134,18 @@ class DeployTraceTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             release.check_host_key(key, "SHA256:" + "A" * 43)
 
+    def test_identifies_the_trace_entry_on_a_cdn_served_page(self):
+        beacon = '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js"></script>'
+        entry = '<script type="module" crossorigin src="/assets/index-updated.js"></script>'
+        self.assertEqual(release.parse_entry(beacon + entry), "/assets/index-updated.js")
+        versioned = beacon.replace("beacon.min.js", "beacon.min.js/v123456")
+        self.assertEqual(release.parse_entry(entry + versioned), "/assets/index-updated.js")
+        for invalid in (beacon, entry + entry, entry + entry.replace("updated", "old"),
+                        entry + entry.replace(".js", ".js#second"), entry + entry.replace(".js", ".js?v=2"),
+                        entry + beacon.replace("cloudflareinsights.com", "example.test")):
+            with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
+                release.parse_entry(invalid)
+
     def test_installs_only_runtime_and_assets(self):
         seen = []
 
