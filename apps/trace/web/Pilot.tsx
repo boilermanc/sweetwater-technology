@@ -79,7 +79,8 @@ function CreateWorkflow({ credits, initialParticipants, save, onCancel }: {
       <label>What starts the job?<input name="start" required maxLength={500} placeholder="A customer asks for a quote" /></label>
       <label>How do you know it is finished?<input name="end" required maxLength={500} placeholder="A visit is confirmed on the calendar" /></label>
       <label>How would you like to start?<select name="entry" defaultValue="interview"><option value="interview">Guided interview</option><option value="walkthrough">Collect team walkthroughs</option></select></label>
-      <details className="pilot-participants-review"><summary>Interview participants ({participants.length})</summary>
+      <details className="pilot-participants-review" onInvalidCapture={event => { event.currentTarget.open = true }}>
+        <summary>Interview participants ({participants.length})</summary>
         <ParticipantFields participants={participants} onChange={setParticipants} />
       </details>
       <p>Starting this workflow uses 1 of your {credits} remaining {credits === 1 ? 'credit' : 'credits'}.</p>

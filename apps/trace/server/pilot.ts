@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { ClientData } from '../model.ts'
 import type {
   Decision,
@@ -21,6 +22,7 @@ type Input = Record<string, unknown>
 interface PilotStudy {
   interview?: Interview
   participants?: InterviewParticipant[]
+  creationSelectionHash?: string
   id: string
   name: string
   start: string
@@ -328,24 +330,37 @@ export async function pilotRequest(
     const name = field(input.name, 'workflow name', 120)
     const start = field(input.start, 'start', 500),
       end = field(input.end, 'end', 500)
+    const entry = input.entry === undefined ? 'walkthrough' : input.entry
+    if (entry !== 'interview' && entry !== 'walkthrough') bad('Choose how to start the workflow.')
+    const selected = input.participants === undefined ? undefined : readParticipants(input.participants)
+    // Hash the original choices so a replay still matches after roster edits, without retaining removed names.
+    // An omitted roster means use workspace defaults; those defaults can change between requests.
+    const creationSelectionHash = createHash('sha256').update(JSON.stringify({ entry, participants: selected })).digest('hex')
     const exists = pilot.studies.find((s) => s.id === studyId)
     if (exists) {
-      if (exists.name !== name || exists.start !== start || exists.end !== end)
+      const sameSelection = exists.creationSelectionHash === undefined
+        ? input.entry === undefined && selected === undefined
+        : exists.creationSelectionHash === creationSelectionHash
+      if (exists.name !== name || exists.start !== start || exists.end !== end || !sameSelection)
         bad('This workflow request has already been used.')
       return view(data, who)
     }
     if (input.revision !== data.revision) conflict()
     if (pilot.credits < 1) bad('This workspace has used all its workflow credits.')
+    let interview: Interview | undefined
+    if (entry === 'interview') {
+      if (!isCompanyProfileComplete(pilot.companyProfile)) bad('Complete the company profile before starting an interview.')
+      interview = startInterview(pilot.companyProfile)
+    }
     pilot.credits--
     pilot.studies.push({
       id: studyId,
       name,
       start,
       end,
-      participants: input.participants === undefined ? structuredClone(pilot.interviewParticipants ?? []) : readParticipants(input.participants),
-      ...(input.entry === 'interview' && isCompanyProfileComplete(pilot.companyProfile)
-        ? { interview: startInterview(pilot.companyProfile) }
-        : {}),
+      creationSelectionHash,
+      participants: selected ?? structuredClone(pilot.interviewParticipants ?? []),
+      ...(interview ? { interview } : {}),
       members: [],
       drafts: [],
       submissions: [],

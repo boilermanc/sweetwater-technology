@@ -58,6 +58,31 @@ test('lookup sends the domain only and returns only allowed fields with provider
   assert.equal(calls, 1)
 })
 
+test('accepts exact hosts and their subdomains while rejecting unrelated provider-backed URLs', async () => {
+  const domain = new URL(origin).hostname
+  const valid = [
+    suggestion('business', 'Orchard', about),
+    suggestion('services', 'Tree care', 'https://about.' + domain + '/services'),
+    suggestion('location', 'Midwest', 'https://www.regions.' + domain + '/midwest'),
+  ]
+  const unrelated = [domain + '.other.test', 'not' + domain, 'other.example.com']
+    .map(host => suggestion('type', 'Unrelated business', 'https://' + host + '/about'))
+  const all = [...valid, ...unrelated]
+  const response = searched(all, { consulted: all.map(fact => fact.source) })
+  const result = await researchCompanyWebsite('www.' + domain, async () => Response.json(response), 'fixture')
+  assert.deepEqual(result.suggestions, valid)
+})
+
+test('a two-label hostname starting with www keeps its full search scope', async () => {
+  const fact = suggestion('business', 'Other company', 'https://other.com/')
+  const response = searched([fact], { consulted: [fact.source] })
+  const result = await researchCompanyWebsite('www.com', async (_url, init) => {
+    assert.deepEqual(JSON.parse(init.body).tools[0].filters.allowed_domains, ['www.com'])
+    return Response.json(response)
+  }, 'fixture')
+  assert.deepEqual(result.suggestions, [])
+})
+
 test('uses an official page opened by the provider when a company is absent from search results', async () => {
   const site = origin + '/'
   const fact = suggestion('business', 'Orchard Services', site)

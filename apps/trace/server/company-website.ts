@@ -33,7 +33,7 @@ function sourceURL(raw: unknown, domain: string): string | undefined {
   let url: URL
   try { url = new URL(raw) } catch { return }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.port ||
-      url.hostname.replace(/^www\./, '') !== domain) return
+      (url.hostname !== domain && !url.hostname.endsWith('.' + domain))) return
   url.hash = ''
   for (const key of [...url.searchParams.keys()]) {
     if (key.startsWith('utm_')) url.searchParams.delete(key)
@@ -90,7 +90,7 @@ export async function researchCompanyWebsite(
     throw new RequestError(400, 'Enter a public company website, such as example.com.')
   }
   if (!key) throw new RequestError(503, 'Website lookup is unavailable. You can enter your company details manually.')
-  const domain = new URL(website).hostname.replace(/^www\./, '')
+  const domain = new URL(website).hostname.replace(/^www\.(?=[^.]+\.)/, '')
   try {
     const response = await transport('https://api.openai.com/v1/responses', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45000),

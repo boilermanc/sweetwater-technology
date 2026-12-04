@@ -23,7 +23,7 @@ export function CompanySetup({ view, save, lookup, onComplete, onCancel }: Props
   const [website, setWebsite] = useState(view.companyWebsite ?? '')
   const [participants, setParticipants] = useState(view.interviewParticipants ?? [])
   const [step, setStep] = useState<0 | 1>(() =>
-    !isCompanyProfileComplete(view.companyProfile) && profile.business && profile.type && profile.location ? 1 : 0)
+    !isCompanyProfileComplete(view.companyProfile) && profile.business.trim() && profile.type.trim() && profile.location.trim() ? 1 : 0)
   const [results, setResults] = useState<WebsiteResearch | null>(null)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
@@ -53,8 +53,15 @@ export function CompanySetup({ view, save, lookup, onComplete, onCancel }: Props
     }
   }
 
-  async function savePage(event: FormEvent) {
+  async function savePage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (step === 1 && !isCompanyProfileComplete(profile)) {
+      // The visible team fields passed native validation. Reveal the missing company field.
+      const form = event.currentTarget
+      setStep(0)
+      requestAnimationFrame(() => form.reportValidity())
+      return
+    }
     if (!await save({
       action: 'companyProfile', profile, website, ...(step === 1 ? { participants } : {}),
     }, 'Company details saved.')) return

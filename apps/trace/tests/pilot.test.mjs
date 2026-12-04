@@ -130,6 +130,51 @@ test('the owner saves company context once and each interview uses its own snaps
   }
 })
 
+test('guided creation requires a complete company profile before it spends a credit', async t => {
+  const { load, save } = await setup(t)
+  const create = { action: 'create', id: randomUUID(), name: 'Schedule visits', start: 'Inquiry', end: 'Booked', entry: 'interview' }
+  const partial = await save({ action: 'companyProfile', profile: { business: 'Fictional painting team' } })
+  await assert.rejects(save(create), { status: 400, message: /complete the company profile/i })
+  assert.deepEqual(await load(), partial)
+  await save({ action: 'companyProfile', profile })
+  const opened = await save(create)
+  assert.equal(opened.credits, 0)
+  assert.deepEqual(opened.studies[0].interview.profile, profile)
+})
+
+test('workflow creation compares replayed entry and roster to the original selection after edits', async t => {
+  const { save, load } = await setup(t)
+  const estimator = { name: 'Ada', role: 'Estimator' }
+  const manager = { name: 'Morgan', role: 'Manager' }
+  const context = await save({ action: 'companyProfile', profile })
+  const create = { action: 'create', id: randomUUID(), name: 'Schedule visits', start: 'Inquiry', end: 'Booked',
+    revision: context.revision, entry: 'interview', participants: [estimator] }
+  await save(create)
+  await save({ action: 'interviewParticipants', studyId: create.id, participants: [manager] })
+  const edited = await save({ action: 'companyProfile', profile: { business: 'Company in transition' }, participants: [manager] })
+  assert.deepEqual(await save(create), edited)
+  for (const change of [{ participants: [manager] }, { participants: undefined }, { entry: 'walkthrough' }]) {
+    await assert.rejects(save({ ...create, ...change }), { status: 400, message: /request has already been used/i })
+  }
+  assert.deepEqual(await load(), edited)
+})
+
+test('legacy workflows accept the original create shape and reject unrecorded selections', async t => {
+  const { store, id, save, load } = await setup(t)
+  const create = { action: 'create', id: randomUUID(), name: 'Schedule visits', start: 'Inquiry', end: 'Booked' }
+  const originalRevision = (await load()).revision
+  await save(create)
+  const stored = await store.read(id)
+  delete stored.pilot.studies[0].creationSelectionHash
+  await store.save(stored, stored.revision)
+  const before = await load()
+  assert.deepEqual(await save({ ...create, revision: originalRevision }), before)
+  for (const change of [{ entry: 'interview' }, { participants: [] }]) {
+    await assert.rejects(save({ ...create, ...change }), { status: 400 })
+  }
+  assert.deepEqual(await load(), before)
+})
+
 test('website research is owner-only, read-only, and limited per workspace', async t => {
   const started = Promise.withResolvers()
   const finished = Promise.withResolvers()

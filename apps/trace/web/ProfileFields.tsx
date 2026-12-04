@@ -43,7 +43,8 @@ export function ProfileFields({ step, profile, onChange }: {
   step: 0 | 1; profile: Profile; onChange: (profile: Profile) => void
 }) {
   return groups[step].map(({ key, label, placeholder }) => <div key={key}>
-    <label>{label}<input required maxLength={500} value={profile[key]} placeholder={placeholder}
+    <label>{label}<input required pattern={'.*\\S.*'} title="Enter at least one non-space character."
+      maxLength={500} value={profile[key]} placeholder={placeholder}
       onChange={e => onChange({ ...profile, [key]: e.target.value })} /></label>
     <ProfileChoices field={key} label={label} value={profile[key]} onChange={value => onChange({ ...profile, [key]: value })} />
   </div>)
