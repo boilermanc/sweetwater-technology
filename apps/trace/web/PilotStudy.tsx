@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, BookOpen, Check, CornerDownRight, FileText, GitBranch, Mail, MessageSquare, Printer, Users } from 'lucide-react'
 import { Interview, PublishedTree } from './Interview.tsx'
+import { ParticipantFields } from './ParticipantFields.tsx'
 import type { Decision, PilotStudyView, PilotView, Publication } from '../pilot-model.ts'
 import { studyLink, type SavePilot } from './pilot-client.ts'
 
@@ -184,6 +185,26 @@ function Team({ study, view, save }: ScreenProps) {
 }
 
 type Tab = 'Interview' | 'Walkthrough' | 'Compare' | 'Playbook' | 'Team'
+function StudyParticipants({ study, save }: Pick<ScreenProps, 'study' | 'save'>) {
+  const [editing, setEditing] = useState(false)
+  const [people, setPeople] = useState(study.participants ?? [])
+  const saved = study.participants ?? []
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (await save({ action: 'interviewParticipants', studyId: study.id, participants: people }, 'Interview participants saved.')) setEditing(false)
+  }
+  return <details className="study-participants">
+    <summary>Interview participants ({saved.length})</summary>
+    {editing ? <form className="pilot-form" onSubmit={submit}>
+      <ParticipantFields participants={people} onChange={setPeople} />
+      <div className="pilot-actions"><button className="primary">Save participants</button>
+        <button type="button" onClick={() => setEditing(false)}>Cancel</button></div>
+    </form> : <>
+      {saved.length > 0 && <ul>{saved.map((person, index) => <li key={index}><strong>{person.name}</strong> · {person.role}</li>)}</ul>}
+      <button type="button" onClick={() => { setPeople(saved); setEditing(true) }}>Edit participants</button>
+    </>}
+  </details>
+}
 const icons = { Interview: MessageSquare, Walkthrough: FileText, Compare: GitBranch, Playbook: BookOpen, Team: Users }
 
 export function PilotStudy(props: ScreenProps & { refresh: () => Promise<boolean> }) {
@@ -201,7 +222,10 @@ export function PilotStudy(props: ScreenProps & { refresh: () => Promise<boolean
         setTab(item)
       }}><Icon size={16} />{item}</button>
     })}</nav>}
-    {tab === 'Interview' && owner && <Interview study={study} save={props.save} businessName={props.view.name} />}
+    {tab === 'Interview' && owner && <>
+      <StudyParticipants study={study} save={props.save} />
+      <Interview study={study} save={props.save} businessName={props.view.name} companyProfile={props.view.companyProfile} />
+    </>}
     {tab === 'Walkthrough' && <WalkthroughForm {...props} />}
     {tab === 'Compare' && owner && <Compare {...props} />}
     {tab === 'Playbook' && <Playbook {...props} />}

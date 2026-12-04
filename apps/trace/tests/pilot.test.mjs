@@ -41,7 +41,7 @@ test('Trellis verifies identities through Auth and sends OTP only to the request
   assert.deepEqual(calls,['/auth/v1/admin/users','/auth/v1/otp','/auth/v1/user'])
 })
 
-async function setup(t, generate) {
+async function setup(t, generate, research) {
   const dir = await mkdtemp(join(tmpdir(), 'trace-pilot-test-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const id = randomUUID(),
@@ -51,7 +51,7 @@ async function setup(t, generate) {
     auth = localPilotAuth(dir)
   const path = '/api/pilot/' + id
   const request = (action, method, token, payload) =>
-    pilotRequest(store, auth, path + action, method, token, payload, generate)
+    pilotRequest(store, auth, path + action, method, token, payload, generate, research)
   async function signIn(email) {
     await request('/code', 'POST', '', { email })
     const [, code] = (await readFile(join(dir, 'Latest pilot code.txt'), 'utf8')).split('\n')
@@ -68,6 +68,102 @@ async function setup(t, generate) {
   }
   return { store, auth, id, owner, grant, token, dir, signIn, load, save, request }
 }
+test('the owner saves company context once and each interview uses its own snapshot', async t => {
+  const generated = []
+  const { save, load, signIn, id, store, owner } = await setup(t, async state => {
+    generated.push(structuredClone(state))
+    return generateInterview(state)
+  })
+  const first = randomUUID()
+  const contact = { name: 'Private roster participant', role: 'Estimator' }
+  const sponsor = { name: 'Private operations participant', role: 'Operations lead' }
+  const partial = await save({ action: 'companyProfile', profile: { business: '  Fictional painting team ' } })
+  assert.equal(partial.companyProfile.business, profile.business)
+  assert.equal(partial.companyProfile.services, '')
+  assert.equal(partial.credits, 1)
+  const complete = await save({ action: 'companyProfile', profile, website: 'https://example.org/',
+    participants: [contact] })
+  assert.deepEqual(complete.companyProfile, profile)
+  assert.equal(complete.credits, 1)
+  assert.equal(complete.studies.length, 0)
+  await assert.rejects(save({ action: 'companyProfile', profile, revision: partial.revision }), { status: 409 })
+  await assert.rejects(save({ action: 'companyProfile', profile, participants: [{ name: '', role: 'Staff' }] }), { status: 400 })
+  await assert.rejects(save({ action: 'companyProfile', profile, participants: Array(31).fill(contact) }), { status: 400 })
+  assert.deepEqual(await load(), complete)
+  const create = { action: 'create', id: first, name: 'Route estimates', start: 'Inquiry', end: 'Assigned', entry: 'interview' }
+  const opened = await save(create)
+  assert.equal(opened.credits, 0)
+  assert.deepEqual(opened.studies[0].interview, { profile, notes: '', history: [], question: '', tree: [] })
+  assert.deepEqual(opened.studies[0].participants, [contact])
+  const newerProfile = { ...profile, roles: 'Service manager and dispatcher' }
+  const newer = await save({ action: 'companyProfile', profile: newerProfile })
+  assert.equal(newer.companyWebsite, complete.companyWebsite)
+  assert.deepEqual(newer.interviewParticipants, [contact])
+  await provision(store, id, 'Fictional team', owner, 5, randomUUID())
+  const newerStudy = (await save({ ...create, id: randomUUID(), participants: [sponsor] })).studies[1]
+  assert.deepEqual(newerStudy.interview.profile, newerProfile)
+  assert.deepEqual(newerStudy.participants, [sponsor])
+  const replay = await save(create)
+  assert.deepEqual(replay.studies[0].interview.profile, profile)
+  await save({ action: 'interviewSetup', studyId: first, profile: replay.studies[0].interview.profile, notes })
+  const discovery = await save({ action: 'interviewGenerate', studyId: first, finish: false })
+  assert.deepEqual(generated[0].profile, profile)
+  assert.deepEqual(generated[0].participantRoles, [contact.role])
+  assert.ok(!JSON.stringify(generated[0]).includes(contact.name))
+  const edited = await save({ action: 'interviewParticipants', studyId: first, participants: [sponsor] })
+  assert.deepEqual(edited.studies[0].interview, discovery.studies[0].interview)
+  await save({ action: 'interviewAnswer', studyId: first, answer })
+  await save({ action: 'interviewGenerate', studyId: first, finish: true })
+  assert.deepEqual(generated[1].participantRoles, [sponsor.role])
+  assert.ok(!JSON.stringify(generated[1]).includes(sponsor.name))
+  for (const role of ['contributor', 'reader']) {
+    const email = role + '@example.test'
+    await save({ action: 'invite', studyId: first, email, role })
+    const member = await signIn(email)
+    const read = await load(member)
+    assert.equal(read.companyProfile, undefined)
+    assert.equal(read.companyWebsite, undefined)
+    assert.equal(read.interviewParticipants, undefined)
+    assert.ok(read.studies.every(study => study.participants === undefined))
+    await assert.rejects(save({ action: 'companyProfile', profile }, member), { status: 404 })
+    await assert.rejects(save({ action: 'interviewParticipants', studyId: first, participants: [contact] }, member), { status: 404 })
+  }
+})
+
+test('website research is owner-only, read-only, and limited per workspace', async t => {
+  const started = Promise.withResolvers()
+  const finished = Promise.withResolvers()
+  const submitted = []
+  const example = { website: 'https://example.org/' }
+  const { request, token, load, save, signIn } = await setup(t, undefined, async website => {
+    submitted.push(website)
+    started.resolve()
+    return finished.promise
+  })
+  const studyId = randomUUID()
+  await save({ action: 'create', id: studyId, name: 'Earlier workflow', start: 'Input', end: 'Output' })
+  const email = 'person@example.test'
+  await save({ action: 'invite', studyId, email, role: 'contributor' })
+  const staff = await signIn(email)
+  const before = await load()
+  await assert.rejects(request('/website', 'POST', '', example), { status: 401 })
+  await assert.rejects(request('/website', 'POST', staff, example), { status: 404 })
+  await assert.rejects(request('/website', 'GET', token, example), { status: 404 })
+  await assert.rejects(request('/website', 'POST', token, { website: 'javascript:test' }), { status: 400 })
+  assert.deepEqual(submitted, [])
+  const pending = request('/website', 'POST', token, example)
+  try {
+    await started.promise
+    await assert.rejects(request('/website', 'POST', token, example), { status: 429 })
+  } finally {
+    finished.resolve({ suggestions: [] })
+  }
+  assert.deepEqual(await pending, { suggestions: [] })
+  await assert.rejects(request('/website', 'POST', token, example), { status: 429 })
+  assert.equal(submitted.length, 1)
+  assert.deepEqual(await load(), before)
+})
+
 test('one credit buys one study under retries and concurrent requests, and grants survive reopening', async (t) => {
   const { store, id, grant, owner, load, save, dir } = await setup(t)
   const revision = (await load()).revision

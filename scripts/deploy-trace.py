@@ -20,7 +20,7 @@ from uuid import uuid4
 ORIGIN = "https://trace.sweetwater.technology"
 ROOTS = ("/var/www/vhosts/sweetwater.technology/trace.sweetwater.technology",
          "/trace.sweetwater.technology")
-MODELS = ("model.ts", "pilot-model.ts", "interview-model.ts")
+MODELS = ("model.ts", "pilot-model.ts", "interview-model.ts", "company-website-model.ts")
 ASSET_NAME = re.compile(r"[\w.-]+\.(?:js|css|woff2)", re.ASCII)
 CLOUDFLARE_BEACON = re.compile(r"https://static\.cloudflareinsights\.com/beacon\.min\.js(?:/[\w.-]+)?", re.ASCII)
 
