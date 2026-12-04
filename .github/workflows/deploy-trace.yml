@@ -43,12 +43,13 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y python3-paramiko
       - name: Test Trace release procedure
         run: /usr/bin/python3 -m unittest discover -s scripts -p test_deploy_trace.py
-      - name: Confirm this release is still on the tip of main
+      - name: Confirm the Trace release inputs are current
         if: github.event_name != 'pull_request'
         run: |
-          live_branch=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
-          if [ "$live_branch" != "$GITHUB_SHA" ]; then
-            echo "::error::This run has been superseded. Run Deploy Trace from the latest main commit."
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- apps/trace ':(top,glob)package*.json' \
+              scripts/deploy-trace.py scripts/test_deploy_trace.py .github/workflows/deploy-trace.yml; then
+            echo "::error::Trace release inputs have changed on main. Use the newer release run."
             exit 1
           fi
       - name: Release to the Trace application
