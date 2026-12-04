@@ -92,6 +92,7 @@ class DeployTraceTest(unittest.TestCase):
             "model.ts": "new model",
             "interview-model.ts": "new interview model",
             "pilot-model.ts": "new pilot model",
+            "company-website-model.ts": "new website research model",
             "dist/index.html": '<script type="module" crossorigin src="/assets/index-updated.js"></script>',
             "dist/assets/index-updated.js": "new asset",
         }

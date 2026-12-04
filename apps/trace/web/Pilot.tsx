@@ -2,6 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, GitBranch, KeyRound, LogOut, Mail, Plus } from 'lucide-react'
 import { SweetwaterLogo } from '../../../src/components/SweetwaterLogo'
 import type { PilotView } from '../pilot-model.ts'
+import { isCompanyProfileComplete, type InterviewParticipant } from '../interview-model.ts'
+import type { WebsiteResearch } from '../company-website-model.ts'
+import { CompanySetup } from './CompanySetup.tsx'
+import { ParticipantFields } from './ParticipantFields.tsx'
 import { PilotRequestError, pilotRequest, studyLink, type SavePilot } from './pilot-client.ts'
 import { PilotStudy } from './PilotStudy.tsx'
 import { AutomationMap } from './AutomationMap.tsx'
@@ -54,14 +58,18 @@ function SignIn({ onVerify }: { onVerify: (token: string) => void }) {
   </section>
 }
 
-function CreateWorkflow({ credits, save, onCancel }: { credits: number; save: SavePilot; onCancel: () => void }) {
+function CreateWorkflow({ credits, initialParticipants, save, onCancel }: {
+  credits: number; initialParticipants: InterviewParticipant[]; save: SavePilot; onCancel: () => void
+}) {
   const [id] = useState(() => crypto.randomUUID())
+  const [participants, setParticipants] = useState(initialParticipants)
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const field = (key: string) => String(data.get(key) ?? '').trim()
-    if (await save({ action: 'create', id, name: field('name'), start: field('start'), end: field('end') }, 'Workflow created.')) {
-      location.assign(studyLink(clientId, id) + (data.get('entry') === 'interview' ? '#interview' : '#walkthrough'))
+    const entry = data.get('entry') === 'walkthrough' ? 'walkthrough' : 'interview'
+    if (await save({ action: 'create', id, name: field('name'), start: field('start'), end: field('end'), entry, participants }, 'Workflow created.')) {
+      location.assign(studyLink(clientId, id) + '#' + entry)
     }
   }
   return <section className="pilot-card pilot-create">
@@ -70,24 +78,39 @@ function CreateWorkflow({ credits, save, onCancel }: { credits: number; save: Sa
       <label>Workflow name<input autoFocus name="name" required maxLength={120} placeholder="From quote request to booked visit" /></label>
       <label>What starts the job?<input name="start" required maxLength={500} placeholder="A customer asks for a quote" /></label>
       <label>How do you know it is finished?<input name="end" required maxLength={500} placeholder="A visit is confirmed on the calendar" /></label>
-      <label>How would you like to start?<select name="entry" defaultValue="walkthrough"><option value="walkthrough">Collect team walkthroughs</option><option value="interview">Build a decision tree from interview notes</option></select></label>
+      <label>How would you like to start?<select name="entry" defaultValue="interview"><option value="interview">Guided interview</option><option value="walkthrough">Collect team walkthroughs</option></select></label>
+      <details className="pilot-participants-review" onInvalidCapture={event => { event.currentTarget.open = true }}>
+        <summary>Interview participants ({participants.length})</summary>
+        <ParticipantFields participants={participants} onChange={setParticipants} />
+      </details>
       <p>Starting this workflow uses 1 of your {credits} remaining {credits === 1 ? 'credit' : 'credits'}.</p>
       <div className="pilot-actions"><button className="primary">Use 1 credit and start</button><button type="button" onClick={onCancel}>Cancel</button></div>
     </form>
   </section>
 }
 
-function Workspace({ view, save }: { view: PilotView; save: SavePilot }) {
-  const [creating, setCreating] = useState(false)
-  const [map, setMap] = useState(view.isOwner && location.hash === '#map')
+function Workspace({ view, save, lookup }: { view: PilotView; save: SavePilot; lookup: (website: string) => Promise<WebsiteResearch> }) {
+  const [screen, setScreen] = useState<'workflows' | 'map' | 'setup' | 'profile' | 'create'>(() => {
+    if (view.isOwner && !view.studies.length && !isCompanyProfileComplete(view.companyProfile)) return 'setup'
+    return view.isOwner && location.hash === '#map' ? 'map' : 'workflows'
+  })
+  const map = screen === 'map'
   function changeView(next: boolean) {
-    setMap(next)
+    setScreen(next ? 'map' : 'workflows')
     history.replaceState(null, '', location.pathname + (next ? '#map' : ''))
   }
+  function startWorkflow() {
+    history.replaceState(null, '', location.pathname)
+    setScreen(isCompanyProfileComplete(view.companyProfile) ? 'create' : 'setup')
+  }
+  if (screen === 'setup' || screen === 'profile') return <CompanySetup view={view} save={save} lookup={lookup}
+    onCancel={view.studies.length || screen === 'profile' ? () => changeView(false) : undefined}
+    onComplete={() => setScreen(screen === 'setup' && view.credits > 0 ? 'create' : 'workflows')} />
   return <>
     <div className="pilot-title"><div><p className="pilot-context">{view.name}</p><h1>{map ? 'Automation map' : 'Your workflows'}</h1></div>
       {view.isOwner && <div className="pilot-actions"><span className="pilot-credit">{view.credits} workflow {view.credits === 1 ? 'credit' : 'credits'}</span>
-        {view.credits > 0 && !creating && <button className="primary" onClick={() => { changeView(false); setCreating(true) }}><Plus size={16} />Start a workflow</button>}
+        <button onClick={() => setScreen('profile')}>Company profile</button>
+        {view.credits > 0 && screen !== 'create' && <button className="primary" onClick={startWorkflow}><Plus size={16} />Start a workflow</button>}
       </div>}
     </div>
     {view.isOwner && <nav className="am-workspace-nav" aria-label="Workspace views">
@@ -95,9 +118,9 @@ function Workspace({ view, save }: { view: PilotView; save: SavePilot }) {
       <button aria-pressed={map} onClick={()=>changeView(true)}>Automation map</button>
     </nav>}
     {map ? <AutomationMap workflows={view.studies.map(study=>mapWorkflow(view.clientId, study))}/> : <>
-    {creating && <CreateWorkflow credits={view.credits} save={save} onCancel={() => setCreating(false)} />}
+    {screen === 'create' && <CreateWorkflow credits={view.credits} initialParticipants={view.interviewParticipants ?? []} save={save} onCancel={() => changeView(false)} />}
     {view.isOwner && !view.credits && <p className="pilot-note">Contact <a href="mailto:team@sweetwater.technology?subject=Sweetwater%20Trace%20workflow%20credits">Sweetwater</a> for more workflow credits. Your existing workflows remain available.</p>}
-    {!view.studies.length && !creating && <div className="pilot-card pilot-empty"><GitBranch size={28} /><h2>{view.isOwner ? 'Your first workflow starts here' : 'Your assignments will appear here'}</h2>
+    {!view.studies.length && screen !== 'create' && <div className="pilot-card pilot-empty"><GitBranch size={28} /><h2>{view.isOwner ? 'Your first workflow starts here' : 'Your assignments will appear here'}</h2>
       <p>{view.isOwner ? 'Choose a recurring job your team should be able to handle consistently.' : 'Check with the person who invited you if you expected to see a workflow.'}</p></div>}
     <div className="pilot-library">{view.studies.map(study => {
       const mine = study.walkthroughs.find(w => w.email === view.email)
@@ -211,7 +234,7 @@ export default function Pilot() {
           {requestedStudy ? study
             ? <PilotStudy key={study.id} view={view} study={study} save={save} refresh={refreshStudy} />
             : <div className="pilot-card"><h1>Workflow unavailable</h1><p>Ask the owner to check your invitation or select a workflow from your workspace.</p></div>
-            : <Workspace view={view} save={save} />}
+            : <Workspace view={view} save={save} lookup={website => pilotRequest<WebsiteResearch>(clientId, token, { website }, '/website')} />}
         </fieldset>
       </>}
     </main>

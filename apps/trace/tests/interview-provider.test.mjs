@@ -20,6 +20,34 @@ function respond(result, inspect = () => {}) {
   }
 }
 
+test('a guided interview opens from company context, then uses the answer as its first evidence', async () => {
+  const opening = 'Estimator, what happened when the last customer requested a residential estimate?'
+  const answer = 'We scheduled a site visit after the customer confirmed the address.'
+  const study = {
+    ...input.workflow, id: 'company-first', participants: [{ name: 'Private name', role: 'Estimator' }],
+    publications: [], interview: { profile, notes: '', history: [], question: '', tree: [] },
+  }
+  const turn = (finish, generate) => changeInterview('client', study, { action: 'interviewGenerate', finish }, generate)
+  await assert.rejects(turn(true, () => assert.fail('Provider should not be called')), { status: 400 })
+  await turn(false, context => generateInterview(context, respond({ question: opening }, request => {
+    const evidence = JSON.parse(request.input)
+    assert.deepEqual(evidence.profile, profile)
+    assert.deepEqual(evidence.participantRoles, ['Estimator'])
+    assert.deepEqual(evidence.sources, [])
+    assert.ok(!request.input.includes('Private name'))
+    assert.deepEqual(request.text.format.schema.properties.result.required, ['question'])
+  }), 'fixture'))
+  assert.equal(study.interview.question, opening)
+  await changeInterview('client', study, { action: 'interviewAnswer', answer }, () => assert.fail())
+  await turn(false, context => generateInterview(context, respond({ question: 'What happens if the address cannot be confirmed?' }, request => {
+    const evidence = JSON.parse(request.input)
+    assert.deepEqual(evidence.sources, [{ id: 1, origin: 'answer 1', text: answer }])
+    assert.equal(evidence.history[0].question, opening)
+    assert.deepEqual(request.text.format.schema.properties.result.required, ['question'])
+  }), 'fixture'))
+  assert.match(study.interview.question, /address cannot be confirmed/)
+})
+
 test('AI adapter derives paths from nested outcomes and copies source text from supplied evidence', async () => {
   const shared = {
     agentWork: { verb: 'match', details: 'the address to prior bookings if records are available.' },

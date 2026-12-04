@@ -26,7 +26,11 @@ Choose 1 or 5 workflows. Use a fresh UUID for each intentional package grant and
 
 ## Guided interview
 
-Open a customer pilot workflow as its owner and choose **Interview**. Enter the business profile and paste the workflow interview notes. Use fictional notes for a local demonstration. Each completed intake step saves to the workflow.
+New owners start with the company profile. Enter the business name, type, location, service lines, team size and roles. A website is optional. Searching it sends the public domain to OpenAI web search and returns source-linked suggestions for review. Owners can enter details manually or apply individual suggestions and edit them before saving. Company setup uses no workflow credit.
+
+List the interview participants by name and role. That roster is private to the owner. A new workflow can use the company's roster or its own selection. In the workflow's **Interview** tab, expand **Interview participants** to make changes. Invite contributors or readers separately in **Team** when they need sign-in access.
+
+Start a workflow and describe where the job begins and ends. Choose **Start guided interview** for an opening question based on the company, workflow and participants' roles, or paste existing interview notes. Each answer informs the next follow-up. A draft needs evidence from notes or an answer. New guided interviews take a snapshot of the saved company details. Existing interviews retain their own context when the workspace profile changes. Use fictional details for a local demonstration.
 
 When the owner requests AI assistance, the Trace server sends the workflow context, business profile, notes and previous answers to OpenAI. Supply `OPENAI_API_KEY` to the Node service. Local `npm run dev:trace` also reads the current checkout’s ignored `.env.local`. To use an env file from another checkout, build with `npm run build:trace` and run `node --env-file="PATH_TO_LOCAL_ENV" --experimental-strip-types apps/trace/server/start.ts --demo`. Keep the key server-side. The presentation server on port 4187 serves the scripted tour.
 

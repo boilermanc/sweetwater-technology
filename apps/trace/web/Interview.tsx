@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Building2, Check, CircleDot, FileText, GitBranch, MapPin, MessageSquare, Users } from 'lucide-react'
 import type { PilotStudyView } from '../pilot-model.ts'
-import { emptyProfile, type Handling, type Interview as InterviewData, type Profile, type PublishedTreeNode, type TreeNode } from '../interview-model.ts'
+import { ProfileFields } from './ProfileFields.tsx'
+import { emptyProfile, profileFields, type Handling, type Interview as InterviewData, type Profile, type PublishedTreeNode, type TreeNode } from '../interview-model.ts'
 import type { SavePilot } from './pilot-client.ts'
 import './interview.css'
 
-type InterviewProps = { study: PilotStudyView; save: SavePilot; businessName: string }
+type InterviewProps = { study: PilotStudyView; save: SavePilot; businessName: string; companyProfile?: Profile }
 const chapters = ['Business', 'Team', 'Notes', 'Follow-ups', 'Tree review']
 const landmarks = [Building2, Users, FileText, MessageSquare, GitBranch]
 
-function FieldMap({ step, profile, notes }: { step: number; profile: Profile; notes: string }) {
+function FieldMap({ step, profile }: { step: number; profile: Profile }) {
   const focus = Math.min(step, landmarks.length - 1)
-  const fields = [profile.business, profile.type, profile.location, profile.services, profile.employees, profile.roles, notes]
+  const fields = profileFields.map(key => profile[key])
   const completed = fields.filter(value => value.trim()).length
   return <aside className="interview-map" aria-label="Interview progress">
     <div className="interview-atlas" aria-hidden="true">
@@ -25,8 +26,8 @@ function FieldMap({ step, profile, notes }: { step: number; profile: Profile; no
     <div className="interview-map-caption"><MapPin size={19} />
       <div><strong>{profile.business || 'Your business'}</strong>{profile.location.trim() && <small>{profile.location}</small>}</div>
     </div>
-    {step < 3 && <label className="interview-progress">Interview preparation <span>{completed} / {fields.length}</span>
-      <progress aria-label="Completed business and interview fields" value={completed} max={fields.length} /></label>}
+    {step < 3 && <label className="interview-progress">Company details <span>{completed} / {fields.length}</span>
+      <progress aria-label="Completed company details" value={completed} max={fields.length} /></label>}
     <ol className="interview-route">{chapters.map((chapter, i) =>
       <li key={chapter} data-done={i < focus} aria-current={i === focus ? 'step' : undefined}>
         {i < focus ? <Check size={15} aria-hidden="true" /> : <CircleDot size={15} aria-hidden="true" />}
@@ -35,10 +36,10 @@ function FieldMap({ step, profile, notes }: { step: number; profile: Profile; no
   </aside>
 }
 
-function initialStep(saved?: InterviewData) {
-  if (!saved?.profile.business || !saved.profile.location || !saved.profile.type) return 0
-  if (!saved.profile.services || !saved.profile.employees || !saved.profile.roles) return 1
-  return saved.notes.trim() ? 3 : 2
+function initialStep(profile: Profile, notes: string) {
+  if (!profile.business || !profile.location || !profile.type) return 0
+  if (!profile.services || !profile.employees || !profile.roles) return 1
+  return notes.trim() ? null : 2
 }
 
 
@@ -200,56 +201,18 @@ function Review({ saved, study, save }: { saved: InterviewData; study: PilotStud
   </div>
 }
 
-const quickAnswers: Partial<Record<keyof Profile, string[]>> = {
-  type: ['Field service', 'Retail', 'Professional services', 'Manufacturing'],
-  employees: ['Just me', '2–10', '11–50', '51+'],
-  roles: ['Owner', 'Coordinator', 'Sales', 'Technician', 'Crew lead'],
-  services: ['Consulting', 'Installation', 'Maintenance', 'Delivery', 'Support'],
-}
-
-function ProfileChoices({ field, label, value, onChange }: { field: keyof Profile; label: string; value: string; onChange: (value: string) => void }) {
-  const choices = quickAnswers[field]
-  if (!choices) return null
-  const multiple = field === 'services' || field === 'roles'
-  const selected = multiple ? value.split(',').map(part => part.trim()).filter(Boolean) : [value.trim()]
-  return <div className="interview-choices" role="group" aria-label={label + ' suggestions'}>{choices.map(choice => {
-    const active = selected.some(part => part.toLowerCase() === choice.toLowerCase())
-    function choose() {
-      if (!multiple) return onChange(choice)
-      const next = active ? selected.filter(part => part.toLowerCase() !== choice.toLowerCase()) : [...selected, choice]
-      onChange(next.join(', '))
-    }
-    return <button type="button" key={choice} aria-pressed={active} onClick={choose}>
-      {multiple && active && <Check size={13} aria-hidden="true" />}{choice}
-    </button>
-  })}</div>
-}
-
-const groups = [
-  { heading: 'Where does your team work?', hint: 'Start with the business behind this workflow.', fields: [
-    { key: 'business', label: 'Business name', placeholder: 'Juniper Field Services' },
-    { key: 'type', label: 'Business type', placeholder: 'Commercial landscaping' },
-    { key: 'location', label: 'Location', placeholder: 'Atlanta and the surrounding counties' },
-  ] },
-  { heading: 'Who keeps things moving?', hint: 'Job titles are plenty. “Person who knows where everything is” counts.', fields: [
-    { key: 'services', label: 'Service lines', placeholder: 'Maintenance, installs, emergency callouts' },
-    { key: 'employees', label: 'Team size', placeholder: '12 people across two crews' },
-    { key: 'roles', label: 'Roles', placeholder: 'Dispatcher, crew lead, estimator' },
-  ] },
-] as const
-
-export function Interview({ study, save, businessName }: InterviewProps) {
+export function Interview({ study, save, businessName, companyProfile }: InterviewProps) {
   const saved = study.interview
-  const [profile, setProfile] = useState<Profile>(() => saved?.profile ?? { ...emptyProfile, business: businessName })
+  const [profile, setProfile] = useState<Profile>(() => saved?.profile ?? companyProfile ?? { ...emptyProfile, business: businessName })
   const [notes, setNotes] = useState(saved?.notes ?? '')
-  const [editing, setEditing] = useState<number | null>(() => initialStep(saved) < 3 ? initialStep(saved) : null)
+  const [editing, setEditing] = useState<number | null>(() =>
+    saved?.question || saved?.history.length || saved?.tree.length ? null : initialStep(profile, notes))
   const [answer, setAnswer] = useState('')
   const [working, setWorking] = useState(false)
   const step = editing ?? (saved?.tree.length ? 4 : 3)
-  const group = step < 2 ? groups[step] : null
   const hasDiscoveries = saved && (saved.history.length > 0 || saved.question || saved.tree.length > 0)
-  const resetsDiscovery = hasDiscoveries && (saved.notes !== notes.trim() || groups.some(group =>
-    group.fields.some(({ key }) => saved.profile[key] !== profile[key].trim())))
+  const hasEvidence = Boolean(saved?.notes.trim() || saved?.history.some(turn => turn.answer.trim()))
+  const resetsDiscovery = hasDiscoveries && (saved.notes !== notes.trim() || profileFields.some(key => saved.profile[key] !== profile[key].trim()))
   const heading = useRef<HTMLDivElement>(null)
   const previousScreen = useRef('')
   const screen = step + '|' + (saved?.question ?? '')
@@ -261,6 +224,7 @@ export function Interview({ study, save, businessName }: InterviewProps) {
     e.preventDefault()
     if (await save({ action: 'interviewSetup', studyId: study.id, profile, notes }, 'Interview progress saved.')) {
       setEditing(step === 2 ? null : step + 1)
+      if (step === 2 && !notes.trim() && (!hasDiscoveries || resetsDiscovery)) await generate(false)
     }
   }
   async function generate(finish: boolean) {
@@ -279,23 +243,20 @@ export function Interview({ study, save, businessName }: InterviewProps) {
     }
   }
   return <div className={step === 4 ? "interview-layout is-review" : "interview-layout"}>
-    {step < 4 && <FieldMap step={step} profile={profile} notes={notes} />}
+    {step < 4 && <FieldMap step={step} profile={profile} />}
     <div className="interview-panel" ref={heading} tabIndex={-1} aria-label={chapters[step]}>
       <div className="interview-section"><span />{chapters[step]}</div>
       <div className="interview-page" key={screen}>
         {step <= 2 && <form className="pilot-form" onSubmit={savePage}>
-          <h2>{group?.heading ?? 'Bring your interview notes'}</h2>
-          <p>{group?.hint ?? 'Paste the conversation or jot down what happened on the last job. Messy notes are welcome.'}</p>
-          {group ? group.fields.map(({ key, label, placeholder }) => <div key={key}>
-            <label>{label}<input required maxLength={500} value={profile[key]} placeholder={placeholder}
-              onChange={e => setProfile({ ...profile, [key]: e.target.value })} /></label>
-            <ProfileChoices field={key} label={label} value={profile[key]} onChange={value => setProfile({ ...profile, [key]: value })} />
-          </div>)
-            : <label>Interview notes<textarea required maxLength={16000} rows={7} value={notes} onChange={e => setNotes(e.target.value)}
+          <h2>{['Where does your team work?', 'Who keeps things moving?', 'Start your interview'][step]}</h2>
+          <p>{['Start with the business behind this workflow.', 'Job titles are plenty. “Person who knows where everything is” counts.',
+            'Already spoke to the team? Add your notes. Otherwise, Trace will use your company details, workflow and participant roles to ask the first question.'][step]}</p>
+          {step === 0 || step === 1 ? <ProfileFields step={step} profile={profile} onChange={setProfile} />
+            : <label>Interview notes (optional)<textarea maxLength={16000} rows={7} value={notes} onChange={e => setNotes(e.target.value)}
                 placeholder="What triggered the job? Who handled it? Include any moment when the usual plan changed." /></label>}
           {resetsDiscovery && <p className="pilot-note" role="status">Saving these changes starts a fresh interview and clears the current answers and draft tree. You can still read published versions in Playbook.</p>}
           <div className="pilot-actions">{step > 0 && <button type="button" onClick={() => setEditing(step - 1)}><ArrowLeft size={16} />Back</button>}
-            <button className="primary">{step === 2 ? 'Save interview notes' : 'Save and continue'}<ArrowRight size={16} /></button>
+            <button className="primary">{step === 2 ? (notes.trim() ? 'Save interview notes' : 'Start guided interview') : 'Save and continue'}<ArrowRight size={16} /></button>
           </div>
         </form>}
         {step === 3 && saved && <>
@@ -309,9 +270,9 @@ export function Interview({ study, save, businessName }: InterviewProps) {
             <h2>{saved.history.length ? 'Keep exploring this workflow?' : 'Where does the process branch?'}</h2>
             <p>Trace uses OpenAI to read your business profile, notes and answers. It asks about gaps, then drafts a decision tree when it has enough detail.</p>
             <div className="pilot-actions"><button className="primary" onClick={() => generate(false)}><MessageSquare size={16} />Suggest a follow-up</button>
-              <button onClick={() => generate(true)}><GitBranch size={16} />Draft decision tree</button></div>
+              {hasEvidence && <button onClick={() => generate(true)}><GitBranch size={16} />Draft decision tree</button>}</div>
           </>}
-          {saved.question && <button className="pilot-text" onClick={() => generate(true)}>Finish with the answers so far</button>}
+          {saved.question && hasEvidence && <button className="pilot-text" onClick={() => generate(true)}>Finish with the answers so far</button>}
           {working && <p className="interview-thinking" role="status">Reading your interview…</p>}
           {saved.history.length > 0 && <details className="interview-history"><summary>Previous questions ({saved.history.length})</summary>
             {saved.history.map((turn, i) => <div key={i}><strong>{turn.question}</strong><p>{turn.answer || 'Skipped'}</p></div>)}</details>}

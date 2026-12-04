@@ -1,0 +1,14 @@
+.pilot-app .participant-fields { min-inline-size:0; border:0; padding:0; margin:0; }
+.participant-fields legend { padding:0; font-weight:650; }
+.participant-fields > p { margin:.35rem 0 .8rem; font-size:.9rem; }
+.participant-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:.65rem; margin-bottom:.7rem; }
+.participant-row label { min-width:0; }
+.participant-row > button { min-height:40px; }
+.study-participants { margin:0 0 1rem; }
+.study-participants summary { cursor:pointer; font-weight:600; padding:.6rem 0; }
+.study-participants ul { padding-left:1.2rem; overflow-wrap:anywhere; }
+@media (max-width:480px) {
+  .participant-row { grid-template-columns:minmax(0,1fr) auto; }
+  .participant-row label { grid-column:1; }
+  .participant-row > button { grid-column:2; grid-row:2; }
+}

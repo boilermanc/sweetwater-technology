@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { ClientData } from '../model.ts'
 import type {
   Decision,
@@ -9,8 +10,10 @@ import type {
 } from '../pilot-model.ts'
 import { bad, missing, RequestError } from './actions.ts'
 import { conflict, type Store } from './store.ts'
-import type { Interview } from '../interview-model.ts'
-import { changeInterview, generateInterview, publicTreeNode, type GenerateInterview } from './interview.ts'
+import { isCompanyProfileComplete, type Interview, type InterviewParticipant, type Profile } from '../interview-model.ts'
+import { changeInterview, generateInterview, publicTreeNode, readProfile, startInterview, type GenerateInterview } from './interview.ts'
+import { normalizeCompanyWebsite } from '../company-website-model.ts'
+import { researchCompanyWebsite } from './company-website.ts'
 
 type Identity = { uid: string; email: string }
 type Member = { email: string; uid?: string; expires: number }
@@ -18,6 +21,8 @@ type Assignment = Member & { role: 'contributor' | 'reader' }
 type Input = Record<string, unknown>
 interface PilotStudy {
   interview?: Interview
+  participants?: InterviewParticipant[]
+  creationSelectionHash?: string
   id: string
   name: string
   start: string
@@ -29,6 +34,9 @@ interface PilotStudy {
   publications: Publication[]
 }
 export interface Pilot {
+  companyProfile?: Profile
+  companyWebsite?: string
+  interviewParticipants?: InterviewParticipant[]
   owner: Member
   credits: number
   grants: { id: string; amount: number }[]
@@ -44,6 +52,36 @@ function field(value: unknown, label: string, max: number, required = true) {
   if (typeof value !== 'string' || value.length > max || (required && !value.trim()))
     bad('Check the ' + label + ' field.')
   return value.trim()
+}
+
+function readParticipants(value: unknown): InterviewParticipant[] {
+  if (!Array.isArray(value) || value.length > 30) bad('Choose up to 30 interview participants.')
+  return value.map(person => ({
+    name: field(person?.name, 'participant name', 120),
+    role: field(person?.role, 'participant role', 120),
+  }))
+}
+
+function readWebsite(value: unknown, required: boolean): string {
+  const website = field(value, 'company website', 2048, required)
+  if (!website) return ''
+  try {
+    return normalizeCompanyWebsite(website)
+  } catch {
+    bad('Enter a valid public company website.')
+  }
+}
+
+const busyWebsiteLookups = new Set<string>()
+async function lookupWebsite(id: string, website: string, research: typeof researchCompanyWebsite) {
+  if (busyWebsiteLookups.has(id))
+    throw new RequestError(429, 'A website lookup is in progress or was just requested. Try again in 30 seconds.')
+  busyWebsiteLookups.add(id)
+  try {
+    return await research(website)
+  } finally {
+    setTimeout(() => busyWebsiteLookups.delete(id), 30000).unref()
+  }
 }
 function emailField(value: unknown) {
   const email = field(value, 'email', 254).toLowerCase()
@@ -93,6 +131,7 @@ function view(data: ClientData, who: Identity): PilotView {
       end: study.end,
       role: access,
       ...(owner && study.interview ? { interview: study.interview } : {}),
+      ...(owner && study.participants ? { participants: study.participants } : {}),
       walkthroughs,
       submittedWalkthroughs: owner ? latestSubmitted(study) : [],
       decision: owner
@@ -121,6 +160,9 @@ function view(data: ClientData, who: Identity): PilotView {
     name: data.client.name,
     email: who.email,
     isOwner,
+    ...(isOwner && pilot.companyProfile ? { companyProfile: pilot.companyProfile } : {}),
+    ...(isOwner && pilot.companyWebsite ? { companyWebsite: pilot.companyWebsite } : {}),
+    ...(isOwner && pilot.interviewParticipants ? { interviewParticipants: pilot.interviewParticipants } : {}),
     credits: isOwner ? pilot.credits : 0,
     revision: data.revision,
     studies,
@@ -243,11 +285,12 @@ export async function pilotRequest(
   bearer: string,
   input: Input,
   generate: GenerateInterview = generateInterview,
+  research: typeof researchCompanyWebsite = researchCompanyWebsite,
 ) {
-  const match = /^\/api\/pilot\/([\w-]+)(?:\/(code|verify))?$/.exec(path)
+  const match = /^\/api\/pilot\/([\w-]+)(?:\/(code|verify|website))?$/.exec(path)
   if (!match) missing()
   const [, id, operation] = match
-  if (operation) {
+  if (operation === 'code' || operation === 'verify') {
     if (method !== 'POST') missing()
     const email = emailField(input.email)
     const data = await store.read(id)
@@ -269,28 +312,55 @@ export async function pilotRequest(
   const who = await auth.identify(bearer)
   const data = await claim(store, id, who)
   const pilot = data.pilot!
+  if (operation === 'website') {
+    if (method !== 'POST' || !owns(pilot.owner, who)) missing()
+    return lookupWebsite(data.client.id, readWebsite(input.website, true), research)
+  }
   if (method === 'GET') return view(data, who)
   if (method !== 'POST') missing()
-  if (input.action === 'create') {
+  if (input.action === 'companyProfile') {
+    if (!owns(pilot.owner, who)) missing()
+    if (input.revision !== data.revision) conflict()
+    pilot.companyProfile = readProfile(input.profile)
+    if (input.website !== undefined) pilot.companyWebsite = readWebsite(input.website, false)
+    if (input.participants !== undefined) pilot.interviewParticipants = readParticipants(input.participants)
+  } else if (input.action === 'create') {
     if (!owns(pilot.owner, who)) missing()
     const studyId = identifier(input.id)
     const name = field(input.name, 'workflow name', 120)
     const start = field(input.start, 'start', 500),
       end = field(input.end, 'end', 500)
+    const entry = input.entry === undefined ? 'walkthrough' : input.entry
+    if (entry !== 'interview' && entry !== 'walkthrough') bad('Choose how to start the workflow.')
+    const selected = input.participants === undefined ? undefined : readParticipants(input.participants)
+    // Hash the original choices so a replay still matches after roster edits, without retaining removed names.
+    // An omitted roster means use workspace defaults; those defaults can change between requests.
+    const creationSelectionHash = createHash('sha256').update(JSON.stringify({ entry, participants: selected })).digest('hex')
     const exists = pilot.studies.find((s) => s.id === studyId)
     if (exists) {
-      if (exists.name !== name || exists.start !== start || exists.end !== end)
+      const sameSelection = exists.creationSelectionHash === undefined
+        ? input.entry === undefined && selected === undefined
+        : exists.creationSelectionHash === creationSelectionHash
+      if (exists.name !== name || exists.start !== start || exists.end !== end || !sameSelection)
         bad('This workflow request has already been used.')
       return view(data, who)
     }
     if (input.revision !== data.revision) conflict()
     if (pilot.credits < 1) bad('This workspace has used all its workflow credits.')
+    let interview: Interview | undefined
+    if (entry === 'interview') {
+      if (!isCompanyProfileComplete(pilot.companyProfile)) bad('Complete the company profile before starting an interview.')
+      interview = startInterview(pilot.companyProfile)
+    }
     pilot.credits--
     pilot.studies.push({
       id: studyId,
       name,
       start,
       end,
+      creationSelectionHash,
+      participants: selected ?? structuredClone(pilot.interviewParticipants ?? []),
+      ...(interview ? { interview } : {}),
       members: [],
       drafts: [],
       submissions: [],
@@ -305,7 +375,8 @@ export async function pilotRequest(
     if (input.revision !== data.revision) conflict()
     if (typeof input.action === 'string' && input.action.startsWith('interview')) {
       if (access !== 'owner') missing()
-      await changeInterview(id, study, input, generate)
+      if (input.action === 'interviewParticipants') study.participants = readParticipants(input.participants)
+      else await changeInterview(id, study, input, generate)
     } else {
       changeStudy(study, access, who.email, input)
     }

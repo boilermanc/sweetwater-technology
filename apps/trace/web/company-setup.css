@@ -1,0 +1,36 @@
+.company-setup {
+  display: grid;
+  grid-template-columns: minmax(175px, .72fr) minmax(0, 2fr);
+  max-width: 980px;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  background: white;
+}
+.company-steps { padding: clamp(20px, 3vw, 38px); background: #f1f1ed; border-right: 1px solid var(--line); }
+.company-steps > p, .company-finding small { font: 600 .74rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: .02em; }
+.company-steps > p { margin: 0 0 20px; text-transform: uppercase; }
+.company-steps ol { display: grid; gap: 16px; list-style: none; padding: 0; margin: 0; }
+.company-steps li { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .9rem; }
+.company-steps li[aria-current] { color: var(--ink); font-weight: 650; }
+.company-steps svg { flex: none; width: 17px; height: 17px; }
+.company-panel { min-width: 0; padding: clamp(20px, 4vw, 52px); }
+.pilot-app .company-panel h1 { font-size: clamp(1.8rem, 3.5vw, 3rem); letter-spacing: -.045em; margin: 0; }
+.company-panel > p { margin: 12px 0 24px; line-height: 1.5; color: var(--muted); }
+.company-website { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+.company-website > p, .company-findings { grid-column: 1 / -1; }
+.company-website p { margin: 0; }
+.company-hint, .company-finding a { font-size: .85rem; color: var(--muted); }
+.company-findings { padding: 12px; background: #f6f6f2; margin-top: 8px; }
+.company-finding { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.company-finding a { display: inline-flex; align-items: center; gap: 3px; word-break: break-word; }
+.company-finding button { flex: none; }
+@media (max-width: 700px) {
+  .company-setup { display: block; }
+  .company-steps { padding: 15px 18px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .company-steps > p { margin-bottom: 10px; }
+  .company-steps ol { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+}
+@media (max-width: 440px) {
+  .company-website { grid-template-columns: minmax(0, 1fr); }
+  .company-website > button { justify-self: start; }
+}

@@ -1,5 +1,6 @@
 export const profileFields = ['business', 'location', 'type', 'services', 'employees', 'roles'] as const
 export type Profile = Record<typeof profileFields[number], string>
+export type InterviewParticipant = { name: string; role: string }
 export type Handling = 'agent' | 'shared' | 'human'
 export type PublishedTreeNode = {
   path: string
@@ -18,3 +19,7 @@ export type Interview = {
   tree: TreeNode[]
 }
 export const emptyProfile: Profile = { business: '', location: '', type: '', services: '', employees: '', roles: '' }
+
+export function isCompanyProfileComplete(profile?: Profile): profile is Profile {
+  return !!profile && profileFields.every(key => profile[key].trim().length > 0)
+}
