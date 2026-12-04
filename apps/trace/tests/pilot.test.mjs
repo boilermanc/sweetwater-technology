@@ -29,6 +29,7 @@ test('Trellis verifies identities through Auth and sends OTP only to the request
     if (url.pathname === '/auth/v1/otp') {
       assert.equal(body.email, email)
       assert.equal(body.create_user, false)
+      assert.equal(url.searchParams.get('redirect_to'), 'https://trace.sweetwater.technology/')
       return Response.json({})
     }
     assert.equal(url.pathname, '/auth/v1/user')

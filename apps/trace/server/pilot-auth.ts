@@ -24,7 +24,12 @@ export function trellisPilotAuth(key: string, transport: typeof fetch = fetch): 
       const created = await db.auth.admin.createUser({ email })
       if (created.error && !['email_exists', 'user_already_exists'].includes(created.error.code ?? ''))
         throw new RequestError(503, 'Sign-in is temporarily unavailable.')
-      const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+      // Trellis selects the Trace email template using this allowlisted redirect.
+      // Sign-in still uses the code entered in the original workspace.
+      const { error } = await db.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false, emailRedirectTo: 'https://trace.sweetwater.technology/' },
+      })
       if (error)
         throw new RequestError(
           error.status === 429 ? 429 : 503,

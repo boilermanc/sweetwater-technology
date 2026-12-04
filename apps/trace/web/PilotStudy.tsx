@@ -163,13 +163,22 @@ function Team({ study, view, save }: ScreenProps) {
     <section className="pilot-card"><h2>Workflow access</h2>
       <label>Private workflow link<input readOnly value={link} onFocus={e => e.target.select()} /></label>
       {!study.members.length && <p>No teammates invited yet.</p>}
-      {study.members.map(member => <div className="pilot-member" key={member.email}><strong>{member.email}</strong><p>{member.role === 'reader' ? 'Playbook reader' : 'Walkthrough contributor'}</p>
+      {study.members.map(member => {
+        const subject = 'Sweetwater Trace invitation · ' + study.name.replace(/[\r\n]+/g, ' ')
+        const task = member.role === 'reader' ? 'read the published playbook' : 'describe how you do the work in a walkthrough'
+        const body = [
+          'Your team invited you to ' + study.name + ' in Sweetwater Trace so you can ' + task + '.',
+          'Open your private workflow link:\r\n' + link,
+          'Enter ' + member.email + ' on the sign-in screen. Trace will email you a one-time code to enter in that same window.',
+        ].join('\r\n\r\n')
+        const invitation = 'mailto:' + encodeURIComponent(member.email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+        return <div className="pilot-member" key={member.email}><strong>{member.email}</strong><p>{member.role === 'reader' ? 'Playbook reader' : 'Walkthrough contributor'}</p>
         <div className="pilot-actions">
-          <a className="button" href={'mailto:' + encodeURIComponent(member.email) + '?subject=' + encodeURIComponent('Your invitation to ' + study.name) + '&body=' + encodeURIComponent('Open this private Sweetwater Trace workflow and sign in with ' + member.email + '.\n\n' + link)}><Mail size={15}/>Email link</a>
+          <a className="button" href={invitation}><Mail size={15}/>Email link</a>
           {revoke === member.email ? <><button onClick={async () => { if (await save({ action: 'revoke', studyId: study.id, email: member.email }, 'Access removed.')) setRevoke('') }}>Confirm removal</button><button onClick={() => setRevoke('')}>Cancel</button></>
             : <button className="pilot-text" onClick={() => setRevoke(member.email)}>Remove access</button>}
         </div>
-      </div>)}
+      </div>})}
     </section>
   </div>
 }
