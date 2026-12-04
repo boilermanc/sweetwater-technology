@@ -75,14 +75,16 @@ class EntryParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
-        if tag == "script" and attributes.get("type") == "module":
-            self.entries.append(attributes.get("src", ""))
+        source = attributes.get("src") or ""
+        if (tag == "script" and attributes.get("type") == "module"
+                and re.fullmatch(r"/assets/[\w.-]+\.js", source, re.ASCII)):
+            self.entries.append(source)
 
 
 def parse_entry(html):
     parser = EntryParser()
     parser.feed(html)
-    if len(parser.entries) != 1 or not re.fullmatch(r"/assets/[\w.-]+\.js", parser.entries[0], re.ASCII):
+    if len(parser.entries) != 1:
         raise RuntimeError("Expected a single built Trace JavaScript entry.")
     return parser.entries[0]
 
