@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "demo:trace": "vite --config apps/trace/vite.config.ts --host 127.0.0.1 --port 4187 --strictPort",
-    "dev:trace": "npm run build:trace && node --experimental-strip-types apps/trace/server/start.ts --demo",
+    "dev:trace": "npm run build:trace && node --env-file-if-exists=.env.local --experimental-strip-types apps/trace/server/start.ts --demo",
     "start:trace": "node --experimental-strip-types apps/trace/server/start.ts",
     "seed:trace": "node --experimental-strip-types apps/trace/server/seed.ts",
     "build:trace": "tsc -p apps/trace/tsconfig.json && vite build --config apps/trace/vite.config.ts",

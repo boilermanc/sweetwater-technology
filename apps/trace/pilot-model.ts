@@ -1,3 +1,5 @@
+import type { Interview, PublishedTreeNode } from './interview-model.ts'
+
 export type PilotRole = 'owner' | 'contributor' | 'reader'
 export interface Walkthrough {
   email: string
@@ -12,6 +14,7 @@ export interface Decision {
   question: string
 }
 export interface Publication {
+  tree?: PublishedTreeNode[]
   version: number
   date: string
   standard: string
@@ -20,6 +23,7 @@ export interface Publication {
   sources?: Walkthrough[]
 }
 export interface PilotStudyView {
+  interview?: Interview
   id: string
   name: string
   start: string

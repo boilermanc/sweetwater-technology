@@ -8,6 +8,7 @@ import { fileStore } from '../server/store.ts'
 import { pilotRequest, provision } from '../server/pilot.ts'
 import { localPilotAuth, trellisPilotAuth } from '../server/pilot-auth.ts'
 import { makeServer } from '../server/http.ts'
+import { answer, generateInterview, notes, profile, question, tree } from './interview-fixture.mjs'
 
 test('Trellis verifies identities through Auth and sends OTP only to the requested mailbox', async () => {
   const email = 'member@example.test'
@@ -39,7 +40,7 @@ test('Trellis verifies identities through Auth and sends OTP only to the request
   assert.deepEqual(calls,['/auth/v1/admin/users','/auth/v1/otp','/auth/v1/user'])
 })
 
-async function setup(t) {
+async function setup(t, generate) {
   const dir = await mkdtemp(join(tmpdir(), 'trace-pilot-test-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const id = randomUUID(),
@@ -49,7 +50,7 @@ async function setup(t) {
     auth = localPilotAuth(dir)
   const path = '/api/pilot/' + id
   const request = (action, method, token, payload) =>
-    pilotRequest(store, auth, path + action, method, token, payload)
+    pilotRequest(store, auth, path + action, method, token, payload, generate)
   async function signIn(email) {
     await request('/code', 'POST', '', { email })
     const [, code] = (await readFile(join(dir, 'Latest pilot code.txt'), 'utf8')).split('\n')
@@ -169,6 +170,136 @@ test('customer roles support independent accounts, clarification, immutable publ
   assert.ok(other.length >= 3)
   await assert.rejects(request('/verify', 'POST', '', { email: reader, code: '000000' }), { status: 401 })
 })
+test('an owner resumes the interview and reviews each decision before sharing a reader-safe tree', async (t) => {
+  const calls = []
+  const { save, load, signIn } = await setup(t, async state => {
+    calls.push(structuredClone(state))
+    return generateInterview(state)
+  })
+  const studyId = randomUUID()
+  const run = (action, fields = {}, key) => save({ studyId, action, ...fields }, key)
+  await save({ action: 'create', id: studyId, name: 'Route estimates', start: 'Inquiry', end: 'Assigned' })
+  await run('invite', { role: 'reader', email: 'reader@example.test' })
+  await run('invite', { role: 'contributor', email: 'staff@example.test' })
+  const reader = await signIn('reader@example.test')
+  const staff = await signIn('staff@example.test')
+  const partial = await run('interviewSetup', { profile: { ...profile, services: '' }, notes: '' })
+  assert.equal(partial.studies[0].interview.profile.location, profile.location)
+  await assert.rejects(run('interviewGenerate', { finish: false }), { status: 400 })
+  await run('interviewSetup', { profile, notes })
+  for (const token of [staff, reader]) {
+    for (const [action, fields] of [
+      ['interviewSetup', { profile, notes }], ['interviewGenerate', { finish: true }],
+      ['interviewAnswer', { answer }], ['interviewPublish', { tree }],
+    ]) {
+      await assert.rejects(run(action, fields, token), { status: 404 })
+    }
+  }
+  assert.equal(calls.length, 0)
+  await run('interviewGenerate', { finish: false })
+  assert.equal((await load()).studies[0].interview.question, question)
+  assert.deepEqual(calls[0].profile, profile)
+  assert.equal(calls[0].notes, notes)
+  await run('interviewAnswer', { answer })
+  const draft = await run('interviewGenerate', { finish: false })
+  assert.deepEqual(calls.at(-1).history, [{ question, answer }])
+  assert.equal(draft.studies[0].interview.tree.length, tree.length)
+  assert.equal(draft.studies[0].publications.length, 0)
+  assert.equal((await load(reader)).studies.length, 0)
+  assert.equal((await load(staff)).studies[0].interview, undefined)
+  const reviewed = tree.map(item => item.path === 'Y' ? { ...item, text: 'Send to the on-call estimator.' } : item)
+  await run('interviewReview', { tree: reviewed })
+  assert.equal((await load(reader)).studies.length, 0)
+  await run('interviewPublish', { tree: reviewed })
+  const shared = (await load(reader)).studies[0]
+  assert.equal(shared.interview, undefined)
+  assert.equal(JSON.stringify(shared).includes(notes), false)
+  assert.equal(JSON.stringify(shared).includes(answer), false)
+  const clean = reviewed.map(({ path, text, handling, agentWork, humanWork, rationale }) =>
+    ({ path, text, handling, agentWork, humanWork, rationale }))
+  assert.deepEqual([...shared.publications[0].tree].sort(byPath), [...clean].sort(byPath))
+  await run('interviewPublish', { tree: reviewed })
+  assert.equal((await load()).studies[0].publications.length, 1)
+  await run('interviewSetup', { profile, notes: notes + ' Winter bookings need a second check.' })
+  assert.deepEqual((await load()).studies[0].interview.history, [])
+  assert.deepEqual((await load()).studies[0].interview.tree, [])
+  assert.deepEqual((await load(reader)).studies[0].publications, shared.publications)
+  await run('walkthrough', { steps: 'Receive estimate request.', exception: '', done: true })
+  await run('walkthrough', { steps: 'Check estimate request.', exception: '', done: true }, staff)
+  await run('decision', { standard: 'Check the estimate request.', condition: '', instruction: '', question: '' })
+  await run('publish')
+  const mixed = (await load(reader)).studies[0].publications
+  assert.deepEqual(mixed[0], shared.publications[0])
+  assert.equal(mixed[1].version, 2)
+  assert.equal(mixed[1].standard, 'Check the estimate request.')
+  assert.equal(mixed[1].tree, undefined)
+})
+
+function byPath(a, b) {
+  return a.path.localeCompare(b.path)
+}
+
+test('stale edits and invalid generated branches leave the saved interview intact', async (t) => {
+  let response = { question, tree: [] }
+  const { save, load } = await setup(t, async () => response)
+  const studyId = randomUUID()
+  const run = (action, fields) => save({ studyId, action, ...fields })
+  await save({ action: 'create', id: studyId, name: 'Route estimates', start: 'Inquiry', end: 'Assigned' })
+  const baseline = await run('interviewSetup', { profile, notes })
+  await run('interviewGenerate', { finish: false })
+  await assert.rejects(run('interviewAnswer', { answer, revision: baseline.revision }), { status: 409 })
+  await run('interviewAnswer', { answer: '' })
+  const saved = await load()
+  assert.deepEqual(saved.studies[0].interview.history, [{ question, answer: '' }])
+  for (const invalid of [
+    tree.filter(node => node.path !== 'Y'),
+    tree.map(node => ({ ...node, quote: 'The interview never said this.' })),
+    [...tree, { ...tree[0] }],
+  ]) {
+    response = { question: '', tree: invalid }
+    await assert.rejects(run('interviewGenerate', { finish: true }), { status: 502 })
+    assert.deepEqual(await load(), saved)
+  }
+  response = { question: '', tree }
+  await run('interviewGenerate', { finish: true })
+  await assert.rejects(run('interviewPublish', { tree: tree.filter(node => node.path !== 'Y') }), { status: 400 })
+  assert.equal((await load()).studies[0].publications.length, 0)
+})
+
+test('an outdated AI result cannot replace newer notes, and repeated follow-ups lead to review', async (t) => {
+  const started = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  let wait = true
+  const { save, load } = await setup(t, async ({ finish }) => {
+    if (wait) {
+      started.resolve()
+      await release.promise
+    }
+    return finish ? { question: '', tree } : { question, tree: [] }
+  })
+  const studyId = randomUUID()
+  const run = (action, fields) => save({ studyId, action, ...fields })
+  await save({ action: 'create', id: studyId, name: 'Estimates', start: 'Inquiry', end: 'Assigned' })
+  await run('interviewSetup', { profile, notes })
+  const delayed = run('interviewGenerate', { finish: false })
+  await started.promise
+  try {
+    await assert.rejects(run('interviewGenerate', { finish: false }), { status: 429 })
+    await run('interviewSetup', { profile, notes: notes + ' A second office handles weekends.' })
+  } finally {
+    wait = false
+    release.resolve()
+  }
+  await assert.rejects(delayed, { status: 409 })
+  assert.equal((await load()).studies[0].interview.question, '')
+  await run('interviewGenerate', { finish: false })
+  await run('interviewAnswer', { answer: '' })
+  const next = (await run('interviewGenerate', { finish: false })).studies[0]
+  assert.equal(next.interview.question, '')
+  assert.equal(next.interview.tree.length, tree.length)
+  assert.equal(next.publications.length, 0)
+})
+
 test('expired invitations and legacy launchers cannot open customer workspaces', async (t) => {
   const { store, id, token, auth, dir, save, signIn, request } = await setup(t)
   const studyId = randomUUID(),

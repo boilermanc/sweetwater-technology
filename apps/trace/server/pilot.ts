@@ -9,12 +9,15 @@ import type {
 } from '../pilot-model.ts'
 import { bad, missing, RequestError } from './actions.ts'
 import { conflict, type Store } from './store.ts'
+import type { Interview } from '../interview-model.ts'
+import { changeInterview, generateInterview, publicTreeNode, type GenerateInterview } from './interview.ts'
 
 type Identity = { uid: string; email: string }
 type Member = { email: string; uid?: string; expires: number }
 type Assignment = Member & { role: 'contributor' | 'reader' }
 type Input = Record<string, unknown>
 interface PilotStudy {
+  interview?: Interview
   id: string
   name: string
   start: string
@@ -89,6 +92,7 @@ function view(data: ClientData, who: Identity): PilotView {
       start: study.start,
       end: study.end,
       role: access,
+      ...(owner && study.interview ? { interview: study.interview } : {}),
       walkthroughs,
       submittedWalkthroughs: owner ? latestSubmitted(study) : [],
       decision: owner
@@ -101,12 +105,13 @@ function view(data: ClientData, who: Identity): PilotView {
           ? []
           : owner
             ? study.publications
-            : study.publications.map(({ version, date, standard, condition, instruction }) => ({
+            : study.publications.map(({ version, date, standard, condition, instruction, tree }) => ({
                 version,
                 date,
                 standard,
                 condition,
                 instruction,
+                ...(tree ? { tree: tree.map(publicTreeNode) } : {}),
               })),
       members: owner ? study.members.map(({ email, role }) => ({ email, role })) : [],
     })
@@ -237,6 +242,7 @@ export async function pilotRequest(
   method: string,
   bearer: string,
   input: Input,
+  generate: GenerateInterview = generateInterview,
 ) {
   const match = /^\/api\/pilot\/([\w-]+)(?:\/(code|verify))?$/.exec(path)
   if (!match) missing()
@@ -297,7 +303,12 @@ export async function pilotRequest(
     const access = role(pilot, study, who)
     if (!access) missing()
     if (input.revision !== data.revision) conflict()
-    changeStudy(study, access, who.email, input)
+    if (typeof input.action === 'string' && input.action.startsWith('interview')) {
+      if (access !== 'owner') missing()
+      await changeInterview(id, study, input, generate)
+    } else {
+      changeStudy(study, access, who.email, input)
+    }
   }
   await store.save(data, data.revision)
   data.revision++
