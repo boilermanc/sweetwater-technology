@@ -22,6 +22,7 @@ ROOTS = ("/var/www/vhosts/sweetwater.technology/trace.sweetwater.technology",
          "/trace.sweetwater.technology")
 MODELS = ("model.ts", "pilot-model.ts", "interview-model.ts")
 ASSET_NAME = re.compile(r"[\w.-]+\.(?:js|css|woff2)", re.ASCII)
+CLOUDFLARE_BEACON = re.compile(r"https://static\.cloudflareinsights\.com/beacon\.min\.js(?:/[\w.-]+)?", re.ASCII)
 
 
 def check_host_key(key, fingerprints):
@@ -76,15 +77,14 @@ class EntryParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
         source = attributes.get("src") or ""
-        if (tag == "script" and attributes.get("type") == "module"
-                and re.fullmatch(r"/assets/[\w.-]+\.js", source, re.ASCII)):
+        if tag == "script" and attributes.get("type") == "module" and not CLOUDFLARE_BEACON.fullmatch(source):
             self.entries.append(source)
 
 
 def parse_entry(html):
     parser = EntryParser()
     parser.feed(html)
-    if len(parser.entries) != 1:
+    if len(parser.entries) != 1 or not re.fullmatch(r"/assets/[\w.-]+\.js", parser.entries[0], re.ASCII):
         raise RuntimeError("Expected a single built Trace JavaScript entry.")
     return parser.entries[0]
 

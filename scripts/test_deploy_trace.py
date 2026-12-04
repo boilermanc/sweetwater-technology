@@ -138,7 +138,11 @@ class DeployTraceTest(unittest.TestCase):
         beacon = '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js"></script>'
         entry = '<script type="module" crossorigin src="/assets/index-updated.js"></script>'
         self.assertEqual(release.parse_entry(beacon + entry), "/assets/index-updated.js")
-        for invalid in (beacon, entry + entry, entry + entry.replace("updated", "old")):
+        versioned = beacon.replace("beacon.min.js", "beacon.min.js/v123456")
+        self.assertEqual(release.parse_entry(entry + versioned), "/assets/index-updated.js")
+        for invalid in (beacon, entry + entry, entry + entry.replace("updated", "old"),
+                        entry + entry.replace(".js", ".js#second"), entry + entry.replace(".js", ".js?v=2"),
+                        entry + beacon.replace("cloudflareinsights.com", "example.test")):
             with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
                 release.parse_entry(invalid)
 
