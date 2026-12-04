@@ -14,7 +14,9 @@ Run `npm run demo:trace` and open [the walkthrough](http://127.0.0.1:4187/demo/w
 
 For an offline customer journey, run `npm run dev:trace` and follow the printed customer pilot link. Use the printed fictional owner email. In local mode the temporary code file named in the terminal receives each sign-in code. Use separate tabs for the owner, contributor and reader. These are fictional local sessions.
 
-On the hosted service, server-side Trellis Auth verifies emailed codes. Configure email OTP delivery and confirm the branded email template includes the one-time code before issuing pilot access. Provision the business from the authorized host with its server-side `TRACE_TRELLIS_KEY`:
+On the hosted service, server-side Trellis Auth verifies emailed codes. For both **Confirm signup** and **Magic link** in the shared Trellis Auth project, select the Trace subject and HTML only when `{{ if eq .RedirectTo "https://trace.sweetwater.technology/" }}` matches. Allowlist that exact URL. The Trace subject is **Your Sweetwater Trace sign-in code**. Use [the Trace email template](../../templates/auth/trace-email-code.html) for its body. Keep each existing subject and body in its own `{{ else }}` branch and close it with `{{ end }}`. The shared SMTP sender remains project-wide. Verify with a sample code before rollout. The owner and team enter the emailed code in the workspace where they requested it.
+
+Provision the business from the authorized host with its server-side `TRACE_TRELLIS_KEY`:
 
 ```sh
 node --experimental-strip-types apps/trace/server/provision.ts WORKSPACE_UUID "Business name" OWNER_EMAIL 5 GRANT_UUID
