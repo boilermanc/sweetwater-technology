@@ -75,6 +75,12 @@ The Trace web build goes to `apps/trace/dist/`. The host serves that bundle and 
 
 ## Subdomain handoff
 
+The **Deploy Trace** GitHub Actions workflow builds and tests the app on a pull request. When the change reaches `main`, it deploys the Trace bundle over SFTP to the private Trace application root on Sweetwater's Plesk subscription. GitHub uses the existing `IONOS_HOST`, `IONOS_PORT`, `IONOS_USERNAME` and `IONOS_PASSWORD` secrets. The account needs write access to the Trace application directory. The workflow checks the server's public SSH fingerprint before authentication. The marketing site has a separate deployment workflow.
+
+For a manual check, select **Actions → Deploy Trace → Run workflow** on `main` and leave **check_only** enabled. Clear it to deploy. A release restarts Trace through Passenger and checks the public map and protected workspace endpoint. For a tester smoke test, open [the public automation map](https://trace.sweetwater.technology/demo/map/) in a fresh browser, filter to **Agent + human**, and inspect a task's assignment and rationale. Use an invited owner account for the notes-to-draft interview.
+
+The release stages files in a private directory under the application root and retains the previous runtime files in its `backup/` directory. If a public check fails, it restores those files and restarts Trace again. If recovery is interrupted, inspect the reported release directory before clearing `.trace-deploy-lock` or retrying. A service restart rotates facilitator launcher links.
+
 The target origin is `https://trace.sweetwater.technology`. For an authorized private preview, use a Node-capable host and a TLS reverse proxy for that hostname. Build with `npm run build:trace` and start one service instance with `npm run start:trace`. The proxy must forward both page and API requests to `127.0.0.1:4186` (or `TRACE_PORT`), preserve the Authorization header, and keep the launcher and server source outside the document root. The operator retrieves the private launcher from the host, opens it on their computer and issues reviewer links from the study.
 
 Validate that a fresh browser sees the access screen, a facilitator can open both fictional studies, and a reviewer link opens only the assigned client. Verify the customer pilot separately with invited test identities, including contributor submission, owner publication and private reader access. To withdraw a preview, disable the Trace virtual host and stop the Trace process. Retain the Trellis table and saved data during rollback.
