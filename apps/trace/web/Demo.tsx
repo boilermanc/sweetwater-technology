@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowRight, BookOpen, Check, ChevronRight, GitBranch, MessageSquare, PencilLine, Printer, RotateCcw } from 'lucide-react'
 import { SweetwaterLogo } from '../../../src/components/SweetwaterLogo'
+import { AutomationMap, TaskMethod } from './AutomationMap.tsx'
+import type { MapTask } from './workflow-map.ts'
 import './demo.css'
 
 const screens = [
@@ -8,6 +10,7 @@ const screens = [
   { id: 'compare', label: 'Compare accounts', icon: GitBranch },
   { id: 'decision', label: 'Resolve exception', icon: PencilLine },
   { id: 'playbook', label: 'Team playbook', icon: BookOpen },
+  { id: 'map', label: 'Automation map', icon: GitBranch },
 ] as const
 const scope = 'sweetwater.trace.painting-demo.v1'
 const base = location.pathname.startsWith('/trace/demo') ? '/trace/demo' : '/demo'
@@ -40,7 +43,8 @@ export default function Demo() {
   const [screen, setScreen] = useState(() => screens.find(s => s.id === requested)?.id ?? 'walkthrough')
   const [model, setModel] = useState(restore)
   const [person, setPerson] = useState(0)
-  const [selected, select] = useState(1)
+  const requestedTask = new URLSearchParams(location.search).get('task')
+  const [selected, select] = useState(requestedTask && ['0','1','2'].includes(requestedTask) ? Number(requestedTask) : 1)
   const [notice, notify] = useState('')
   const [reader, setReader] = useState(false)
   function update(next: Example) {
@@ -57,16 +61,29 @@ export default function Demo() {
   const instruction = model.rule === 'standard' ? 'Collect site photos before booking any site visit.' :
     'Collect site photos before booking. If the caller is ' + model.condition.trim() + ', you may book first and request photos afterward.'
   const currentSnapshot = model.decided && model.published?.instruction === instruction
+  const tasks: MapTask[] = [
+    { path:'0', text:stepNames[0], handling:'agent',
+      rationale:'The request gives a street address and a description of the job. Both can be recorded from the message.',
+      agentWork:'Extract the address and scope into a draft estimate record. Flag a missing address before scheduling.' },
+    { path:'1', text:stepNames[1], handling:'shared',
+      rationale:model.decided ? 'The team has selected a photo rule. The estimator handles cases the rule does not settle.' : 'The owner and estimator give different instructions for the same missing attachment.',
+      agentWork:model.decided ? 'Check the attachment list and customer record against the selected rule. Prepare the next request or booking step.' : 'Check for photo attachments and look up the customer’s previous jobs. Show the estimator the missing evidence.',
+      humanWork:model.decided ? 'Resolve ambiguous customer matches or an exception outside the approved rule.' : 'Decide whether a returning customer can book before sending photos.' },
+    { path:'2', text:stepNames[2], handling:'human',
+      rationale:'The team assigns the final appointment agreement to the estimator. The walkthrough gives no rule for choosing a time on the customer’s behalf.',
+      humanWork:'Agree on a time with the customer, confirm the visit, and enter it on the shared calendar.' },
+  ]
   const active = screens.find(s => s.id === screen)!
   return <div className="trace-demo">
-    <header className="td-top"><SweetwaterLogo markClassName="h-8 w-8" /><span className="td-brand">Trace</span><span className="td-sample">Fictional demo</span></header>
+    <header className="td-top"><SweetwaterLogo className="td-logo" markClassName="td-logo-mark" /><span className="td-brand">Trace</span><span className="td-sample">Fictional demo</span></header>
     <div className="td-layout">
       <aside className="td-side"><p className="td-client">Alder &amp; Pine Painting</p><nav aria-label="Demo screens">{screens.map(({ id, label, icon: Icon }) =>
         <a href={base + '/' + id + '/'} key={id} aria-current={screen === id ? 'page' : undefined} onClick={e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); navigate(id) } }}><Icon size={17}/>{label}</a>)}</nav>
         <button className="td-reset" onClick={() => { update(initial()); navigate('walkthrough'); setPerson(0); select(1) }}><RotateCcw size={15}/>Restart demo</button>
       </aside>
       <main className="td-main"><div className="td-crumb">Quote request to site visit <ChevronRight size={14}/> {active.label}</div>
-        <h1>{({walkthrough:'Walk through the last request',compare:'Where the accounts differ',decision:'Decide when photos are required',playbook:'Quote request to site visit'})[screen]}</h1>
+        <h1>{({walkthrough:'Walk through the last request',compare:'Where the accounts differ',decision:'Decide when photos are required',playbook:'Quote request to site visit',map:'Automation map'})[screen]}</h1>
+        {screen === 'map' && <AutomationMap workflows={[{id:'painting',name:'Quote request to site visit',status:'Illustrative proposal',tree:true,tasks,href:base + '/compare/'}]}/>}
         {screen === 'walkthrough' && <div className="td-split"><section className="td-artboard">
           <div className="td-job"><span className="td-kicker">Incoming quote request</span><h2>Exterior painting estimate</h2><p>“Could you stop by next week to quote the trim at our house? You painted our porch last summer.”</p><dl><dt>Site address</dt><dd>24 Maple Lane</dd><dt>Photos attached</dt><dd>None</dd></dl></div>
           </section><section className="td-inspector"><h2>Walkthrough accounts</h2><div className="td-switch">{accounts.map((a,i)=><button key={a.name} aria-pressed={i===person} onClick={()=>{setPerson(i);notify('')}}>{a.name} · {a.role}</button>)}</div>
@@ -77,7 +94,7 @@ export default function Demo() {
         {screen === 'compare' && <div className="td-split"><section className="td-artboard td-graph" aria-label="Current process map">{stepNames.map((name,i)=><div className="td-node-group" key={name}>
           {i>0&&<ArrowDown size={22} aria-hidden="true"/>}<button className="td-node" aria-pressed={selected===i} onClick={()=>select(i)}><span>{name}</span>{i===1&&<GitBranch size={17}/>}</button>
           {i===1&&<button className="td-branch" onClick={()=>select(1)}>Photos missing · {model.decided?'Rule confirmed':'Needs your decision'}</button>}</div>)}</section>
-          <section className="td-inspector"><span className="td-kicker">Selected step</span><h2>{stepNames[selected]}</h2><p>{stepDetails[selected]}</p>{selected===1&&<>{accounts.map((a,i)=><blockquote key={a.name}><b>{a.name} · {a.role}</b><p>{model.quotes[i]||'No account entered.'}</p></blockquote>)}<button className="primary" onClick={()=>navigate('decision')}>Review the rule <ArrowRight size={16}/></button></>}</section></div>}
+          <section className="td-inspector"><span className="td-kicker">Selected step</span><h2>{stepNames[selected]}</h2><p>{stepDetails[selected]}</p><div className="automation-map"><TaskMethod task={tasks[selected]}/></div>{selected===1&&<>{accounts.map((a,i)=><blockquote key={a.name}><b>{a.name} · {a.role}</b><p>{model.quotes[i]||'No account entered.'}</p></blockquote>)}<button className="primary" onClick={()=>navigate('decision')}>Review the rule <ArrowRight size={16}/></button></>}</section></div>}
         {screen === 'decision' && <div className="td-split"><section className="td-sheet"><h2>Owner decision</h2><p>Which booking rule should the team follow?</p>
           <fieldset className="td-choices"><legend>Booking rule</legend>{(['exception','standard'] as const).map(rule=><label key={rule}><input type="radio" name="rule" checked={model.rule===rule} onChange={()=>update({...model,rule,decided:false})}/>{rule==='exception'?'Keep a conditional exception':'Require photos for every visit'}</label>)}</fieldset>
           {model.rule==='exception'&&<label>The caller can book before sending photos if they are…<input value={model.condition} maxLength={140} onChange={e=>update({...model,condition:e.target.value,decided:false})}/></label>}

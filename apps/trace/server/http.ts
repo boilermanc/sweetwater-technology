@@ -6,6 +6,7 @@ import type { ClientData, Session, Study, Summary, Workspace } from '../model.ts
 import { bad, changeStudy, createStudy, missing, RequestError } from './actions.ts'
 import { conflict, type Store } from './store.ts'
 import { pilotRequest, type PilotAuth } from './pilot.ts'
+import type { GenerateInterview } from './interview.ts'
 
 const token = () => randomBytes(32).toString('base64url')
 function send(res: ServerResponse, status: number, value: unknown) {
@@ -68,7 +69,7 @@ function view(data: ClientData, study: Study, session: Session) {
     },
   }
 }
-export function makeServer(store: Store, dist: string, pilotAuth?: PilotAuth) {
+export function makeServer(store: Store, dist: string, pilotAuth?: PilotAuth, generateInterview?: GenerateInterview) {
   const sessions = new Map<string, Session>()
   const facilitators = { Clint: token(), Sheree: token() }
   for (const [name, access] of Object.entries(facilitators)) {
@@ -90,7 +91,7 @@ export function makeServer(store: Store, dist: string, pilotAuth?: PilotAuth) {
         if (req.method !== 'GET' && req.method !== 'HEAD') missing()
         const asset = /^\/assets\/([\w.-]+\.(js|css|woff2))$/.exec(path)
         const route =
-          /^\/(?:studies(?:\/new|\/[\w-]+\/[\w-]+\/(?:setup|evidence|map|plan))?|demo(?:\/(?:walkthrough|compare|decision|playbook))?|pilot\/[\w-]+)?\/?$/
+          /^\/(?:studies(?:\/new|\/[\w-]+\/[\w-]+\/(?:setup|evidence|map|plan))?|demo(?:\/(?:walkthrough|compare|decision|playbook|map))?|pilot\/[\w-]+)?\/?$/
         if (!asset && !route.test(path)) missing()
         const file = asset ? join(dist, 'assets', asset[1]) : join(dist, 'index.html')
         const content = await readFile(file).catch(() => missing())
@@ -109,6 +110,7 @@ export function makeServer(store: Store, dist: string, pilotAuth?: PilotAuth) {
           req.method ?? '',
           bearer,
           req.method === 'POST' ? await body(req) : {},
+          generateInterview,
         )
         return send(res, 200, result)
       }

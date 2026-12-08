@@ -1,3 +1,5 @@
+import type { Interview, InterviewParticipant, Profile, PublishedTreeNode } from './interview-model.ts'
+
 export type PilotRole = 'owner' | 'contributor' | 'reader'
 export interface Walkthrough {
   email: string
@@ -12,6 +14,7 @@ export interface Decision {
   question: string
 }
 export interface Publication {
+  tree?: PublishedTreeNode[]
   version: number
   date: string
   standard: string
@@ -20,6 +23,8 @@ export interface Publication {
   sources?: Walkthrough[]
 }
 export interface PilotStudyView {
+  interview?: Interview
+  participants?: InterviewParticipant[]
   id: string
   name: string
   start: string
@@ -32,6 +37,9 @@ export interface PilotStudyView {
   members: { email: string; role: 'contributor' | 'reader' }[]
 }
 export interface PilotView {
+  companyProfile?: Profile
+  companyWebsite?: string
+  interviewParticipants?: InterviewParticipant[]
   clientId: string
   name: string
   email: string

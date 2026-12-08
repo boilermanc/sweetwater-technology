@@ -1,0 +1,69 @@
+name: Deploy Trace
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &release_paths
+      - 'apps/trace/**'
+      - 'package*.json'
+      - 'scripts/deploy-trace.py'
+      - 'scripts/test_deploy_trace.py'
+      - '.github/workflows/deploy-trace.yml'
+  push:
+    branches: [main]
+    paths: *release_paths
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Verify SSH identity and Trace application layout without deploying
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: trace-release-${{ github.event.pull_request.number || 'production' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:trace
+      - run: npm run build:trace
+      - name: Install SFTP client library
+        run: sudo apt-get update -qq && sudo apt-get install -y python3-paramiko
+      - name: Test Trace release procedure
+        run: /usr/bin/python3 -m unittest discover -s scripts -p test_deploy_trace.py
+      - name: Confirm the Trace release inputs are current
+        if: github.event_name != 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- apps/trace ':(top,glob)package*.json' \
+              scripts/deploy-trace.py scripts/test_deploy_trace.py .github/workflows/deploy-trace.yml; then
+            echo "::error::Trace release inputs have changed on main. Use the newer release run."
+            exit 1
+          fi
+      - name: Release to the Trace application
+        if: github.event_name != 'pull_request'
+        env:
+          IONOS_HOST: ${{ secrets.IONOS_HOST }}
+          IONOS_PORT: ${{ secrets.IONOS_PORT }}
+          IONOS_USERNAME: ${{ secrets.IONOS_USERNAME }}
+          IONOS_PASSWORD: ${{ secrets.IONOS_PASSWORD }}
+          TRACE_HOST_KEY_FINGERPRINTS: 'SHA256:ymGg+XD1mcZc/+qb/Hy5f949GFGUb30a7nGYekdSy9s SHA256:lwbpcynW91plNo9B+1Sl/xIiU2WMyt6h0EEV0UxVFC4 SHA256:HxwNHqWSdm0kZ1ffZ0aR3YD1WPU1LJNU2zilW9K4hsI'
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: |
+          if [ "$CHECK_ONLY" = "true" ]; then
+            /usr/bin/python3 scripts/deploy-trace.py --check-only
+          else
+            /usr/bin/python3 scripts/deploy-trace.py
+          fi
