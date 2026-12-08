@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { JanuaryLabBanner } from './components/JanuaryLabBanner';
 import { FloatingAiGuide } from './components/FloatingAiGuide';
+import { PageControls } from './components/PageControls';
 import { HomeSections } from './components/HomeSections';
 import { Contact } from './components/Contact';
 import { AnimatedBackground } from './components/AnimatedBackground';
@@ -17,23 +18,34 @@ import { findNewsArticle } from './news';
 import { normalizePath } from './seo';
 import { ServiceDetail, ServicesIndex, WorkDetail, WorkIndex } from './components/MarketingPages';
 import { findService, findWorkProfile } from './marketing';
-import { HeadwatersPage } from './pages/Headwaters';
 import { ContinuumPage } from './components/ContinuumPage';
 import { CardLanding } from './pages/CardLanding';
 import { CardTestPage } from './pages/CardTestPage';
 import { SageEmailPreview } from './pages/SageEmailPreview';
 import { ResourcesIndex, ResourceDetail, ResourceDownload } from './pages/Resources';
-import { findResource } from './resources';
+import { CONTINUUM_PAPER, findResource } from './resources';
 import { AiVisibility } from './pages/AiVisibility';
 import { About } from './pages/About';
 import { AiLab } from './pages/AiLab';
 import { Trace } from './pages/Trace';
 import { Portfolio } from './pages/Portfolio';
 import { SweetwaterLogo } from './components/SweetwaterLogo';
+import { getBackFallback } from './siteNavigation';
 
 const Portal = lazy(() => import('./portal/Portal'));
 const AppDetail = lazy(() => import('./components/AppDetail').then((module) => ({ default: module.AppDetail })));
 const RekkrdDetail = lazy(() => import('./components/cards/RekkrdDetail').then((module) => ({ default: module.RekkrdDetail })));
+
+const standalonePages: Partial<Record<string, { content: React.ReactNode; hasSageLauncher?: boolean }>> = {
+  '/portal': {
+    content: <Suspense fallback={<main className="min-h-screen grid place-items-center text-slate-600" role="status">Loading workspace…</main>}><Portal /></Suspense>,
+  },
+  '/card/test': { content: <CardTestPage /> },
+  '/card/email-preview': { content: <SageEmailPreview /> },
+  '/ai-help': { content: <CardLanding aiHelp />, hasSageLauncher: true },
+  '/app-idea': { content: <CardLanding appIdea />, hasSageLauncher: true },
+  '/card': { content: <CardLanding />, hasSageLauncher: true },
+};
 
 interface AppProps {
   path?: string;
@@ -67,6 +79,9 @@ const App: React.FC<AppProps> = ({ path }) => {
   }, []);
 
   useEffect(() => {
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    // A history traversal restores the reader’s last position, even if the URL has a fragment.
+    if (navigation?.type === 'back_forward') return;
     const frame = requestAnimationFrame(() => {
       const anchor = window.location.hash.slice(1);
       if (anchor) document.getElementById(anchor)?.scrollIntoView();
@@ -74,40 +89,36 @@ const App: React.FC<AppProps> = ({ path }) => {
     return () => cancelAnimationFrame(frame);
   }, [currentPath]);
 
-  if (currentPath === '/portal') {
-    return <Suspense fallback={<main className="min-h-screen grid place-items-center text-slate-600" role="status">Loading workspace…</main>}><Portal /></Suspense>;
-  }
+  const standalonePage = standalonePages[currentPath];
+  const pageControls = (
+    <PageControls fallbackHref={getBackFallback(currentPath)} aboveLauncher={standalonePage?.hasSageLauncher}>
+      {(currentPath === '/' || resource?.article) && <FloatingAiGuide compact={currentPath === '/'} />}
+    </PageControls>
+  );
 
-  if (currentPath === '/card/test') {
-    return <CardTestPage />;
-  }
-
-  if (currentPath === '/card/email-preview') {
-    return <SageEmailPreview />;
-  }
-
-  if (currentPath === '/ai-help') return <CardLanding aiHelp />;
-  if (currentPath === '/app-idea') return <CardLanding appIdea />;
-
-  if (currentPath === '/card') {
-    return <CardLanding />;
+  if (standalonePage) {
+    return (
+      <div id="site-page-start" tabIndex={-1} className="focus:outline-none">
+        {standalonePage.content}
+        {pageControls}
+      </div>
+    );
   }
 
   const showJanuaryBanner = currentPath === '/' || currentPath === '/ai-lab';
 
   return (
-    <div className="relative min-h-screen selection:bg-blue-100 selection:text-blue-800 transition-colors duration-700">
+    <div id="site-page-start" tabIndex={-1} className="relative min-h-screen selection:bg-blue-100 selection:text-blue-800 transition-colors duration-700 focus:outline-none">
       <AnimatedBackground texture="flow" />
 
-      {currentPath !== '/portfolio' && <Header darkOverHero={currentPath === '/'} sticky={showJanuaryBanner} />}
-      {showJanuaryBanner && <JanuaryLabBanner href={currentPath === '/' ? '/ai-lab/#interest' : '#interest'} />}
+      {currentPath !== '/portfolio' && <Header currentPath={currentPath} darkOverHero={currentPath === '/'} sticky={showJanuaryBanner} />}
+      {showJanuaryBanner && <JanuaryLabBanner href={currentPath === '/' ? '/ai-lab/' : '#interest'} label={currentPath === '/' ? 'See cohort details' : 'Join the January list'} />}
 
       {currentPath === '/' ? (
         <main className="relative z-10">
           <Hero />
-          <HomeSections onSelectApp={setSelectedApp} />
+          <HomeSections />
           <Contact />
-          <FloatingAiGuide compact />
         </main>
       ) : currentPath === '/terms' || currentPath === '/privacy' ? (
         <LegalPage kind={currentPath === '/terms' ? 'terms' : 'privacy'} />
@@ -123,16 +134,14 @@ const App: React.FC<AppProps> = ({ path }) => {
         <AiLab />
       ) : currentPath === '/trace' ? (
         <Trace />
-      ) : currentPath === '/headwaters' ? (
-        <HeadwatersPage />
-      ) : currentPath === '/headwaters/continuum' ? (
+      ) : currentPath === CONTINUUM_PAPER.path ? (
         <ContinuumPage />
       ) : currentPath === '/services' ? (
         <ServicesIndex />
       ) : service ? (
         <ServiceDetail service={service} />
       ) : currentPath === '/work' ? (
-        <WorkIndex onSelectApp={setSelectedApp} />
+        <WorkIndex />
       ) : workProfile ? (
         <WorkDetail profile={workProfile} />
       ) : currentPath === '/news' ? (
@@ -158,7 +167,9 @@ const App: React.FC<AppProps> = ({ path }) => {
             <p className="text-center text-xs text-slate-500 sm:text-sm">© {new Date().getFullYear()} Sweetwater Technology. All rights reserved.</p>
           </div>
         </footer>
-      ) : <Footer description={currentPath === '/' ? 'AI training and software for small teams.' : undefined} />}
+      ) : <Footer description={currentPath === '/' ? 'Technology that fits your work and your life.' : undefined} />}
+
+      {pageControls}
 
       <Suspense fallback={null}>
         <AnimatePresence>

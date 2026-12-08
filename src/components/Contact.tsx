@@ -16,8 +16,8 @@ export const Contact = () => <>
   <section id="contact" aria-labelledby="contact-title" className="scroll-mt-24 border-y border-blue-100 bg-blue-50">
     <div className="mx-auto grid max-w-6xl gap-6 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-2 lg:gap-10">
       <div>
-        <h2 id="contact-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">What keeps slowing your team down?</h2>
-        <p className="mt-3 leading-7 text-slate-700">A couple of sentences is plenty. “We enter every new job in three places” is enough to get us started. Clint will get back to you.</p>
+        <h2 id="contact-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">What’s slowing you down?</h2>
+        <p className="mt-3 leading-7 text-slate-700">Reach out when a task keeps taking too much time, a website or system is falling short, or you’re ready to build something new. We’ll talk through what you have today and how we can structure solutions.</p>
         <a href="/book/" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-full bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">Book a free 20-minute call</a>
       </div>
       <div id="contact-form" className="scroll-mt-28">

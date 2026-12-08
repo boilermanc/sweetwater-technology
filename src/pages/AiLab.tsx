@@ -180,7 +180,7 @@ export function AiLab() {
         <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <img src="/images/sheree-crowe-portrait.png" alt="Portrait of Sheree Crowe" width="88" height="88" className="rounded-full" loading="lazy" />
           <h3 className="mt-4 text-xl font-bold text-slate-900">Sheree Crowe</h3>
-          <p className="mt-2 leading-7 text-slate-700">Sheree leads executive coaching, implementation, and team training. She’ll help you work out how to teach the process, where to put a review step, and who handles the next decision.</p>
+          <p className="mt-2 leading-7 text-slate-700">Sheree leads executive coaching, implementation, and team training. She can help you assess your current systems, design a solution that fits how you work, and put it into practice.</p>
         </article>
       </div>
       <a href="/about/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Meet Clint and Sheree</a>
@@ -188,11 +188,11 @@ export function AiLab() {
 
     <section id="executive-coaching" aria-labelledby="coaching-title" className="mt-12 max-w-4xl scroll-mt-28 rounded-3xl border border-slate-800 bg-slate-950 p-6 text-white sm:p-8">
       <h2 id="coaching-title" className="text-3xl font-black tracking-tight">One-on-one executive coaching</h2>
-      <p className="mt-4 max-w-2xl leading-7 text-slate-200">Work with Sheree Crowe on a task that keeps taking up your week. Together, you’ll try AI on work you already know, decide what needs your judgment, and work out how to bring what helps back to your team.</p>
+      <p className="mt-4 max-w-2xl leading-7 text-slate-200">Bring a few situations you run into at work or at home, like sorting email, juggling appointments and deadlines, or turning meeting notes into next steps. We will work through them together, using the tools you already have and bringing in AI or additional tools when it helps. You’ll practice approaches you can use on your own.</p>
       <a href="/book/" className={button + ' mt-5 focus-visible:outline-blue-300'}>Book a coaching call</a>
     </section>
 
-    <p className="mt-10 max-w-3xl leading-7 text-slate-700">If a workflow needs to connect to the systems you already use, we can <a className="font-semibold text-blue-700 underline underline-offset-4" href="/services/">build the software or integration with you</a>.</p>
+    <p className="mt-10 max-w-3xl leading-7 text-slate-700">If a workflow needs to connect to the systems you already use, we can <a className="font-semibold text-blue-700 underline underline-offset-4" href="/services/#build">build the software or integration with you</a>.</p>
 
     <section className="mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <h2 className="text-2xl font-black text-slate-900">Not ready for January? Start now.</h2>

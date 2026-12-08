@@ -50,7 +50,7 @@ export const PROJECTS: AppProject[] = [
     imageWidth: 529,
     imageHeight: 563,
     tags: ['Flutter', 'Supabase', 'AI', 'RevenueCat', 'Dart'],
-    link: 'https://www.sproutify.app/sproutify-home.html',
+    link: 'https://home.sproutify.app/',
     color: '#899786'
   },
   {
@@ -63,7 +63,7 @@ export const PROJECTS: AppProject[] = [
     imageWidth: 933,
     imageHeight: 1400,
     tags: ['React', 'TypeScript', 'Supabase', 'Stripe', 'Tailwind CSS', 'Vite'],
-    link: 'https://www.sproutify.app/sproutify-school.html',
+    link: 'https://school.sproutify.app/',
     color: '#279B51'
   },
   {
@@ -84,7 +84,7 @@ export const PROJECTS: AppProject[] = [
     title: 'Sproutify Farm',
     category: 'Farm Management',
     description: 'The complete farm management system for commercial aeroponic farms. Track towers, optimize yields, and grow smarter with AI-powered insights.',
-    longDescription: 'Sproutify Farm is a cloud-based management platform built specifically for commercial aeroponic and vertical tower garden operations. It combines real-time nutrient monitoring, integrated pest management, planting planners, and AI-powered analytics into a single dashboard. With native mobile apps designed for greenhouse use and a comprehensive web interface, it helps urban farmers scale operations while maintaining quality control across every tower.',
+    longDescription: 'Sproutify Farm is a cloud-based management platform built specifically for commercial aeroponic operations. It combines real-time nutrient monitoring, integrated pest management, seeding and planting planners, individual plant and tower management and AI-powered analytics. With native mobile apps designed for greenhouse use and a comprehensive web interface, it helps aeroponic farmers scale operations while maintaining quality control and traceability across every tower.',
     image: '/images/optimized/sproutify-farm.webp',
     imageWidth: 692,
     imageHeight: 922,
@@ -123,7 +123,7 @@ export const PROJECTS: AppProject[] = [
     title: 'ATL Urban Farms',
     category: 'E-Commerce',
     description: 'Live plant seedlings e-commerce platform with weekly batch fulfillment, AI-powered recommendations, and multi-channel shipping for urban growers.',
-    longDescription: 'ATL Urban Farms is a full-stack e-commerce platform purpose-built for selling live plant seedlings. It features 321+ products across 9 categories, an AI garden assistant (Sage), ShipEngine-powered shipping with live-plant-safe scheduling, and a comprehensive 18-section admin panel. The platform serves home gardeners, schools, and urban farmers with weekly batch harvesting and Monday-Tuesday shipping to ensure plants arrive alive.',
+    longDescription: 'ATL Urban Farms is a full-stack e-commerce platform purpose-built for selling live plant seedlings. It features product specs across multiple categories, ShipEngine-powered shipping, multiple payment gateways, and a comprehensive admin backend. The system minimizes hosting expenses and allows us to add custom features without being tied to a single vendor.',
     image: '/images/optimized/atl-urban-farms.webp',
     imageWidth: 1152,
     imageHeight: 922,

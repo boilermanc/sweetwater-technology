@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { TraceExplainer } from '../components/TraceExplainer';
 
 export function Trace() {
-  return <main className="relative z-10 mx-auto max-w-6xl px-5 pt-28 pb-20 sm:px-8 sm:pt-36">
+  return <main className="relative z-10 mx-auto max-w-6xl px-5 pt-32 pb-20 sm:px-8 sm:pt-36">
     <header className="mb-8 grid items-end gap-6 sm:mb-12 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
       <div>
         <p className="mb-4 font-bold text-blue-700">Sweetwater Trace</p>

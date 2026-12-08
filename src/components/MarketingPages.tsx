@@ -2,9 +2,9 @@ import { ServiceContactForm } from './ServiceContactForm';
 import { ServicesPage, AiServicesPage } from './ServicesPages';
 import React from 'react';
 import { WorkGallery } from './WorkGallery';
-import type { AppProject } from '../types';
 import { ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { SERVICES, WORK_PROFILES, type ServicePage, type WorkProfile } from '../marketing';
+import { WORK_DESCRIPTION } from '../workGallery';
 
 const PageIntro: React.FC<{ eyebrow: string; title: React.ReactNode; description: string }> = ({ eyebrow, title, description }) => (
   <header className="max-w-4xl">
@@ -35,10 +35,6 @@ export const ServiceDetail: React.FC<{ service: ServicePage }> = ({ service }) =
   return (
     <main className="relative z-10 min-h-screen px-4 pb-24 pt-32 sm:px-6">
       <div className="mx-auto max-w-6xl">
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm font-semibold text-slate-500">
-          <a href="/" className="hover:text-blue-600">Home</a> <span aria-hidden="true">/</span>{' '}
-          <a href="/services" className="hover:text-blue-600">Services</a>
-        </nav>
         <PageIntro eyebrow="Sweetwater Technology service" title={service.title} description={service.description} />
         <p className="mt-10 max-w-4xl text-xl font-medium leading-8 text-slate-700">{service.intro}</p>
 
@@ -114,19 +110,15 @@ export const ServiceDetail: React.FC<{ service: ServicePage }> = ({ service }) =
   );
 };
 
-export const WorkIndex: React.FC<{ onSelectApp: (app: AppProject) => void }> = ({ onSelectApp }) => (
+export const WorkIndex = () => (
   <main className="relative z-10 min-h-screen px-5 pb-24 pt-32 sm:px-8">
     <div className="mx-auto max-w-6xl">
       <PageIntro
         eyebrow="Our work"
-        title={(
-          <span className="block text-2xl sm:text-5xl md:text-6xl">
-            Real products.<br />{' '}Built around real work.
-          </span>
-        )}
-        description="We don’t just advise on AI. We build with it every day. Explore the apps, stores and practical tools we’ve built."
+        title="Real problems. Real solutions."
+        description={WORK_DESCRIPTION}
       />
-      <WorkGallery onSelectApp={onSelectApp} />
+      <WorkGallery />
       <ServiceContactForm />
     </div>
   </main>
@@ -138,10 +130,6 @@ export const WorkDetail: React.FC<{ profile: WorkProfile }> = ({ profile }) => {
   return (
     <main className="relative z-10 min-h-screen px-4 pb-24 pt-32 sm:px-6">
       <div className="mx-auto max-w-6xl">
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm font-semibold text-slate-500">
-          <a href="/" className="hover:text-blue-600">Home</a> <span aria-hidden="true">/</span>{' '}
-          <a href="/work" className="hover:text-blue-600">Work</a>
-        </nav>
         <PageIntro eyebrow={profile.category} title={profile.title} description={profile.description} />
         <a href={profile.externalUrl} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex items-center gap-2 rounded-full bg-slate-900 px-6 py-3 font-bold text-white hover:bg-blue-600">
           Visit {profile.title} <ExternalLink aria-hidden="true" className="h-4 w-4" />

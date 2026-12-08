@@ -1,21 +1,21 @@
 export const Hero = () => (
-  <section id="top" aria-labelledby="hero-title" className="relative isolate scroll-mt-24 overflow-hidden bg-slate-950 px-5 pt-10 text-white sm:px-8 sm:pt-14">
+  <section id="top" aria-labelledby="hero-title" className="relative isolate scroll-mt-24 overflow-hidden bg-[#0a1e76] px-5 pt-8 text-white sm:px-8 sm:pt-10">
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_83%_24%,#172554_0%,transparent_57%)]" />
     <div className="mx-auto grid max-w-6xl gap-y-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-center lg:gap-x-12">
-      <div className="lg:pb-14">
-        <h1 id="hero-title" className="text-[clamp(2.375rem,4.8vw,4.25rem)] leading-[1.06] font-black tracking-tight text-balance">
-          Make everyday work easier
+      <div className="lg:pb-10">
+        <h1 id="hero-title" className="text-[clamp(1.875rem,3.5vw,3.25rem)] leading-[1.12] font-black tracking-tight text-balance">
+          You have a problem. We’ll help you find the right solution.
         </h1>
-        <p className="mt-4 text-lg font-bold leading-7 text-blue-200 sm:text-xl">You’re entering the same job in three places.</p>
-        <p className="mt-2 max-w-xl text-base leading-7 text-slate-200 sm:text-xl sm:leading-8">
-          We’re Clint and Sheree. We help small-business owners and the people who keep things running spend less time on everyday work, from scheduling jobs and answering customers to checking stock and getting new hires up to speed.
+        <p className="mt-4 text-base font-bold leading-7 text-blue-200 sm:text-lg">Make more time for the work that needs you.</p>
+        <p className="mt-2 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">
+          We are Clint and Sheree. We help you spend less time on repetitive work, improve the systems you rely on, and build the websites and apps you need.
         </p>
         <div className="mt-5 flex flex-col items-start gap-1">
           <a href="/book/" className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300 sm:w-auto">
-            Book a free 20-minute call
+            Let’s talk · Free 20-minute call
           </a>
-          <a href="#workflow-explainer" className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-slate-300 underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">
-            Watch the 34-second example
+          <a href="#how-we-work" className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-slate-300 underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-300">
+            See how we work
           </a>
         </div>
       </div>
