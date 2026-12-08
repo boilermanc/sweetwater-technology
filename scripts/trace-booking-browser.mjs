@@ -88,7 +88,10 @@ async function checkBooking(live) {
     if (!live) await page.getByRole('button', { name: 'Open menu' }).click();
     const ourWork = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Our Work', exact: true });
     await ourWork.press('Enter');
-    const traceProject = page.getByRole('link', { name: 'Explore Sweetwater Trace', exact: true });
+    await page.waitForURL('**/work/');
+    await page.getByRole('button', { name: 'Learn more about Sweetwater Trace', exact: true }).press('Enter');
+    const traceDialog = page.getByRole('dialog', { name: 'Sweetwater Trace', exact: true });
+    const traceProject = traceDialog.getByRole('link', { name: 'Explore Sweetwater Trace', exact: true });
     assert.equal(await traceProject.getAttribute('href'), '/trace/');
     await traceProject.press('Enter');
     await page.getByRole('heading', { name: /Find what to automate across your business/ }).waitFor();
