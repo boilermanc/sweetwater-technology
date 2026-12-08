@@ -1,27 +1,38 @@
 # Sweetwater Technology
 
-> Sweetwater Technology builds custom web applications, AI-driven workflow automation, and digital products for businesses. The company is based in Atlanta, Georgia and was founded by Clint Crowe.
+> Sweetwater Technology helps you spend less time on repetitive work, improve the systems you rely on, and build the websites and apps you need. Clint and Sheree Crowe work with small-business owners, solo professionals, and people managing work and home. We work in North Atlanta and remotely.
 
-## Services
+## How we help
 
-- [Custom web application development](https://sweetwater.technology/services/custom-web-applications)
-- [AI workflow automation](https://sweetwater.technology/services/ai-workflow-automation)
-- [Mobile app development](https://sweetwater.technology/services/mobile-app-development)
+- [Consulting and coaching](https://sweetwater.technology/services/#learn): Work through everyday tasks such as managing email, organizing calendars, and keeping work and family commitments in view. Use the tools you have and bring in AI when it helps.
+- [Website and systems assessments](https://sweetwater.technology/services/#improve): Review an existing website or system, identify where work gets stuck, and agree on fixes. This can include testing inquiry forms, improving workflows, and helping customers find the site through search and AI answers.
+- [Custom websites, apps, and automation](https://sweetwater.technology/services/#build): Design and build websites, online stores, web and mobile apps, and integrations around how customers and teams work.
 
-## Products
+## Our work and experience
 
-- [Rekkrd product profile](https://sweetwater.technology/work/rekkrd): AI-native music collection software
-- [LaneWise product profile](https://sweetwater.technology/work/lanewise): A quoting copilot for freight brokers
-- [ATL Urban Farms product profile](https://sweetwater.technology/work/atl-urban-farms): Specialized live-plant e-commerce
+- [Our Work](https://sweetwater.technology/work/): See the problems behind the websites, ecommerce projects, and apps we built.
+- [Rekkrd](https://sweetwater.technology/work/rekkrd/): Software for cataloging and managing a music collection.
+- [LaneWise](https://sweetwater.technology/work/lanewise/): Helps freight brokers turn quote requests into drafts they can review.
+- [ATL Urban Farms](https://sweetwater.technology/work/atl-urban-farms/): A custom store and order system for selling live seedlings online.
+- [About Us](https://sweetwater.technology/about/): How Clint and Sheree apply their technology experience and lessons from running their own businesses.
 
-## News
+## Free resources
 
-- [Sweetwater Technology newsroom](https://sweetwater.technology/news)
-- [OpenAI team members visit Sweetwater Urban Farms](https://sweetwater.technology/news/openai-team-visits-sweetwater-urban-farms)
-- [Rekkrd launches on the Apple App Store](https://sweetwater.technology/news/rekkrd-launches-on-apple-app-store)
-- [Sweetwater Technology launches LaneWise](https://sweetwater.technology/news/sweetwater-technology-launches-lanewise)
+- [Free Resources](https://sweetwater.technology/resources/): Find guides, website tools, projects, and ideas.
+- [Try AI This Week](https://sweetwater.technology/resources/try-ai-this-week/): Five exercises for trying AI on familiar tasks with fictional examples or public information.
+- [AI Visibility Checker](https://sweetwater.technology/ai-visibility-checker/): See whether AI assistants mention your business or website when answering questions a customer might ask.
+- [Automate a Goal with Grok Bot (PDF)](https://sweetwater.technology/downloads/automate-a-goal-with-grok-bot.pdf): Choose a goal, teach the bot your process, and decide when it should act or ask for help.
+- [Sweetwater Continuum](https://sweetwater.technology/resources/continuum/): A thesis on carrying goals and decisions between AI tools while keeping control over what each tool can do.
 
 ## Contact
 
-- [Contact Sweetwater Technology](https://sweetwater.technology/#contact)
-- Email: team@sweetwater.technology
+- [Book a free 20-minute call](https://sweetwater.technology/book/): Bring a task, a website or system, or something you want to build.
+- [Send a message](https://sweetwater.technology/#contact-form).
+- Email [team@sweetwater.technology](mailto:team@sweetwater.technology).
+
+## News
+
+- [Sweetwater Technology newsroom](https://sweetwater.technology/news/): Company news and product updates.
+- [OpenAI team members visit Sweetwater Urban Farms](https://sweetwater.technology/news/openai-team-visits-sweetwater-urban-farms/)
+- [Rekkrd launches on the Apple App Store](https://sweetwater.technology/news/rekkrd-launches-on-apple-app-store/)
+- [Sweetwater Technology launches LaneWise](https://sweetwater.technology/news/sweetwater-technology-launches-lanewise/)

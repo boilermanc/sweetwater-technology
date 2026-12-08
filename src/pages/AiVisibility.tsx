@@ -239,7 +239,6 @@ export function AiVisibility() {
 
   return <main className="visibility-page relative z-10">
     <div className="visibility-shell">
-      <a className="visibility-back" href="/resources">← Sweetwater resources</a>
       {phase !== 'complete' && <div className={phase === 'running' ? 'hidden' : 'visibility-hero'}>
         <div className="visibility-intro">
           <p className="visibility-kicker"><span className="visibility-beacon" /> SWEETWATER LABS <span aria-hidden="true">/</span> FREE TOOL</p>

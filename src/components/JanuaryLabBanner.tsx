@@ -10,7 +10,7 @@ function subscribe(onChange: () => void) {
 const getSnapshot = () => Math.floor(Date.now() / 60_000) * 60_000;
 const getServerSnapshot = () => null;
 
-export function JanuaryLabBanner({ href }: { href: string }) {
+export function JanuaryLabBanner({ href, label }: { href: string; label: string }) {
   const now = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   if (now !== null && now >= AI_LAB_JANUARY_END) return null;
   const countdown = now !== null && now < AI_LAB_JANUARY_START ? getJanuaryCountdown(now) : null;
@@ -28,7 +28,7 @@ export function JanuaryLabBanner({ href }: { href: string }) {
         </p>}
       </div>
       <a href={href} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
-        Join the January list <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+        {label} <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
       </a>
     </div>
   </section>;

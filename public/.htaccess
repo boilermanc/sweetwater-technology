@@ -13,8 +13,9 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
-  # Run before the existing-file check: old deployed /continuum/ files may remain.
-  RewriteRule ^continuum/?$ /headwaters/continuum/ [R=301,L]
+  # Run before the existing-file check so old resource pages always redirect.
+  RewriteRule ^headwaters/?$ /resources/ [R=301,L]
+  RewriteRule ^(?:headwaters/)?continuum/?$ /resources/continuum/ [R=301,L]
   RewriteRule ^trace/demo(?:/(?:walkthrough|compare|decision|playbook))?/?$ /trace/#trace-explainer [NE,R=302,L]
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

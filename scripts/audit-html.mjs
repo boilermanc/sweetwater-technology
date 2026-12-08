@@ -17,7 +17,8 @@ const plainText = (html) => html
   .replace(/<[^>]+>/g, ' ')
   .replace(/\s+/g, ' ').trim();
 const requiredCopy = new Map([
-  ['/', 'Make everyday work easier'],
+  ['/', 'You have a problem. We’ll help you find the right solution.'],
+  ['/services/', 'Technology that fits your work and life'],
   ['/services/custom-web-applications/', 'Custom Web Application Development'],
   ['/services/ai-workflow-automation/', 'AI consulting and workflow automation for small businesses'],
   ['/services/mobile-app-development/', 'Mobile App Development'],

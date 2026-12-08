@@ -1,42 +1,133 @@
 import { CrowesNestSetup } from './CrowesNestSetup';
 import { TryAiGuide } from './TryAiGuide';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Bot, Download, FileArchive, Github, Monitor, ScanLine, Send } from 'lucide-react';
-import { RESOURCES, type Resource } from '../resources';
+import { ArrowRight, BookOpen, Bot, Download, FileArchive, Github, Monitor, ScanLine, Send, type LucideIcon } from 'lucide-react';
+import { ABOUT_PAGE_SKILL, CONTINUUM_PAPER, CROWES_NEST, GROK_GOAL_GUIDE, RESOURCES_DESCRIPTION, TRY_AI_GUIDE, type Resource } from '../resources';
+import { pageHref, SITE_PAGES } from '../siteNavigation';
 
 const WEBHOOK_URL = 'https://n8n.sproutify.app/webhook/4a7ce38b-f497-424f-9936-f636f5b68514';
 
+const sectionHeading = 'text-3xl font-black tracking-tight text-slate-900 sm:text-4xl';
+const textLink = 'inline-flex min-h-11 items-center gap-2 rounded font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-4';
+const iconTile = 'grid size-11 shrink-0 place-items-center rounded-xl text-blue-700';
+const resourcePath = (resource: Resource) => pageHref(`${SITE_PAGES.resources.path}/${resource.slug}`);
+
+function ResourceCard({ title, description, href, action, icon: Icon, note, repository, download }: {
+  title: string;
+  description: string;
+  href: string;
+  action: string;
+  icon: LucideIcon;
+  note?: string;
+  repository?: string;
+  download?: boolean;
+}) {
+  const ActionIcon = download ? Download : ArrowRight;
+  return (
+    <article className="flex flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="flex items-center gap-3">
+        <span className={`${iconTile} bg-blue-50`}><Icon size={21} aria-hidden="true" /></span>
+        <h3 className="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">{title}</h3>
+      </div>
+      <p className="mt-4 leading-7 text-slate-700">{description}</p>
+      {note && <p className="mt-2 text-sm leading-6 text-slate-600">{note}</p>}
+      <div className="mt-auto flex flex-wrap items-center gap-x-6 pt-3">
+        <a href={href} download={download} className={textLink}>{action} <ActionIcon size={17} className="shrink-0" aria-hidden="true" /></a>
+        {repository && (
+          <a href={repository} target="_blank" rel="noopener noreferrer" className={textLink}>
+            <Github size={17} className="shrink-0" aria-hidden="true" /> View on GitHub<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export function ResourcesIndex() {
-  return <main className="relative z-10 mx-auto min-h-screen max-w-5xl px-4 pb-24 pt-32 sm:px-6">
-    <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-600">Free resources</p>
-    <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-900 sm:text-6xl">Documents and tools you can put to work</h1>
-    <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">Practical resources from Sweetwater Technology. Browse the catalog and choose what fits your project.</p>
-    <div className="mt-12 grid gap-6 sm:grid-cols-2">
-      <article className="rounded-3xl border border-slate-200 bg-white/85 p-7 shadow-sm">
-        <ScanLine className="h-8 w-8 text-blue-600" aria-hidden="true" />
-        <p className="mt-5 text-xs font-bold uppercase tracking-widest text-blue-600">Free tool</p>
-        <h2 className="mt-2 text-2xl font-black text-slate-900">AI Visibility Checker</h2>
-        <p className="mt-3 leading-7 text-slate-600">Compare how Gemini, ChatGPT, and Claude mention your business in answers to three buyer questions.</p>
-        <a className="mt-6 inline-flex items-center gap-2 font-bold text-blue-600 hover:text-blue-700" href="/ai-visibility-checker">Open the checker <ArrowRight size={18} aria-hidden="true" /></a>
-      </article>
-      {RESOURCES.map((resource) => <article key={resource.slug} className="rounded-3xl border border-slate-200 bg-white/85 p-7 shadow-sm">
-        {resource.repository ? <Monitor className="h-8 w-8 text-blue-600" aria-hidden="true" /> : <FileArchive className="h-8 w-8 text-blue-600" aria-hidden="true" />}
-        <p className="mt-5 text-xs font-bold uppercase tracking-widest text-blue-600">{resource.kind}</p>
-        <h2 className="mt-2 text-2xl font-black text-slate-900">{resource.title}</h2>
-        <p className="mt-3 leading-7 text-slate-600">{resource.description}</p>
-        {resource.video && <video controls playsInline preload="none" poster={resource.poster} aria-label={`${resource.title} demonstration`} className="mt-6 aspect-video w-full rounded-2xl border border-slate-200 bg-slate-50"><source src={resource.video} type="video/mp4" />Your browser does not support this video. <a href={resource.video}>Download the demo</a>.</video>}
-        {resource.repository && <a href={resource.repository} target="_blank" rel="noopener noreferrer" className="mt-6 mr-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-bold text-white hover:bg-blue-700"><Github size={18} aria-hidden="true" /> View on GitHub<span className="sr-only"> (opens in a new tab)</span></a>}
-        <a className="mt-6 inline-flex items-center gap-2 font-bold text-blue-600 hover:text-blue-700" href={`/resources/${resource.slug}`}>View resource <ArrowRight size={18} aria-hidden="true" /></a>
-      </article>)}
-      <article className="rounded-3xl border border-slate-200 bg-white/85 p-7 shadow-sm"><p className="text-xs font-bold uppercase tracking-widest text-blue-600">Ideas and perspectives</p><h2 className="mt-2 text-2xl font-black text-slate-900">Headwaters</h2><p className="mt-3 leading-7 text-slate-600">Explore our thinking about where AI and software are heading. Points of view, not products or services.</p><a href="/headwaters/" className="mt-6 inline-flex items-center gap-2 font-bold text-blue-600 hover:text-blue-700">Explore Headwaters <ArrowRight size={18} aria-hidden="true" /></a></article>
-    </div>
-  </main>;
+  return (
+    <main className="relative z-10 min-h-screen px-5 pb-24 pt-32 sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <header className="max-w-4xl">
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-600">{SITE_PAGES.resources.label}</p>
+          <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-900 sm:text-6xl">Tools and guides for your next step</h1>
+          <p className="mt-6 max-w-3xl text-lg leading-relaxed text-slate-600 sm:text-xl">{RESOURCES_DESCRIPTION}</p>
+        </header>
+
+        <section className="mt-10 rounded-3xl border border-blue-200 bg-blue-50 p-5 shadow-sm sm:p-7" aria-labelledby="resource-guide-heading">
+          <div className="flex items-center gap-3">
+            <span className={`${iconTile} bg-white`}><BookOpen size={21} aria-hidden="true" /></span>
+            <h2 id="resource-guide-heading" className={sectionHeading}>{TRY_AI_GUIDE.title}</h2>
+          </div>
+          <p className="mt-4 max-w-3xl leading-7 text-slate-700">{TRY_AI_GUIDE.description}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
+            <a href={resourcePath(TRY_AI_GUIDE)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4">
+              Read the free guide <ArrowRight size={17} aria-hidden="true" />
+            </a>
+            <a href="/downloads/try-ai-this-week.pdf" download className={textLink}>
+              <Download size={17} aria-hidden="true" /> Download the printable PDF
+            </a>
+          </div>
+        </section>
+
+        <section className="mt-12" aria-labelledby="resource-website-heading">
+          <h2 id="resource-website-heading" className={sectionHeading}>Improve your website</h2>
+          <div className="mt-5 grid gap-5 md:grid-cols-2">
+            <ResourceCard
+              title="AI Visibility Checker"
+              description="See whether AI assistants name your business or link to your website when they answer three questions a potential customer might ask."
+              href="/ai-visibility-checker/"
+              action="Open the AI Visibility Checker"
+              icon={ScanLine}
+              note="One free check per email. The report appears on screen."
+            />
+            <ResourceCard
+              title={ABOUT_PAGE_SKILL.title}
+              description={ABOUT_PAGE_SKILL.description}
+              href={resourcePath(ABOUT_PAGE_SKILL)}
+              action="Get the About Page skill"
+              icon={FileArchive}
+              note="Enter your name and email to download the ZIP."
+            />
+          </div>
+        </section>
+
+        <section className="mt-12" aria-labelledby="resource-projects-heading">
+          <h2 id="resource-projects-heading" className={sectionHeading}>Projects and ideas</h2>
+          <div className="mt-5 grid gap-5 md:grid-cols-2">
+            <ResourceCard
+              title={GROK_GOAL_GUIDE.title}
+              description={GROK_GOAL_GUIDE.description}
+              href={GROK_GOAL_GUIDE.file}
+              action="Download the Grok Bot guide (PDF)"
+              icon={BookOpen}
+              download
+            />
+            <ResourceCard
+              title={CONTINUUM_PAPER.title}
+              description={CONTINUUM_PAPER.summary}
+              href={pageHref(CONTINUUM_PAPER.path)}
+              action="Read the Continuum thesis"
+              icon={BookOpen}
+            />
+            <ResourceCard
+              title={CROWES_NEST.title}
+              description={CROWES_NEST.description}
+              href={resourcePath(CROWES_NEST)}
+              action="See the demo and setup"
+              icon={Monitor}
+              note="Requires Windows 11 and a compatible ESP32 touchscreen."
+              repository={CROWES_NEST.repository}
+            />
+          </div>
+        </section>
+      </div>
+    </main>
+  );
 }
 
 function OpenSourceResource({ resource }: { resource: Resource }) {
   if (resource.slug === 'codex-cyd-dashboard') return <CrowesNestSetup resource={resource} />;
   return <main className="relative z-10 mx-auto min-h-screen max-w-5xl px-4 pb-24 pt-32 sm:px-6">
-    <nav aria-label="Breadcrumb" className="mb-8 text-sm font-semibold text-slate-500"><a href="/resources" className="hover:text-blue-600">Resources</a> <span aria-hidden="true">/</span> {resource.title}</nav>
     <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-600">{resource.kind}</p>
     <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-900 sm:text-6xl">{resource.title}</h1>
     <p className="mt-6 max-w-3xl text-lg leading-8 text-slate-600">{resource.description}</p>
@@ -100,7 +191,6 @@ function DownloadResourceDetail({ resource }: { resource: Resource }) {
   }
 
   return <main className="relative z-10 mx-auto min-h-screen max-w-5xl px-4 pb-24 pt-32 sm:px-6">
-    <nav aria-label="Breadcrumb" className="mb-8 text-sm font-semibold text-slate-500"><a href="/resources" className="hover:text-blue-600">Resources</a> <span aria-hidden="true">/</span> {resource.title}</nav>
     <div className="grid gap-10 lg:grid-cols-[1fr_0.85fr] lg:items-start">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-600">Free {resource.kind}</p>

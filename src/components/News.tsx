@@ -56,10 +56,6 @@ export const NewsIndex: React.FC = () => (
 export const NewsDetail: React.FC<{ article: NewsArticle }> = ({ article }) => (
   <main className="relative z-10 min-h-screen px-4 pb-24 pt-32 sm:px-6">
     <article className="mx-auto max-w-3xl">
-      <nav aria-label="Breadcrumb" className="mb-8 text-sm font-semibold text-slate-500">
-        <a href="/" className="hover:text-blue-600">Home</a> <span aria-hidden="true">/</span>{' '}
-        <a href="/news" className="hover:text-blue-600">News</a>
-      </nav>
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-600">Sweetwater Technology News</p>
         <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-900 sm:text-6xl">{article.title}</h1>

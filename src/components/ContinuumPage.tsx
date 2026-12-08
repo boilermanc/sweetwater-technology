@@ -109,7 +109,6 @@ export const ContinuumPage: React.FC = () => (
     <section className="relative border-b border-slate-200 px-4 pb-20 pt-20 sm:px-6 sm:pb-28 sm:pt-28">
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_15%_15%,rgba(37,99,235,0.16),transparent_35%),radial-gradient(circle_at_85%_25%,rgba(124,58,237,0.14),transparent_34%),linear-gradient(to_bottom,#ffffff,#f8fafc)]" />
       <div className="mx-auto max-w-7xl">
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm font-semibold text-slate-600"><a href="/headwaters/" className="hover:text-blue-600">Headwaters</a> <span aria-hidden="true">›</span> <span aria-current="page">Sweetwater Continuum</span></nav>
         <div className="grid max-w-5xl gap-10">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.34em] text-blue-600">Sweetwater Continuum · Working thesis</p><span className="mt-4 inline-block rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">Thesis</span>

@@ -1,11 +1,11 @@
 import { AI_SERVICES_COPY, SERVICES_COPY } from './servicesContent';
-import { CONTINUUM_PAPER, HEADWATERS_INTRO } from './headwaters';
 import { ABOUT_DESCRIPTION } from './content';
 import { AI_LAB_DESCRIPTION, AI_LAB_TITLE } from './aiLabContent';
 import { HOME_DESCRIPTION, HOME_FAQS } from './homeContent';
 import { findNewsArticle, NEWS_ARTICLES } from './news';
 import { findService, findWorkProfile, SERVICES, WORK_PROFILES } from './marketing';
-import { findResource, RESOURCES } from './resources';
+import { CONTINUUM_PAPER, findResource, RESOURCES, RESOURCES_DESCRIPTION } from './resources';
+import { WORK_DESCRIPTION } from './workGallery';
 
 const SITE_URL = 'https://sweetwater.technology';
 const SOCIAL_IMAGE = `${SITE_URL}/og-image.png`;
@@ -96,7 +96,7 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
     return { title: 'Client Login | Sweetwater Technology', description: 'Private Sweetwater Technology workspace.', canonical, type: 'website', jsonLd: [], robots: 'noindex, nofollow' };
   }
 
-  if (path === '/') return { title: 'Practical AI for Your Business | Sweetwater Technology', description: HOME_DESCRIPTION, canonical, type: 'website', jsonLd: [organization, faqPage] };
+  if (path === '/') return { title: 'Technology Consulting & Development | Sweetwater Technology', description: HOME_DESCRIPTION, canonical, type: 'website', jsonLd: [organization, faqPage] };
   if (path === '/ai-help' || path === '/app-idea') return { title: (path === '/ai-help' ? 'Practical AI for your business' : 'Talk through your app idea') + ' | Sweetwater Technology', description: 'Start a conversation about your business or app idea. Explore a useful first step with Sweetwater Technology.', canonical, type: 'website', jsonLd: [organization], robots: 'noindex, follow' };
 
   if (path === '/book/manage') return { title: 'Manage Your Booking | Sweetwater Technology', description: 'Manage your private Sweetwater call booking.', canonical, type: 'website', jsonLd: [], robots: 'noindex, nofollow' };
@@ -182,19 +182,9 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
     };
   }
 
-  if (path === '/headwaters') {
+  if (path === CONTINUUM_PAPER.path) {
     return {
-      title: 'Headwaters | Ideas on AI and Software | Sweetwater Technology',
-      description: HEADWATERS_INTRO,
-      canonical,
-      type: 'website',
-      jsonLd: [organization],
-    };
-  }
-
-  if (path === '/headwaters/continuum') {
-    return {
-      title: 'Sweetwater Continuum | Headwaters | Sweetwater Technology',
+      title: 'Sweetwater Continuum | Free Resources | Sweetwater Technology',
       description: CONTINUUM_PAPER.summary,
       canonical,
       type: 'article',
@@ -211,7 +201,7 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
           mainEntityOfPage: canonical,
         },
         breadcrumbJsonLd([
-          { name: 'Headwaters', url: `${SITE_URL}/headwaters/` },
+          { name: 'Free Resources', url: `${SITE_URL}/resources/` },
           { name: CONTINUUM_PAPER.title, url: canonical },
         ]),
       ],
@@ -246,7 +236,7 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
   if (path === '/resources') {
     return {
       title: 'Free Resources | Sweetwater Technology',
-      description: 'Browse free documents and reusable tools from Sweetwater Technology.',
+      description: RESOURCES_DESCRIPTION,
       canonical,
       type: 'website',
       jsonLd: [organization],
@@ -340,7 +330,7 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
   if (path === '/work') {
     return {
       title: 'Our Work | Sweetwater Technology',
-      description: 'Explore Sweetwater Technology product profiles spanning AI-native consumer software, logistics automation, and specialized e-commerce.',
+      description: WORK_DESCRIPTION,
       canonical,
       type: 'website',
       jsonLd: [organization],
@@ -444,14 +434,13 @@ export const PRERENDER_ROUTES = [
   '/card',
   '/card/test',
   '/card/email-preview',
-  '/headwaters/',
-  '/headwaters/continuum/',
   '/services',
   ...SERVICES.map((service) => `/services/${service.slug}`),
   '/work',
   ...WORK_PROFILES.map((profile) => `/work/${profile.slug}`),
   '/news',
   '/resources',
+  CONTINUUM_PAPER.path,
   '/ai-visibility-checker',
   ...RESOURCES.flatMap((resource) => resource.file ? [`/resources/${resource.slug}`, `/resources/${resource.slug}/download`] : [`/resources/${resource.slug}`]),
   ...NEWS_ARTICLES.map((article) => `/news/${article.slug}`),

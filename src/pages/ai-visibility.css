@@ -10,8 +10,7 @@
 }
 
 .visibility-shell { max-width: 72rem; margin: auto; }
-.visibility-back { display: inline-block; margin-bottom: 2rem; color: #b5d2de; font-size: .85rem; }
-.visibility-back:hover, .visibility-example:hover { color: white; }
+.visibility-example:hover { color: white; }
 .visibility-hero { display: grid; gap: 1.5rem; align-items: stretch; }
 .visibility-intro, .visibility-console, .visibility-report, .visibility-panels article {
   border: 1px solid #244259;

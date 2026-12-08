@@ -1,50 +1,54 @@
-import { ArrowRight, BookOpen, ClipboardList, Package, Users } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, ClipboardList, Clock, Globe, Mail, Users } from 'lucide-react';
 import { useState } from 'react';
-import { PROJECTS } from '../constants';
-import type { AppProject } from '../types';
-import { WORK_VISUALS } from '../workGallery';
-import { WorkflowPreview } from './WorkflowPreview';
+import { SERVICE_AREA_COPY, SERVICE_PROCESS } from '../servicesContent';
+import { ClientWorkStories } from './ClientWorkStories';
+import { Testimonials } from './Testimonials';
 
 const issues = [
-  { title: 'You enter the same job in three places.', icon: ClipboardList, next: 'Pick one job and write down where you enter the same details. Start with the two places that need the same information.' },
-  { title: 'You find out supplies are low when you run out.', icon: Package, next: 'Pick one supply you run out of often. Decide when to reorder it and who should get the reminder.' },
-  { title: 'Everyone asks the same person how to do it.', icon: Users, next: 'Pick one question that keeps coming up. Write down the answer and put it somewhere the whole team can find.' },
+  { title: 'Sorting email takes over your morning.', icon: Mail, next: 'Filter out spam and separate messages that need your attention from routine updates you can review later.' },
+  { title: 'You enter the same job in three places.', icon: ClipboardList, next: 'Pick one job and write down where you enter the same details. Start with two places that need the same information, then create a routine to enter it once and reuse it.' },
+  { title: 'You chase forgotten quotes, invoices, or approvals.', icon: Clock, next: 'See what’s waiting in the tool you already use. Schedule reminders so the right person knows when to follow up.' },
+  { title: 'You rebuild the same report from several spreadsheets.', icon: BarChart3, next: 'Find the numbers you gather every time. See if you can pull them into one reusable report.' },
+  { title: 'Everyone asks the same person how to do it.', icon: Users, next: 'Write down the answer to a question that keeps coming up. Share it where your team can find it, and put answers to public questions on your website for visitors and customers.' },
+  { title: 'Your website brings in spam instead of customer inquiries.', icon: Globe, next: 'Audit what happens when someone sends an inquiry. Check where it goes, who receives it, and how spam gets through. Then make your site easier to find in search results (SEO) and write clear answers AI search tools can use (AEO).' },
 ];
-const featuredProducts = [
-  { id: 'lanewise', copy: 'It turns a freight request email into a quote draft you can check before you send it.' },
-  { id: 'spectiq', copy: 'It keeps inspection requests, estimates, and follow-ups in one place.' },
+const servicePaths = [
+  {
+    label: 'Learn', title: 'Consulting and Coaching',
+    copy: 'Get hands-on coaching for the everyday work that takes up your time. Set up simple ways to sort email, manage calendars, and keep work deadlines and family commitments in view. We’ll help you choose tools and show you how to use them yourself.',
+    href: '/services/#learn', link: 'Explore consulting and coaching',
+  },
+  {
+    label: 'Improve', title: 'Technology audits & improvements',
+    copy: 'We assess the websites and systems you already use. We can fix broken inquiry forms, simplify how information moves between your tools, and help customers find you in Google Search, Maps, and AI-powered search.',
+    href: '/services/#improve', link: 'Explore assessments & improvements',
+  },
+  {
+    label: 'Build', title: 'Custom development & automation',
+    copy: 'We design and build full-featured websites and apps from the ground up, from online stores and client portals to tools your team uses to run the business. We can connect them to your existing systems and automate steps that take too much time.',
+    href: '/services/#build', link: 'Explore custom development',
+  },
 ];
 const founders = [
   { name: 'Clint Crowe', image: '/images/clint-crowe-portrait.png' },
   { name: 'Sheree Crowe', image: '/images/sheree-crowe-portrait.png' },
 ];
+const samplePrompts = [
+  { title: 'Sort your inbox', prompt: 'Sort these sample email subject lines into three groups. Which need a reply today, which can wait, and which need no action? Flag anything you can’t tell from the subject line.' },
+  { title: 'Plan a busy week', prompt: 'Turn this list of work deadlines, appointments, and errands into a simple plan. Keep fixed appointments in place and flag any scheduling conflicts.' },
+  { title: 'Turn notes into a checklist', prompt: 'Turn these rough notes into a checklist. Group related tasks, put time-sensitive items first, and flag anything that needs a decision from me.' },
+];
 const sectionClass = 'mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16';
 const button = 'inline-flex min-h-12 items-center justify-center rounded-full bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4';
 const textLink = 'font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-4';
 
-function WorkCards({ onSelectApp }: { onSelectApp: (app: AppProject) => void }) {
-  return <div className="mt-6 grid gap-4 sm:grid-cols-2">
-    {featuredProducts.map(({ id, copy }) => {
-      const project = PROJECTS.find(app => app.id === id)!;
-      const visual = WORK_VISUALS[id];
-      return <article key={id} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="bg-slate-900 p-4 sm:p-5">
-          <img src={visual?.image ?? project.image} alt={visual?.alt ?? project.title + ' promotional artwork'} width={visual?.width ?? project.imageWidth} height={visual?.height ?? project.imageHeight} loading="lazy" className="aspect-[16/9] w-full rounded-lg bg-white object-contain" />
-        </div>
-        <div className="p-6">
-          <h3 className="text-2xl font-black">{project.title}</h3>
-          <p className="mt-2 leading-7 text-slate-700">{copy}</p>
-          <button type="button" onClick={() => onSelectApp(project)} className={`mt-2 inline-flex min-h-11 items-center rounded ${textLink}`} aria-label={'Learn more about ' + project.title}>Learn more</button>
-        </div>
-      </article>;
-    })}
-  </div>;
-}
-
-function WeeklyWork() {
+function CommonProblems() {
   const [selected, setSelected] = useState<number | null>(null);
-  return <section id="week-section" className="scroll-mt-24 bg-white" aria-labelledby="week-title"><div className={sectionClass}>
-    <h2 id="week-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">What takes longer than it should?</h2>
+  return <section id="week-section" className="scroll-mt-24 bg-white" aria-labelledby="audience-title"><div className={sectionClass}>
+    <h2 id="audience-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Who we help</h2>
+    <p className="mt-3 max-w-3xl leading-7 text-slate-700">If you run a business on your own, lead a small team, or want coaching to make work and home easier to manage, we can help. {SERVICE_AREA_COPY}</p>
+    <h3 id="week-title" className="mt-8 text-2xl font-black tracking-tight text-slate-900">Sound familiar?</h3>
+    <p className="mt-3 leading-7 text-slate-700">Click a problem to see where we might start.</p>
     <ul className="mt-6 grid gap-3 md:grid-cols-3">
       {issues.map((issue, index) => <li key={issue.title}>
         <button type="button" aria-pressed={selected === index} onClick={() => setSelected(selected === index ? null : index)} className={'flex h-full min-h-12 w-full items-center gap-3 rounded-2xl border p-4 text-left font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ' + (selected === index ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-slate-50 hover:border-blue-300')}>
@@ -53,54 +57,50 @@ function WeeklyWork() {
         </button>
       </li>)}
     </ul>
-    <p className="mt-4 leading-7 text-slate-700">Pick one job your team does often. That’s a good place to start.</p>
     <div aria-live="polite">
       {selected !== null && <p className="mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 leading-7 text-slate-800">{issues[selected].next}</p>}
     </div>
-    <div className="mt-6"><WorkflowPreview /></div>
   </div></section>;
 }
 
-export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) => void }) {
+export function HomeSections() {
   return <>
-    <WeeklyWork />
+    <CommonProblems />
 
-    <section className="border-y border-blue-100 bg-blue-50" aria-labelledby="paths-title"><div className={sectionClass}>
-      <h2 id="paths-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Two ways we can help</h2>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <article className="flex flex-col gap-4 rounded-3xl border border-slate-800 bg-slate-950 p-5 text-white sm:p-6">
-          <div>
-            <h3 className="text-2xl font-black">We’ll show your team how</h3>
-            <p className="mt-2 leading-7 text-slate-200">Bring one task you already do. Sheree can work with you one-on-one or with your team. She’ll help you try AI on it and show you what to check before you use the result.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1">
-            <p className="text-sm font-semibold text-blue-200">January AI training for small teams</p>
-            <a href="/ai-lab/#interest" className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-blue-200 underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4">Get January updates</a>
-          </div>
-          <a href="/book/" className={button + ' mt-auto w-fit focus-visible:outline-blue-300'}>Ask about training</a>
-        </article>
-        <article className="flex flex-col gap-4 rounded-3xl border border-blue-200 bg-white p-5 sm:p-6">
-          <div>
-            <h3 className="text-2xl font-black text-slate-900">We’ll build a tool that fits</h3>
-            <p className="mt-2 leading-7 text-slate-700">Clint builds websites and apps for the office or the field. He can also connect the tools you already use so your team spends less time copying the same details.</p>
-          </div>
-          <a href="#contact-form" className={button + ' mt-auto w-fit focus-visible:outline-blue-700'}>Tell us what you need</a>
-        </article>
+    <section id="workflow-explainer" className="scroll-mt-24 border-y border-blue-100 bg-blue-50" aria-labelledby="paths-title"><div className={sectionClass}>
+      <h2 id="paths-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Three ways we can help</h2>
+      <p className="mt-3 leading-7 text-slate-700">We start with the simplest approach that fits how you work.</p>
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        {servicePaths.map(path => <article key={path.label} className="flex flex-col rounded-3xl border border-blue-200 bg-white p-5 sm:p-6">
+          <p className="font-bold text-blue-700">{path.label}</p>
+          <h3 className="mt-2 text-2xl font-black text-slate-900">{path.title}</h3>
+          <p className="mb-3 mt-2 leading-7 text-slate-700">{path.copy}</p>
+          <a href={path.href} className={`mt-auto inline-flex min-h-11 w-fit items-center rounded ${textLink}`}>{path.link}</a>
+        </article>)}
       </div>
-      <p className="mt-4 text-center text-sm leading-6 text-slate-700">Rather start on your own? <a href="/trace/" className={textLink}>Sweetwater Trace</a> lets your team map a process side by side.</p>
     </div></section>
 
-    <section id="portfolio" className="scroll-mt-24 bg-slate-50 text-slate-900" aria-labelledby="work-title"><div className={sectionClass}>
-      <h2 id="work-title" className="text-3xl font-black tracking-tight sm:text-4xl">What we’ve built</h2>
-      <WorkCards onSelectApp={onSelectApp} />
-      <a href="/work/" className={`mt-4 inline-flex min-h-11 items-center rounded ${textLink}`}>See all our work</a>
+    <section className="bg-slate-50" aria-labelledby="stories-title"><div className={sectionClass}>
+      <h2 id="stories-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Real problems. Real solutions.</h2>
+      <ClientWorkStories />
+    </div></section>
+
+    <section id="how-we-work" className="scroll-mt-24 border-y border-blue-100 bg-blue-50" aria-labelledby="process-title"><div className={sectionClass}>
+      <h2 id="process-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">How we work together</h2>
+      <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {SERVICE_PROCESS.map(step => <li key={step.title} className="rounded-2xl border border-blue-100 bg-white p-5">
+          <h3 className="text-xl font-black text-slate-900">{step.title}</h3>
+          <p className="mt-2 leading-7 text-slate-700">{step.copy}</p>
+        </li>)}
+      </ol>
+      <p className="mt-4 text-sm leading-6 text-slate-700"><a href="/trace/" className={textLink}>Explore Sweetwater Trace</a> to see how you can compare two ways of doing the same job.</p>
     </div></section>
 
     <section className="bg-white" aria-labelledby="founders-title"><div className={`${sectionClass} grid gap-6 md:grid-cols-[1fr_auto] md:items-center`}>
       <div>
-        <h2 id="founders-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Meet Clint and Sheree</h2>
-        <p className="mt-3 leading-7 text-slate-700">We’ve each worked in tech for more than 25 years and built more than ten apps together.</p>
-        <p className="mt-3 leading-7 text-slate-700">Sheree works with you to figure out what’s worth trying. Clint does the hands-on building.</p>
+        <h2 id="founders-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Business owners helping business owners</h2>
+        <p className="mt-3 leading-7 text-slate-700">We worked in technology 25+ years before we became aeroponic farmers in 2018. Aeroponics gave us firsthand experience with the frustrations and inefficiencies of work that piles up and business that is lost when your tools don’t fit.</p>
+        <p className="mt-3 leading-7 text-slate-700">So we used our expertise to solve the problems in our own businesses. Now we bring that experience, along with our backgrounds in coaching and software development, to help solve a variety of problems other owners bring us.</p>
         <a href="/about/" className={`mt-2 inline-flex min-h-11 items-center rounded ${textLink}`}>About us</a>
       </div>
       <div className="flex gap-4">
@@ -111,20 +111,27 @@ export function HomeSections({ onSelectApp }: { onSelectApp: (app: AppProject) =
       </div>
     </div></section>
 
+    <Testimonials />
+
     <section className="bg-slate-50" aria-labelledby="guide-title"><div className={sectionClass}>
       <div className="rounded-3xl border border-blue-200 bg-white p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center gap-4">
           <BookOpen size={30} className="shrink-0 text-blue-700" aria-hidden="true" />
           <div className="flex-1 basis-56">
-            <h2 id="guide-title" className="text-2xl font-black text-slate-900">Try one thing this week</h2>
-            <p className="mt-2 leading-7 text-slate-700">Got 15 minutes? Pick a job you already do and try it with a sample from our free guide.</p>
+            <h2 id="guide-title" className="text-2xl font-black text-slate-900">Try one thing on your own this week</h2>
+            <p className="mt-2 leading-7 text-slate-700">Got 15 minutes? Try asking an AI assistant for help with a task you already do at work or at home.</p>
           </div>
           <a href="/resources/try-ai-this-week/" className={button + ' gap-2'}>Read the free guide <ArrowRight size={18} aria-hidden="true" /></a>
         </div>
-        <details className="mt-4 border-t border-slate-200 pt-4">
-          <summary className="cursor-pointer rounded font-semibold text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4">Try a sample prompt</summary>
-          <p className="mt-3 leading-7 text-slate-700">Use fictional questions and approved answers for this example.</p>
-          <blockquote className="mt-3 border-l-2 border-blue-500 pl-3 leading-7 text-slate-900">Group these fictional customer questions by topic. Using the approved answers, draft a short reply for each group. Flag anything that needs a team member’s judgment.</blockquote>
+        <details id="sample-prompts" className="mt-4 scroll-mt-28 border-t border-slate-200 pt-4">
+          <summary className="cursor-pointer rounded font-semibold text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4">See sample prompts</summary>
+          <p className="mt-3 leading-7 text-slate-700">Open a new chat in ChatGPT, Claude, or Grok. Copy one of the prompts below into the message box. Add a few made-up email subject lines, appointments, or notes to the same message, then hit Send.</p>
+          <dl className="mt-4 grid gap-4 md:grid-cols-3">
+            {samplePrompts.map(({ title, prompt }) => <div key={title} className="rounded-2xl bg-slate-50 p-4">
+              <dt className="font-bold text-slate-900">{title}</dt>
+              <dd className="mt-2 leading-7 text-slate-700">{prompt}</dd>
+            </div>)}
+          </dl>
         </details>
       </div>
     </div></section>

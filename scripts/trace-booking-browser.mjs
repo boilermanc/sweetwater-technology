@@ -81,19 +81,19 @@ async function checkBooking(live) {
       return route.continue();
     });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
-    const traceLink = page.getByRole('region', { name: 'Two ways we can help' }).getByRole('link', { name: 'Sweetwater Trace', exact: true });
+    const traceLink = page.getByRole('region', { name: 'How we work together' }).getByRole('link', { name: 'Explore Sweetwater Trace', exact: true });
     assert.equal(await traceLink.getAttribute('href'), '/trace/');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
     if (!live) await page.getByRole('button', { name: 'Open menu' }).click();
-    const programs = page.locator('summary:visible').filter({ hasText: 'Programs' });
-    await programs.focus();
-    await programs.press('Enter');
-    const traceProgram = programs.locator('..').getByRole('link', { name: 'Sweetwater Trace', exact: true });
-    assert.equal(await traceProgram.getAttribute('href'), '/trace/');
-    if (!live) await page.getByRole('navigation').getByRole('button', { name: 'Close menu' }).click();
-    await traceLink.focus();
-    await traceLink.press('Enter');
+    const ourWork = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Our Work', exact: true });
+    await ourWork.press('Enter');
+    await page.waitForURL('**/work/');
+    await page.getByRole('button', { name: 'Learn more about Sweetwater Trace', exact: true }).press('Enter');
+    const traceDialog = page.getByRole('dialog', { name: 'Sweetwater Trace', exact: true });
+    const traceProject = traceDialog.getByRole('link', { name: 'Explore Sweetwater Trace', exact: true });
+    assert.equal(await traceProject.getAttribute('href'), '/trace/');
+    await traceProject.press('Enter');
     await page.getByRole('heading', { name: /Find what to automate across your business/ }).waitFor();
     await checkExplainer(page.getByRole('region', { name: 'Watch how Trace works' }));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));

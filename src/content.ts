@@ -4,7 +4,7 @@ export interface FAQItem {
   answer: string;
 }
 
-export const ABOUT_DESCRIPTION = 'Clint and Sheree Crowe help small and growing businesses find practical uses for AI, connect their tools and build software around the way they work.';
+export const ABOUT_DESCRIPTION = 'Clint and Sheree Crowe bring decades of technology experience and lessons from running their own businesses to help you improve the way you work.';
 
 export const FAQS: FAQItem[] = [
   {

@@ -1,5 +1,5 @@
 import { createElement, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Download, ExternalLink, Monitor, Usb } from 'lucide-react';
+import { ArrowRight, Check, Download, ExternalLink, Monitor, Usb } from 'lucide-react';
 import type { Resource } from '../resources';
 
 const ASSETS = '/downloads/crowes-nest/0.3.0-preview.3';
@@ -59,9 +59,8 @@ export function CrowesNestSetup({ resource }: { resource: Resource }) {
     } catch { setInstaller('error'); }
   }
 
-  return <main className="relative z-10 mx-auto min-h-screen max-w-6xl px-4 pb-24 pt-28 sm:px-6 sm:pt-32">
-    <a href="/resources" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-slate-600 hover:text-blue-600"><ArrowLeft size={16} aria-hidden="true" /> All resources</a>
-    <div className="mt-7 grid items-center gap-8 lg:grid-cols-[1.1fr_1fr]">
+  return <main className="relative z-10 mx-auto min-h-screen max-w-6xl px-4 pb-24 pt-32 sm:px-6">
+    <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_1fr]">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-600">Sweetwater Technology · Open-source hardware</p>
         <h1 className="mt-4 text-5xl font-black tracking-tight text-slate-900 sm:text-7xl">Crowe’s Nest</h1>
