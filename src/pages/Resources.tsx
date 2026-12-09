@@ -1,7 +1,7 @@
 import { CrowesNestSetup } from './CrowesNestSetup';
 import { TryAiGuide } from './TryAiGuide';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, BookOpen, Bot, Download, FileArchive, Github, Monitor, ScanLine, Send, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BookOpen, Bot, Download, FileArchive, Github, Monitor, ScanLine, Send, Workflow, type LucideIcon } from 'lucide-react';
 import { ABOUT_PAGE_SKILL, CONTINUUM_PAPER, CROWES_NEST, GROK_GOAL_GUIDE, RESOURCES_DESCRIPTION, TRY_AI_GUIDE, type Resource } from '../resources';
 import { pageHref, SITE_PAGES } from '../siteNavigation';
 
@@ -117,6 +117,13 @@ export function ResourcesIndex() {
               icon={Monitor}
               note="Requires Windows 11 and a compatible ESP32 touchscreen."
               repository={CROWES_NEST.repository}
+            />
+            <ResourceCard
+              title={SITE_PAGES.trace.label}
+              description="Compare two ways of doing the same job side by side, see where the steps differ, and decide which parts are worth automating."
+              href={pageHref(SITE_PAGES.trace.path)}
+              action="Explore Sweetwater Trace"
+              icon={Workflow}
             />
           </div>
         </section>

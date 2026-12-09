@@ -7,8 +7,8 @@ import { pageHref, SITE_PAGES } from '../siteNavigation';
 const NAV_LINKS: { path: string; label: string; relatedPaths?: string[] }[] = [
   SITE_PAGES.home,
   { ...SITE_PAGES.services, relatedPaths: ['/ai-lab'] },
-  { ...SITE_PAGES.work, relatedPaths: ['/trace'] },
-  { ...SITE_PAGES.resources, relatedPaths: ['/ai-visibility-checker'] },
+  SITE_PAGES.work,
+  { ...SITE_PAGES.resources, relatedPaths: ['/ai-visibility-checker', SITE_PAGES.trace.path] },
   { ...SITE_PAGES.about, relatedPaths: [SITE_PAGES.news.path] },
 ];
 
