@@ -22,7 +22,6 @@ const groups = [
     page: SITE_PAGES.work,
     links: [
       { label: 'Project gallery', href: `${workHref}#work-projects-heading` },
-      { label: 'Sweetwater Trace', href: '/trace/' },
     ],
   },
   {
@@ -32,6 +31,7 @@ const groups = [
       { label: 'Download the free AI guide', href: '/downloads/try-ai-this-week.pdf' },
       { label: 'AI Visibility Checker', href: '/ai-visibility-checker/' },
       { label: CONTINUUM_PAPER.title, href: pageHref(CONTINUUM_PAPER.path) },
+      { label: SITE_PAGES.trace.label, href: pageHref(SITE_PAGES.trace.path) },
     ],
   },
   {

@@ -41,26 +41,6 @@ function WorkProjectCard({ item }: { item: (typeof WORK_GALLERY)[number] }) {
   );
 }
 
-function TraceProject() {
-  const problem = 'When two people do the same job differently, it can be hard to agree on what to change.';
-
-  return (
-    <article className="mt-5 rounded-3xl border border-blue-200 bg-blue-50 p-6 sm:p-8" aria-labelledby="trace-project-heading">
-      <h3 id="trace-project-heading" className="text-2xl font-black text-slate-900">Sweetwater Trace</h3>
-      <WorkProjectLabels category="App" status="Launched" />
-      <p className="mt-3 max-w-3xl leading-7 text-slate-700">{problem}</p>
-      <WorkProjectDetails
-        title="Sweetwater Trace"
-        category="App"
-        status="Launched"
-        problem={problem}
-        solution="Trace lets you compare two ways of doing the same job side by side so you can see where the steps differ and decide which parts are worth automating."
-        links={[{ href: '/trace/', label: 'Explore Sweetwater Trace' }]}
-      />
-    </article>
-  );
-}
-
 export function WorkGallery() {
   return (
     <div id="work-projects-heading" className="mt-14 scroll-mt-24 space-y-12">
@@ -72,7 +52,6 @@ export function WorkGallery() {
               <WorkProjectCard key={item.id} item={item} />
             ))}
           </div>
-          {category === 'App' && <TraceProject />}
         </section>
       ))}
     </div>

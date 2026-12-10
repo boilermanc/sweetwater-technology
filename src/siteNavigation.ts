@@ -4,6 +4,7 @@ export const SITE_PAGES = {
   work: { path: '/work', label: 'Our Work' },
   about: { path: '/about', label: 'About Us' },
   resources: { path: '/resources', label: 'Free Resources' },
+  trace: { path: '/trace', label: 'Sweetwater Trace' },
   booking: { path: '/book', label: 'Book a Free Call' },
   portal: { path: '/portal', label: 'Client Login' },
   news: { path: '/news', label: 'News' },
@@ -15,7 +16,7 @@ export function pageHref(path: string) {
 
 const backFallbacks: Partial<Record<string, string>> = {
   '/ai-lab': SITE_PAGES.services.path,
-  '/trace': SITE_PAGES.work.path,
+  [SITE_PAGES.trace.path]: SITE_PAGES.resources.path,
   '/portfolio': SITE_PAGES.work.path,
   '/news': SITE_PAGES.about.path,
   '/ai-visibility-checker': SITE_PAGES.resources.path,

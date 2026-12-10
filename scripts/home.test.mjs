@@ -98,6 +98,7 @@ test('prerendered homepage, services, guide and catalog preserve the agreed jour
   assert.doesNotMatch(home, /Get the steps out of someone’s head|\/media\/trace-explainer\.mp4/);
   const tracePage = html('trace/index.html');
   assert.match(tracePage, /<title>Sweetwater Trace \| Workflow Discovery for Teams<\/title>/);
+  assert.match(mainNavigation(tracePage), /href="\/resources\/" aria-current="location"[^>]*>Free Resources<\/a>/);
   assert.match(tracePage, /<h1[^>]*>Find what to automate across your business/);
   assert.match(tracePage, /href="\/book\/\?demo=trace"/);
   assert.match(tracePage, /<video controls=""[^>]*preload="none"[^>]*poster="\/media\/trace-explainer\.webp"/);
@@ -171,7 +172,7 @@ test('the public work gallery opens project details before offering onward links
   const expectedGroups = [
     { heading: 'Apps', category: 'App', projects: [
       'LaneWise', 'SpectIQ', 'Rejoice', 'Pera Home', 'Rekkrd', 'Once Upon a Drawing',
-      'Sproutify Farm', 'Sproutify Home', 'Sproutify School', 'Sproutify Micro', 'Sweetwater Trace',
+      'Sproutify Farm', 'Sproutify Home', 'Sproutify School', 'Sproutify Micro',
     ] },
     { heading: 'Ecommerce', category: 'Ecommerce', projects: ['ATL Urban Farms', 'Mater Man Produce'] },
     { heading: 'Websites', category: 'Website', projects: ['Morning Glory Cottage', 'Alison.', 'Still Jane’s Daughter', 'Sproutify Website'] },
@@ -195,15 +196,13 @@ test('the public work gallery opens project details before offering onward links
       cards.set(title, card);
       const status = earlyAccess.has(title) ? 'Early Access' : inProcess.has(title) ? 'In Process' : 'Launched';
       const labels = `>${category}</span> <span aria-hidden="true">·</span> ${status}</p>`;
-      if (title !== 'Sweetwater Trace') {
-        const image = card.match(/<img\b[^>]*>/)?.[0] ?? '';
-        const screenshot = fullFrameScreenshots.get(title);
-        if (screenshot) {
-          assert.ok(image.includes(`src="${screenshot}"`));
-          assert.doesNotMatch(image, /aspect-\[1601\/983\]|object-cover/);
-        } else {
-          assert.match(image, uncroppedArtwork.has(title) ? /\bobject-contain\b/ : /\bobject-cover\b/);
-        }
+      const image = card.match(/<img\b[^>]*>/)?.[0] ?? '';
+      const screenshot = fullFrameScreenshots.get(title);
+      if (screenshot) {
+        assert.ok(image.includes(`src="${screenshot}"`));
+        assert.doesNotMatch(image, /aspect-\[1601\/983\]|object-cover/);
+      } else {
+        assert.match(image, uncroppedArtwork.has(title) ? /\bobject-contain\b/ : /\bobject-cover\b/);
       }
       const [preview, details] = card.split('<dialog');
       assert.ok(preview.includes('aria-haspopup="dialog" aria-label="Learn more about ' + title + '"'));
@@ -254,7 +253,7 @@ test('the public work gallery opens project details before offering onward links
     const details = cards.get(title).split('<dialog')[1];
     assert.ok(details.includes('href="' + website + '"'), title + ' is missing its website link');
   }
-  assert.match(cards.get('Sweetwater Trace'), /aria-label="Learn more about Sweetwater Trace"[\s\S]*?<dialog\b[\s\S]*?href="\/trace\/"[^>]*>Explore Sweetwater Trace/);
+  assert.doesNotMatch(work.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '', /Sweetwater Trace/);
   assert.ok(!/>7<|>21<|>33<|>44<|>9</.test(work), 'Stray lottery numbers remain');
 });
 
@@ -333,6 +332,10 @@ test('footer navigation mirrors the main pages and links to sections within them
     '/ai-lab/', '/work/#work-projects-heading', '/trace/', '/resources/continuum/', '/about/#founders-about-title', '/news/']) {
     assert.ok(footerLinks.some(([link]) => link === href), href);
   }
+  const workLinks = footer.match(/<nav\b[^>]*aria-label="Footer Our Work"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  const resourceLinks = footer.match(/<nav\b[^>]*aria-label="Footer Free Resources"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  assert.doesNotMatch(workLinks, /Sweetwater Trace/);
+  assert.match(resourceLinks, /href="\/trace\/"[^>]*>Sweetwater Trace<\/a>/);
   for (const [href] of footerLinks) {
     if (!href.startsWith('/') || href.endsWith('.pdf')) continue;
     const [path, fragment] = href.split('#');
@@ -360,6 +363,7 @@ test('Free Resources describes each resource and links to a specific next step',
   assert.match(projects, /Automate a Goal with Grok Bot[\s\S]*?when it should ask for your help[\s\S]*?href="\/downloads\/automate-a-goal-with-grok-bot\.pdf" download=""[^>]*>Download the Grok Bot guide \(PDF\)/);
   assert.equal(readFileSync(new URL('../dist/downloads/automate-a-goal-with-grok-bot.pdf', import.meta.url)).subarray(0, 5).toString(), '%PDF-');
   assert.match(projects, /Sweetwater Continuum[\s\S]*?from one AI tool to another[\s\S]*?href="\/resources\/continuum\/"[^>]*>Read the Continuum thesis/);
+  assert.match(projects, /Sweetwater Trace[\s\S]*?Compare two ways of doing the same job side by side[\s\S]*?href="\/trace\/"[^>]*>Explore Sweetwater Trace/);
   assert.doesNotMatch(resources, /href="\/headwaters\//);
   assert.match(html('resources/continuum/index.html'), /Continuum in plain English/);
   for (const [from, to] of [
