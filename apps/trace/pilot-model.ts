@@ -48,3 +48,12 @@ export interface PilotView {
   revision: number
   studies: PilotStudyView[]
 }
+
+export type StaffPilotStatus = 'invited' | 'invite-expired' | 'signed-in' | 'workflow-started'
+
+export interface StaffPilotOverview {
+  workspaceId: string
+  companyName: string
+  credits: number
+  status: StaffPilotStatus
+}

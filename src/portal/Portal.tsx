@@ -13,6 +13,7 @@ const SignalScout = lazy(() => import('./signalscout/SignalScout'));
 const ClientWorkspace = lazy(() => import('./ClientWorkspace'));
 const ClientAccess = lazy(() => import('./ClientAccess'));
 const TraceWorkspaces = lazy(() => import('./TraceWorkspaces'));
+const TraceCreditTopUp = lazy(() => import('./TraceCreditTopUp'));
 
 const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 type Draft = Omit<Engagement, 'id' | 'updated_at'>;
@@ -20,7 +21,7 @@ type Draft = Omit<Engagement, 'id' | 'updated_at'>;
 export default function Portal() {
   const [access, setAccess] = useState<'loading' | 'login' | 'denied' | 'mfa' | 'member' | 'client'>(portalClient ? 'loading' : 'login');
   const [showClients, setShowClients] = useState(false);
-  const [showTraceWorkspaces, setShowTraceWorkspaces] = useState(false);
+  const [traceTask, setTraceTask] = useState<'create' | 'credits' | null>(null);
   const [identity, setIdentity] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,7 +71,7 @@ export default function Portal() {
 
   async function signOut() {
     setItems([]); setEditing(null); setAccess('login'); setMessage('');
-    setShowTraceWorkspaces(false);
+    setTraceTask(null);
     try {
       const result = await portalClient?.auth.signOut();
       if (result?.error) setMessage('Sign-out could not be confirmed. Close this browser and try again when connected.');
@@ -104,15 +105,18 @@ export default function Portal() {
   if (access === 'member' && showScout) return <Suspense fallback={<main role="status">Loading SignalScout…</main>}><SignalScout onBack={() => setShowScout(false)} onSignOut={() => void signOut()} /></Suspense>;
 
   if (access === 'client') return <Suspense fallback={<main role="status">Loading your projects…</main>}><ClientWorkspace onSignOut={() => void signOut()} /></Suspense>;
-  if (access === 'member' && showTraceWorkspaces) return <Suspense fallback={<main role="status">Loading Trace workspaces…</main>}><TraceWorkspaces onBack={() => setShowTraceWorkspaces(false)} /></Suspense>;
+  if (access === 'member' && traceTask === 'create') return <Suspense fallback={<main role="status">Loading Trace workspaces…</main>}><TraceWorkspaces onBack={() => setTraceTask(null)} /></Suspense>;
+  if (access === 'member' && traceTask === 'credits') return <Suspense fallback={<main role="status">Loading Trace credits…</main>}><TraceCreditTopUp onBack={() => setTraceTask(null)} /></Suspense>;
   if (access === 'member' && showClients) return <Suspense fallback={<main role="status">Loading client access…</main>}><ClientAccess onBack={() => setShowClients(false)} /></Suspense>;
   if (access === 'member' && !showRecords) return (
     <SavedDiscovery
+      clients={items}
+      onRefreshed={setItems}
       onClients={() => setShowClients(true)}
-      onTrace={() => setShowTraceWorkspaces(true)}
+      onTrace={setTraceTask}
       onScout={() => setShowScout(true)}
       onSignOut={() => void signOut()}
-      onRecords={() => setShowRecords(true)}
+      onRecords={item => { setEditing(item ?? null); setMessage(''); setShowRecords(true); }}
       onChanged={item => setItems(current => [item, ...current.filter(other => other.id !== item.id)])}
     />
   );
@@ -135,7 +139,7 @@ export default function Portal() {
       </main><footer className="login-footer">SWEETWATER TECHNOLOGY <span>Thoughtful systems. Practical progress.</span></footer>
     </> : <div className="workspace-layout">
       <aside className="portal-sidebar"><a href="/" aria-label="Sweetwater Technology home"><SweetwaterLogo /></a><p className="eyebrow">CLIENT DELIVERY</p><button className="nav-active" onClick={() => { setEditing(null); setFilter('All'); }}><LayoutDashboard size={18} /> Engagements</button><a href="/" className="quiet-link"><ArrowUpRight size={18} /> Public website</a><div className="sidebar-bottom"><ShieldCheck size={18} /><p>Private workspace<br /><strong>{identity}</strong></p><button aria-label="Sign out" onClick={signOut}><LogOut size={18} /></button></div></aside>
-      <main className="workspace-main"><div className="workspace-top"><button className="quiet-link" onClick={() => setShowRecords(false)}><ArrowLeft size={14} /> Back to guided discovery</button><button className="quiet-link" onClick={() => setShowScout(true)}>SignalScout · Prospect queue</button><span className="team-badge">Sweetwater team</span></div>
+      <main className="workspace-main"><div className="workspace-top"><button className="quiet-link" onClick={() => setShowRecords(false)}><ArrowLeft size={14} /> Back to dashboard</button><button className="quiet-link" onClick={() => setShowScout(true)}>SignalScout · Prospect queue</button><span className="team-badge">Sweetwater team</span></div>
         <header className="workspace-heading"><div><p className="eyebrow">KEEP THE WORK MOVING</p><h1>{editing ? editing === 'new' ? 'A new engagement.' : editing.client : 'Every engagement. One view.'}</h1><p>{editing ? 'Keep the scope clear and the next step useful.' : 'The people, decisions, and details behind good delivery.'}</p></div>{!editing && <button className="primary" onClick={() => { setMessage(''); setEditing('new'); }}><Plus size={18} /> New engagement</button>}</header>
         {message && <div className="notice" role="status">{message}</div>}
         {editing ? <EngagementEditor key={editing === 'new' ? 'new' : editing.id} item={editing === 'new' ? newEngagement() : editing} onSave={save} onCancel={() => { setEditing(null); setMessage(''); }} busy={busy} /> : <>
