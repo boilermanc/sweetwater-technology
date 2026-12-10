@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import type { ClientData } from '../model.ts'
 import type {
   Decision,
@@ -173,6 +174,58 @@ async function getPilot(store: Store, id: string) {
   if (!data?.pilot) missing()
   return data
 }
+function insertPilot(store: Store, id: string, name: string, owner: Member, amount: number, grantId: string) {
+  return store.insert({
+    client: { id, name, contact: '', reviewer: '' },
+    studies: [],
+    revision: 1,
+    pilot: { owner, credits: amount, grants: [{ id: grantId, amount }], studies: [] },
+  })
+}
+function companyKey(name: string) {
+  return name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+function staffWorkspaceId(key: string, email: string, company: string) {
+  // A stable, opaque UUID lets all Trace workers converge on one insert for this customer.
+  const bytes = createHmac('sha256', key).update(JSON.stringify(['trace-staff-pilot', email, company])).digest()
+  bytes[6] = (bytes[6] & 0x0f) | 0x80
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = bytes.subarray(0, 16).toString('hex')
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
+}
+async function reuseStaffPilot(store: Store, id: string, company: string, email: string) {
+  for (let retry = 0; ; retry++) {
+    const data = await store.read(id)
+    if (!data?.pilot || data.pilot.owner.email !== email || companyKey(data.client.name) !== company)
+      throw new RequestError(409, 'A matching Trace workspace could not be confirmed.')
+    const { owner } = data.pilot
+    if (available(owner)) return { id, created: false }
+
+    // Refresh an expired unclaimed invitation without touching the original credit grant.
+    owner.expires = invited(email).expires
+    try {
+      await store.save(data, data.revision)
+      return { id, created: false }
+    } catch (error) {
+      if (retry || !(error instanceof RequestError) || error.status !== 409) throw error
+    }
+  }
+}
+export async function provisionStaffPilot(store: Store, input: Input, workspaceKey: string) {
+  const name = field(input.companyName, 'company name', 160)
+  const email = emailField(input.ownerEmail)
+  const amount = input.credits
+  if (amount !== 1 && amount !== 5) bad('Choose one or five workflows.')
+
+  const company = companyKey(name)
+  const matches = (await store.findPilotsByOwner(email)).filter((pilot) => companyKey(pilot.name) === company)
+  if (matches.length > 1) throw new RequestError(409, 'Multiple Trace workspaces match this company and owner.')
+  if (matches.length === 1) return reuseStaffPilot(store, matches[0].id, company, email)
+
+  const id = staffWorkspaceId(workspaceKey, email, company)
+  const created = await insertPilot(store, id, name, invited(email), amount, randomUUID())
+  return created ? { id, created } : reuseStaffPilot(store, id, company, email)
+}
 export async function provision(
   store: Store,
   id: string,
@@ -187,12 +240,7 @@ export async function provision(
   requestId = identifier(requestId)
   if (amount !== 1 && amount !== 5) bad('Choose one or five workflows.')
   const owner = invited(email)
-  await store.insert({
-    client: { id, name, contact: '', reviewer: '' },
-    studies: [],
-    revision: 1,
-    pilot: { owner, credits: amount, grants: [{ id: requestId, amount }], studies: [] },
-  })
+  await insertPilot(store, id, name, owner, amount, requestId)
   const data = await getPilot(store, id)
   const pilot = data.pilot!
   if (data.client.name !== name || pilot.owner.email !== email)

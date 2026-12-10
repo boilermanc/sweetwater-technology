@@ -16,7 +16,13 @@ For an offline customer journey, run `npm run dev:trace` and follow the printed 
 
 On the hosted service, server-side Trellis Auth verifies emailed codes. For both **Confirm signup** and **Magic link** in the shared Trellis Auth project, select the Trace subject and HTML only when `{{ if eq .RedirectTo "https://trace.sweetwater.technology/" }}` matches. Allowlist that exact URL. The Trace subject is **Your Sweetwater Trace sign-in code**. Use [the Trace email template](../../templates/auth/trace-email-code.html) for its body. Keep each existing subject and body in its own `{{ else }}` branch and close it with `{{ end }}`. The shared SMTP sender remains project-wide. Verify with a sample code before rollout. The owner and team enter the emailed code in the workspace where they requested it.
 
-Provision the business from the authorized host with its server-side `TRACE_TRELLIS_KEY`:
+In the Sweetwater staff portal, open **Trace workspaces**. Enter the company name and owner email, choose one or five workflow credits, and select **Create workspace**. Copy the private link and share it with the owner. The owner requests their own sign-in code from that link.
+
+When a company and owner already have a workspace, Trace returns its link and preserves the original grant. An expired invitation for an owner who has yet to sign in is renewed. Creating or reopening a workspace sends no email.
+
+The portal sends the signed-in staff member’s access token to Trace. Trace verifies the token and checks the same active membership and MFA policy as the portal against Trellis before provisioning. The hosting proxy must pass the Authorization header and allow OPTIONS requests from the Sweetwater website. The portal and Trace service are released separately. After both deployments finish, verify that the Trace endpoint accepts the portal preflight before testing the staff form.
+
+For host maintenance, provision the business from the authorized host with its server-side `TRACE_TRELLIS_KEY`:
 
 ```sh
 node --experimental-strip-types apps/trace/server/provision.ts WORKSPACE_UUID "Business name" OWNER_EMAIL 5 GRANT_UUID

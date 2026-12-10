@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { ClientData, Session, Study, Summary, Workspace } from '../model.ts'
 import { bad, changeStudy, createStudy, missing, RequestError } from './actions.ts'
 import { conflict, type Store } from './store.ts'
-import { pilotRequest, type PilotAuth } from './pilot.ts'
+import { pilotRequest, provisionStaffPilot, type PilotAuth } from './pilot.ts'
 import type { GenerateInterview } from './interview.ts'
 
 const token = () => randomBytes(32).toString('base64url')
@@ -13,13 +13,13 @@ function send(res: ServerResponse, status: number, value: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json' })
   res.end(JSON.stringify(value))
 }
-async function body(req: IncomingMessage) {
+async function body(req: IncomingMessage, maxBytes = 1500000) {
   if (req.headers['content-type'] !== 'application/json') bad('Expected a JSON request.')
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 1500000) throw new RequestError(413, 'The file is too large.')
+    if (size > maxBytes) throw new RequestError(413, 'The file is too large.')
     chunks.push(chunk)
   }
   try {
@@ -69,7 +69,19 @@ function view(data: ClientData, study: Study, session: Session) {
     },
   }
 }
-export function makeServer(store: Store, dist: string, pilotAuth?: PilotAuth, generateInterview?: GenerateInterview) {
+interface StaffPilots {
+  allowedOrigin: string
+  workspaceOrigin: string
+  workspaceKey: string
+  verifyStaff(token: string): Promise<boolean>
+}
+export function makeServer(
+  store: Store,
+  dist: string,
+  pilotAuth?: PilotAuth,
+  generateInterview?: GenerateInterview,
+  staffPilots?: StaffPilots,
+) {
   const sessions = new Map<string, Session>()
   const facilitators = { Clint: token(), Sheree: token() }
   for (const [name, access] of Object.entries(facilitators)) {
@@ -99,6 +111,27 @@ export function makeServer(store: Store, dist: string, pilotAuth?: PilotAuth, ge
         res.writeHead(200, { 'Content-Type': asset ? types[asset[2]] : 'text/html; charset=utf-8' })
         res.end(req.method === 'HEAD' ? undefined : content)
         return
+      }
+      if (path === '/api/staff/pilots') {
+        if (!staffPilots) missing()
+        res.setHeader('Vary', 'Origin')
+        if (req.headers.origin !== staffPilots.allowedOrigin)
+          throw new RequestError(403, 'Use the Sweetwater staff portal to create a Trace workspace.')
+        res.setHeader('Access-Control-Allow-Origin', staffPilots.allowedOrigin)
+        if (req.method === 'OPTIONS') {
+          res.setHeader('Access-Control-Allow-Methods', 'POST')
+          res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+          res.writeHead(204)
+          return res.end()
+        }
+        if (req.method !== 'POST') missing()
+        const bearer = req.headers.authorization?.match(/^Bearer ([\w.-]+)$/)?.[1]
+        if (!bearer) throw new RequestError(401, 'Sign in to the Sweetwater staff portal.')
+        if (!(await staffPilots.verifyStaff(bearer)))
+          throw new RequestError(403, 'Only active Sweetwater staff can create a Trace workspace.')
+        const { id, created } = await provisionStaffPilot(store, await body(req, 4096), staffPilots.workspaceKey)
+        const workspaceUrl = new URL('/pilot/' + encodeURIComponent(id), staffPilots.workspaceOrigin).href
+        return send(res, created ? 201 : 200, { workspaceUrl, created })
       }
       if (path.startsWith('/api/pilot/')) {
         if (!pilotAuth) missing()

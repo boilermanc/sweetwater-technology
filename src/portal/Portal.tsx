@@ -12,6 +12,7 @@ import EmailLogin from './EmailLogin';
 const SignalScout = lazy(() => import('./signalscout/SignalScout'));
 const ClientWorkspace = lazy(() => import('./ClientWorkspace'));
 const ClientAccess = lazy(() => import('./ClientAccess'));
+const TraceWorkspaces = lazy(() => import('./TraceWorkspaces'));
 
 const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 type Draft = Omit<Engagement, 'id' | 'updated_at'>;
@@ -19,6 +20,7 @@ type Draft = Omit<Engagement, 'id' | 'updated_at'>;
 export default function Portal() {
   const [access, setAccess] = useState<'loading' | 'login' | 'denied' | 'mfa' | 'member' | 'client'>(portalClient ? 'loading' : 'login');
   const [showClients, setShowClients] = useState(false);
+  const [showTraceWorkspaces, setShowTraceWorkspaces] = useState(false);
   const [identity, setIdentity] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,6 +70,7 @@ export default function Portal() {
 
   async function signOut() {
     setItems([]); setEditing(null); setAccess('login'); setMessage('');
+    setShowTraceWorkspaces(false);
     try {
       const result = await portalClient?.auth.signOut();
       if (result?.error) setMessage('Sign-out could not be confirmed. Close this browser and try again when connected.');
@@ -101,8 +104,18 @@ export default function Portal() {
   if (access === 'member' && showScout) return <Suspense fallback={<main role="status">Loading SignalScout…</main>}><SignalScout onBack={() => setShowScout(false)} onSignOut={() => void signOut()} /></Suspense>;
 
   if (access === 'client') return <Suspense fallback={<main role="status">Loading your projects…</main>}><ClientWorkspace onSignOut={() => void signOut()} /></Suspense>;
+  if (access === 'member' && showTraceWorkspaces) return <Suspense fallback={<main role="status">Loading Trace workspaces…</main>}><TraceWorkspaces onBack={() => setShowTraceWorkspaces(false)} /></Suspense>;
   if (access === 'member' && showClients) return <Suspense fallback={<main role="status">Loading client access…</main>}><ClientAccess onBack={() => setShowClients(false)} /></Suspense>;
-  if (access === 'member' && !showRecords) return <SavedDiscovery onClients={() => setShowClients(true)} onScout={() => setShowScout(true)} onSignOut={() => void signOut()} onRecords={() => setShowRecords(true)} onChanged={item => setItems(current => [item, ...current.filter(other => other.id !== item.id)])} />;
+  if (access === 'member' && !showRecords) return (
+    <SavedDiscovery
+      onClients={() => setShowClients(true)}
+      onTrace={() => setShowTraceWorkspaces(true)}
+      onScout={() => setShowScout(true)}
+      onSignOut={() => void signOut()}
+      onRecords={() => setShowRecords(true)}
+      onChanged={item => setItems(current => [item, ...current.filter(other => other.id !== item.id)])}
+    />
+  );
 
   return <div className="sw-portal">
     {access !== 'member' ? <>
