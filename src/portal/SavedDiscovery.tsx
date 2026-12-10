@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, ClipboardList, LogOut, Plus, Radar } from 'lucide-react';
 import { SweetwaterLogo } from '../components/SweetwaterLogo';
 import { portalClient } from './client';
@@ -29,21 +29,40 @@ export default function SavedDiscovery({ clients, onClients, onTrace, onRecords,
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
 
+  const activeRefresh = useRef<AbortController | null>(null);
+
+  const cancelRefresh = useCallback(() => {
+    const request = activeRefresh.current;
+    activeRefresh.current = null;
+    request?.abort();
+  }, []);
+
   const refresh = useCallback(async () => {
+    cancelRefresh();
+    const request = new AbortController();
+    activeRefresh.current = request;
     setLoading(true);
     setError('');
     try {
-      const result = await portalClient!.from('sw_portal_engagements').select('*').order('updated_at', { ascending: false });
+      const result = await portalClient!.from('sw_portal_engagements').select('*')
+        .order('updated_at', { ascending: false }).abortSignal(request.signal);
+      if (request.signal.aborted) return;
       if (result.error) throw result.error;
       onRefreshed(result.data as SavedClient[]);
     } catch {
-      setError('Could not refresh engagements. Check your connection and try again.');
+      if (!request.signal.aborted) setError('Could not refresh engagements. Check your connection and try again.');
     } finally {
-      setLoading(false);
+      if (activeRefresh.current === request) {
+        activeRefresh.current = null;
+        setLoading(false);
+      }
     }
-  }, [onRefreshed]);
+  }, [cancelRefresh, onRefreshed]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    return cancelRefresh;
+  }, [refresh, cancelRefresh]);
 
   async function saveAnswers(answers: Answers) {
     if (!answers.client?.trim()) throw new Error('Add the client’s name before saving.');
@@ -54,6 +73,8 @@ export default function SavedDiscovery({ clients, onClients, onTrace, onRecords,
       ? await portalClient!.from('sw_portal_engagements').update(changes).eq('id', selected.id).eq('updated_at', selected.updated_at).select().maybeSingle()
       : await portalClient!.from('sw_portal_engagements').insert({ ...newEngagement(), ...changes, id: draftId!, workflow: answers.goal || 'Guided discovery' }).select().single();
     if (result.error || !result.data) throw new Error('Save could not be confirmed. Someone may have edited this client, or your connection or access changed. Your answers are still here. Copy any unsaved notes, then return to Saved clients and reopen the latest version.');
+    cancelRefresh();
+    setLoading(false);
     setSelected(result.data as SavedClient);
     onChanged(result.data as SavedClient);
   }
