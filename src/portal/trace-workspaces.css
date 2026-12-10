@@ -1,0 +1,38 @@
+.trace-workspaces {
+  max-width: 720px;
+}
+
+.trace-workspace-result {
+  display: grid;
+  gap: 14px;
+  padding: 26px;
+}
+
+.trace-workspace-result h2 {
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.trace-workspace-result p {
+  color: #475569;
+  font-size: 14px;
+}
+
+.trace-workspace-result .secondary {
+  justify-self: start;
+}
+
+.trace-workspace-result [role="status"] {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .trace-workspace-header {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .trace-workspace-result {
+    padding: 20px;
+  }
+}

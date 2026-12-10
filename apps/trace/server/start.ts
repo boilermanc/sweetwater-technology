@@ -6,6 +6,7 @@ import { makeServer } from './http.ts'
 import { fileStore, trellisStore } from './store.ts'
 import { localPilotAuth, trellisPilotAuth } from './pilot-auth.ts'
 import { provision } from './pilot.ts'
+import { trellisStaffVerifier } from './staff-auth.ts'
 
 const port = Number(process.env.TRACE_PORT ?? 4186)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid Trace port.')
@@ -14,13 +15,14 @@ const demo = process.argv.includes('--demo')
 const origin = demo ? localOrigin : (process.env.TRACE_ORIGIN ?? 'https://trace.sweetwater.technology')
 if (origin !== localOrigin && origin !== 'https://trace.sweetwater.technology')
   throw new Error('Choose the local preview or the Trace subdomain as TRACE_ORIGIN.')
+const trellisKey = process.env.TRACE_TRELLIS_KEY ?? ''
 const store = demo
   ? fileStore(fileURLToPath(new URL('../.trace-' + port + '.local/', import.meta.url)))
-  : trellisStore(process.env.TRACE_TRELLIS_KEY ?? '')
+  : trellisStore(trellisKey)
 if (!demo && !(await store.listIds()).length)
   throw new Error('Trellis has no Trace studies. Seed the fictional clients during activation.')
 const directory = await mkdtemp(join(tmpdir(), 'sweetwater-trace-'))
-const pilotAuth = demo ? localPilotAuth(directory) : trellisPilotAuth(process.env.TRACE_TRELLIS_KEY ?? '')
+const pilotAuth = demo ? localPilotAuth(directory) : trellisPilotAuth(trellisKey)
 if (demo) {
   const id = '69a24648-5752-47a7-b6eb-ad8e25a00011'
   await provision(
@@ -44,6 +46,13 @@ const { server, facilitators } = makeServer(
   store,
   fileURLToPath(new URL('../dist/', import.meta.url)),
   pilotAuth,
+  undefined,
+  demo ? undefined : {
+    allowedOrigin: 'https://sweetwater.technology',
+    workspaceOrigin: origin,
+    workspaceKey: trellisKey,
+    verifyStaff: trellisStaffVerifier(trellisKey),
+  },
 )
 server.listen(port, '127.0.0.1', async () => {
   // Keep the local facilitator capability out of console output, the repository and browser history.

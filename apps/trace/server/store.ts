@@ -7,7 +7,8 @@ import { fixtures } from './fixtures.ts'
 import { RequestError } from './actions.ts'
 
 export interface Store {
-  insert(data: ClientData): Promise<void>
+  insert(data: ClientData): Promise<boolean>
+  findPilotsByOwner(email: string): Promise<{ id: string; name: string }[]>
   listIds(): Promise<string[]>
   read(clientId: string): Promise<ClientData | undefined>
   save(data: ClientData, expected: number): Promise<void>
@@ -35,9 +36,17 @@ export function fileStore(directory: string): Store {
   }
   return {
     insert(data) {
+      let created = false
       return update((rows) => {
-        if (!rows.some((row) => row.client.id === data.client.id)) rows.push(data)
-      })
+        if (rows.some((row) => row.client.id === data.client.id)) return
+        rows.push(data)
+        created = true
+      }).then(() => created)
+    },
+    async findPilotsByOwner(email) {
+      return (await read())
+        .filter((row) => row.pilot?.owner.email === email)
+        .map(({ client: { id, name } }) => ({ id, name }))
     },
     async listIds() {
       return (await read()).map((row) => row.client.id)
@@ -65,11 +74,21 @@ export function trellisStore(secret: string, transport: typeof fetch = fetch) {
   const table = () => db.from('sw_trace_clients')
   const store: Store & { seedFictionalClients(): Promise<void> } = {
     async insert({ client, studies, pilot }) {
-      const { error } = await table().upsert([{ id: client.id, payload: { client, studies, pilot } }], {
-        onConflict: 'id',
-        ignoreDuplicates: true,
-      })
+      const { data, error } = await table()
+        .upsert([{ id: client.id, payload: { client, studies, pilot } }], {
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        })
+        .select('id')
       if (error) throw error
+      return !!data?.length
+    },
+    async findPilotsByOwner(email) {
+      const { data, error } = await table()
+        .select('id,name:payload->client->>name')
+        .eq('payload->pilot->owner->>email', email)
+      if (error) throw error
+      return (data ?? []) as { id: string; name: string }[]
     },
     async listIds() {
       const { data, error } = await table().select('id')
