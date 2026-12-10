@@ -3,12 +3,31 @@ import { readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import type { ClientData } from '../model.ts'
+import type { StaffPilotOverview, StaffPilotStatus } from '../pilot-model.ts'
 import { fixtures } from './fixtures.ts'
 import { RequestError } from './actions.ts'
+
+type PilotOverviewProjection = {
+  id: string
+  name: string
+  credits: number
+  ownerId: string | null
+  expires: number
+  firstStudy: string | null
+}
+
+function pilotOverview(row: PilotOverviewProjection, now: number): StaffPilotOverview {
+  let status: StaffPilotStatus
+  if (row.firstStudy) status = 'workflow-started'
+  else if (row.ownerId) status = 'signed-in'
+  else status = row.expires > now ? 'invited' : 'invite-expired'
+  return { workspaceId: row.id, companyName: row.name, credits: row.credits, status }
+}
 
 export interface Store {
   insert(data: ClientData): Promise<boolean>
   findPilotsByOwner(email: string): Promise<{ id: string; name: string }[]>
+  listPilotOverview(offset: number, limit: number): Promise<StaffPilotOverview[]>
   listIds(): Promise<string[]>
   read(clientId: string): Promise<ClientData | undefined>
   save(data: ClientData, expected: number): Promise<void>
@@ -47,6 +66,21 @@ export function fileStore(directory: string): Store {
       return (await read())
         .filter((row) => row.pilot?.owner.email === email)
         .map(({ client: { id, name } }) => ({ id, name }))
+    },
+    async listPilotOverview(offset, limit) {
+      const now = Date.now()
+      return (await read())
+        .flatMap(({ client, pilot }) => pilot ? [{
+          id: client.id,
+          name: client.name,
+          credits: pilot.credits,
+          ownerId: pilot.owner.uid ?? null,
+          expires: pilot.owner.expires,
+          firstStudy: pilot.studies[0]?.id ?? null,
+        }] : [])
+        .sort((a, b) => b.expires - a.expires || a.id.localeCompare(b.id))
+        .slice(offset, offset + limit)
+        .map((row) => pilotOverview(row, now))
     },
     async listIds() {
       return (await read()).map((row) => row.client.id)
@@ -89,6 +123,25 @@ export function trellisStore(secret: string, transport: typeof fetch = fetch) {
         .eq('payload->pilot->owner->>email', email)
       if (error) throw error
       return (data ?? []) as { id: string; name: string }[]
+    },
+    async listPilotOverview(offset, limit) {
+      // Select presence and counts only. No owner or workflow details reach the portal.
+      const { data, error } = await table()
+        .select([
+          'id',
+          'name:payload->client->>name',
+          'credits:payload->pilot->credits',
+          'ownerId:payload->pilot->owner->>uid',
+          'expires:payload->pilot->owner->expires',
+          'firstStudy:payload->pilot->studies->0->>id',
+        ].join(','))
+        .not('payload->pilot->owner->>email', 'is', null)
+        .order('payload->pilot->owner->expires', { ascending: false })
+        .order('id')
+        .range(offset, offset + limit - 1)
+      if (error) throw error
+      const now = Date.now()
+      return ((data ?? []) as unknown as PilotOverviewProjection[]).map((row) => pilotOverview(row, now))
     },
     async listIds() {
       const { data, error } = await table().select('id')

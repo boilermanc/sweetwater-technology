@@ -36,3 +36,13 @@
     padding: 20px;
   }
 }
+.trace-credit-target h2 {
+  font-size: 20px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.trace-credit-target p {
+  color: #475569;
+  overflow-wrap: anywhere;
+}

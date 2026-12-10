@@ -162,3 +162,102 @@ test('Trellis uses an owner-filtered lookup and returns whether an insert won th
   assert.equal(await store.insert(data), false)
   assert.deepEqual(await store.findPilotsByOwner(owner.email), [{ id, name }])
 })
+
+test('staff can look up and grant ten credits to an existing workspace exactly once', async (t) => {
+  const { endpoint, store, submit } = await setup(t)
+  const creation = await (await submit(customer)).json()
+  const workspaceId = new URL(creation.workspaceUrl).pathname.split('/').pop()
+  const before = await store.read(workspaceId)
+  const staffPost = (suffix, payload, token = 'staff-token', origin = portal) => fetch(endpoint + suffix, {
+    method: 'POST',
+    headers: { Origin: origin, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const lookup = { companyName: ' NORTH  street painting ', ownerEmail: 'OWNER@example.test' }
+  assert.equal((await staffPost('/lookup', lookup, 'customer-token')).status, 403)
+  assert.equal((await staffPost('/lookup', { ...lookup, companyName: 'Another company' })).status, 404)
+  const matched = await staffPost('/lookup', lookup)
+  assert.equal(matched.status, 200)
+  const summary = { workspaceId, companyName: customer.companyName, ownerEmail: customer.ownerEmail, credits: 1 }
+  assert.deepEqual(await matched.json(), summary)
+  assert.deepEqual(await store.read(workspaceId), before)
+
+  const grant = { workspaceId, ownerEmail: customer.ownerEmail, credits: 10, grantId: randomUUID() }
+  assert.equal((await staffPost('/credits', grant, 'staff-token', 'https://other.example.test')).status, 403)
+  assert.equal((await staffPost('/credits', grant, 'customer-token')).status, 403)
+  assert.equal((await staffPost('/credits', { ...grant, ownerEmail: 'other@example.test' })).status, 409)
+  assert.equal((await staffPost('/credits', { ...grant, credits: 11 })).status, 400)
+  assert.equal((await staffPost('/credits', { ...grant, workspaceId: randomUUID() })).status, 404)
+  assert.deepEqual(await store.read(workspaceId), before)
+
+  const responses = await Promise.all([staffPost('/credits', grant), staffPost('/credits', grant)])
+  assert.ok(responses.every(response => response.status === 200))
+  const receipts = await Promise.all(responses.map(response => response.json()))
+  assert.deepEqual(receipts.map(receipt => receipt.added).sort(), [false, true])
+  assert.deepEqual(receipts[0], { ...summary, credits: 11, added: receipts[0].added })
+  assert.deepEqual(receipts[1], { ...summary, credits: 11, added: receipts[1].added })
+  assert.equal((await staffPost('/credits', { ...grant, credits: 5 })).status, 400)
+  const after = await store.read(workspaceId)
+  assert.equal(after.revision, before.revision + 1)
+  assert.deepEqual(after.pilot.grants, [...before.pilot.grants, { id: grant.grantId, amount: 10 }])
+  assert.deepEqual(after.pilot.owner, before.pilot.owner)
+  assert.deepEqual(after.pilot.studies, before.pilot.studies)
+  assert.equal(after.pilot.credits, 11)
+  assert.deepEqual(await store.findPilotsByOwner(customer.ownerEmail), [{ id: workspaceId, name: customer.companyName }])
+})
+
+test('staff overview pages expose status and credits while leaving private pilot data in Trace', async (t) => {
+  const { endpoint, store } = await setup(t)
+  const expected = ['workflow-started', 'signed-in', 'invited', 'invited', 'invited', 'invite-expired']
+  const now = Date.now()
+  for (const [index, status] of expected.entries()) {
+    const workspaceId = randomUUID()
+    await provision(store, workspaceId, 'Overview fixture ' + index, 'owner' + index + '@example.test', 5, randomUUID())
+    const row = await store.read(workspaceId)
+    row.pilot.owner.expires = status === 'invite-expired' ? now - 1 : now + 60000 - index
+    if (status === 'signed-in' || status === 'workflow-started') row.pilot.owner.uid = randomUUID()
+    if (status === 'workflow-started') {
+      row.pilot.studies.push({ id: randomUUID(), name: 'Private workflow', start: 'Private details' })
+      row.pilot.credits = 4
+    }
+    await store.save(row, row.revision)
+  }
+
+  const url = endpoint + '/overview'
+  const headers = { Origin: portal, Authorization: 'Bearer staff-token' }
+  assert.equal((await fetch(url, { headers: { Origin: portal } })).status, 401)
+  assert.equal((await fetch(url, { headers: { ...headers, Authorization: 'Bearer customer-token' } })).status, 403)
+  assert.equal((await fetch(url, { headers: { ...headers, Origin: 'https://other.example.test' } })).status, 403)
+  assert.equal((await fetch(url + '?page=-1', { headers })).status, 400)
+  const preflight = await fetch(url, { method: 'OPTIONS', headers: { Origin: portal } })
+  assert.equal(preflight.status, 204)
+  assert.equal(preflight.headers.get('Access-Control-Allow-Methods'), 'GET')
+
+  const first = await fetch(url, { headers })
+  assert.equal(first.status, 200)
+  assert.equal(first.headers.get('Cache-Control'), 'no-store')
+  const page = await first.json()
+  assert.equal(page.hasMore, true)
+  assert.deepEqual(page.pilots.map(row => row.status), expected.slice(0, 5))
+  assert.deepEqual(page.pilots.map(row => row.credits), [4, 5, 5, 5, 5])
+  assert.deepEqual(Object.keys(page.pilots[0]).sort(), ['companyName', 'credits', 'status', 'workspaceId'])
+  const last = await (await fetch(url + '?page=1', { headers })).json()
+  assert.equal(last.hasMore, false)
+  assert.deepEqual(last.pilots.map(row => row.status), ['invite-expired'])
+  assert.equal((await store.read(page.pilots[0].workspaceId)).revision, 2)
+})
+
+test('Trellis overview selects and pages only the required pilot metadata', async () => {
+  const id = randomUUID()
+  const store = trellisStore('test-server-key', async (input) => {
+    const url = new URL(input)
+    assert.equal(url.pathname, '/rest/v1/sw_trace_clients')
+    assert.equal(url.searchParams.get('select'), 'id,name:payload->client->>name,credits:payload->pilot->credits,ownerId:payload->pilot->owner->>uid,expires:payload->pilot->owner->expires,firstStudy:payload->pilot->studies->0->>id')
+    assert.equal(url.searchParams.get('payload->pilot->owner->>email'), 'not.is.null')
+    assert.equal(url.searchParams.get('order'), 'payload->pilot->owner->expires.desc,id.asc')
+    assert.equal(url.searchParams.get('offset'), '5')
+    assert.equal(url.searchParams.get('limit'), '6')
+    return Response.json([{ id, name: 'Fixture', credits: 0, ownerId: randomUUID(), expires: 1, firstStudy: randomUUID() }])
+  })
+  assert.deepEqual(await store.listPilotOverview(5, 6), [{ workspaceId: id, companyName: 'Fixture', credits: 0, status: 'workflow-started' }])
+})

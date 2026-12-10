@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { ClientData, Session, Study, Summary, Workspace } from '../model.ts'
 import { bad, changeStudy, createStudy, missing, RequestError } from './actions.ts'
 import { conflict, type Store } from './store.ts'
-import { pilotRequest, provisionStaffPilot, type PilotAuth } from './pilot.ts'
+import { addStaffPilotCredits, lookupStaffPilot, pilotRequest, provisionStaffPilot, type PilotAuth } from './pilot.ts'
 import type { GenerateInterview } from './interview.ts'
 
 const token = () => randomBytes(32).toString('base64url')
@@ -112,24 +112,37 @@ export function makeServer(
         res.end(req.method === 'HEAD' ? undefined : content)
         return
       }
-      if (path === '/api/staff/pilots') {
+      const pilotOverview = path === '/api/staff/pilots/overview'
+      if (pilotOverview || path === '/api/staff/pilots' || path === '/api/staff/pilots/lookup' || path === '/api/staff/pilots/credits') {
         if (!staffPilots) missing()
         res.setHeader('Vary', 'Origin')
         if (req.headers.origin !== staffPilots.allowedOrigin)
-          throw new RequestError(403, 'Use the Sweetwater staff portal to create a Trace workspace.')
+          throw new RequestError(403, 'Use the Sweetwater staff portal to manage Trace workspaces.')
         res.setHeader('Access-Control-Allow-Origin', staffPilots.allowedOrigin)
         if (req.method === 'OPTIONS') {
-          res.setHeader('Access-Control-Allow-Methods', 'POST')
+          res.setHeader('Access-Control-Allow-Methods', pilotOverview ? 'GET' : 'POST')
           res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
           res.writeHead(204)
           return res.end()
         }
-        if (req.method !== 'POST') missing()
+        if (req.method !== (pilotOverview ? 'GET' : 'POST')) missing()
         const bearer = req.headers.authorization?.match(/^Bearer ([\w.-]+)$/)?.[1]
         if (!bearer) throw new RequestError(401, 'Sign in to the Sweetwater staff portal.')
         if (!(await staffPilots.verifyStaff(bearer)))
-          throw new RequestError(403, 'Only active Sweetwater staff can create a Trace workspace.')
-        const { id, created } = await provisionStaffPilot(store, await body(req, 4096), staffPilots.workspaceKey)
+          throw new RequestError(403, 'Only active Sweetwater staff can manage Trace workspaces.')
+        if (pilotOverview) {
+          const params = new URLSearchParams((req.url ?? '').split('?')[1])
+          const rawPage = params.get('page') ?? '0'
+          if (!/^\d{1,3}$/.test(rawPage)) bad('Invalid Trace pilot page.')
+          const page = Number(rawPage)
+          const pageSize = 5
+          const rows = await store.listPilotOverview(page * pageSize, pageSize + 1)
+          return send(res, 200, { pilots: rows.slice(0, pageSize), hasMore: rows.length > pageSize })
+        }
+        const input = await body(req, 4096)
+        if (path === '/api/staff/pilots/lookup') return send(res, 200, await lookupStaffPilot(store, input))
+        if (path === '/api/staff/pilots/credits') return send(res, 200, await addStaffPilotCredits(store, input))
+        const { id, created } = await provisionStaffPilot(store, input, staffPilots.workspaceKey)
         const workspaceUrl = new URL('/pilot/' + encodeURIComponent(id), staffPilots.workspaceOrigin).href
         return send(res, created ? 201 : 200, { workspaceUrl, created })
       }

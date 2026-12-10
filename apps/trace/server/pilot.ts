@@ -211,6 +211,61 @@ async function reuseStaffPilot(store: Store, id: string, company: string, email:
     }
   }
 }
+async function findStaffPilotId(store: Store, company: string, email: string) {
+  const matches = (await store.findPilotsByOwner(email)).filter((pilot) => companyKey(pilot.name) === company)
+  if (matches.length > 1) throw new RequestError(409, 'Multiple Trace workspaces match this company and owner.')
+  return matches[0]?.id
+}
+function staffPilotSummary(data: ClientData) {
+  return {
+    workspaceId: data.client.id,
+    companyName: data.client.name,
+    ownerEmail: data.pilot!.owner.email,
+    credits: data.pilot!.credits,
+  }
+}
+export async function lookupStaffPilot(store: Store, input: Input) {
+  const company = companyKey(field(input.companyName, 'company name', 160))
+  const email = emailField(input.ownerEmail)
+  const id = await findStaffPilotId(store, company, email)
+  if (!id) throw new RequestError(404, 'No Trace workspace matched this company and owner.')
+  const data = await getPilot(store, id)
+  if (data.pilot!.owner.email !== email || companyKey(data.client.name) !== company)
+    throw new RequestError(409, 'The Trace workspace changed. Find it again before continuing.')
+  return staffPilotSummary(data)
+}
+function applyGrant(pilot: Pilot, id: string, amount: number) {
+  const grant = pilot.grants.find((item) => item.id === id)
+  if (grant) {
+    if (grant.amount !== amount) bad('This grant was already used for a different number of credits.')
+    return false
+  }
+  pilot.grants.push({ id, amount })
+  pilot.credits += amount
+  return true
+}
+export async function addStaffPilotCredits(store: Store, input: Input) {
+  const id = identifier(input.workspaceId)
+  const grantId = identifier(input.grantId)
+  const email = emailField(input.ownerEmail)
+  const amount = input.credits
+  if (amount !== 1 && amount !== 5 && amount !== 10) bad('Choose 1, 5, or 10 credits.')
+
+  for (let retry = 0; ; retry++) {
+    const data = await getPilot(store, id)
+    const pilot = data.pilot!
+    if (pilot.owner.email !== email)
+      throw new RequestError(409, 'The Trace workspace owner changed. Find it again before continuing.')
+    const added = applyGrant(pilot, grantId, amount)
+    if (!added) return { ...staffPilotSummary(data), added }
+    try {
+      await store.save(data, data.revision)
+      return { ...staffPilotSummary(data), added }
+    } catch (error) {
+      if (retry >= 2 || !(error instanceof RequestError) || error.status !== 409) throw error
+    }
+  }
+}
 export async function provisionStaffPilot(store: Store, input: Input, workspaceKey: string) {
   const name = field(input.companyName, 'company name', 160)
   const email = emailField(input.ownerEmail)
@@ -218,9 +273,8 @@ export async function provisionStaffPilot(store: Store, input: Input, workspaceK
   if (amount !== 1 && amount !== 5) bad('Choose one or five workflows.')
 
   const company = companyKey(name)
-  const matches = (await store.findPilotsByOwner(email)).filter((pilot) => companyKey(pilot.name) === company)
-  if (matches.length > 1) throw new RequestError(409, 'Multiple Trace workspaces match this company and owner.')
-  if (matches.length === 1) return reuseStaffPilot(store, matches[0].id, company, email)
+  const existingId = await findStaffPilotId(store, company, email)
+  if (existingId) return reuseStaffPilot(store, existingId, company, email)
 
   const id = staffWorkspaceId(workspaceKey, email, company)
   const created = await insertPilot(store, id, name, invited(email), amount, randomUUID())
@@ -245,15 +299,10 @@ export async function provision(
   const pilot = data.pilot!
   if (data.client.name !== name || pilot.owner.email !== email)
     bad('This workspace has different owner or business details.')
-  const grant = pilot.grants.find((g) => g.id === requestId)
-  if (grant && grant.amount !== amount) bad('This grant was already used for a different package.')
-  if (!grant) {
-    pilot.credits += amount
-    pilot.grants.push({ id: requestId, amount })
-  }
+  const added = applyGrant(pilot, requestId, amount)
   // Resending an expired owner invitation with the original grant does not allocate more credits.
   if (!available(pilot.owner)) pilot.owner.expires = owner.expires
-  else if (grant) return
+  else if (!added) return
   await store.save(data, data.revision)
 }
 function changeStudy(study: PilotStudy, access: PilotRole, email: string, input: Input) {
