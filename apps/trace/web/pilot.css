@@ -51,17 +51,13 @@
 .pilot-card dd { margin: 2px 0 16px; white-space: pre-line; }
 .pilot-app blockquote { margin: 0; font-size: .96rem; white-space: pre-line; background: #f7f6f1; padding: 12px 14px; border-left: 3px solid #bbbab5; }
 .pilot-comparison { align-items: stretch; overflow: hidden; gap: 0; }
-.pilot-map { background-color: #f3f2ed; background-image: radial-gradient(#dddcd7 1px, transparent 1px); background-size: 16px 16px; }
-.pilot-path { margin: 29px auto; max-width: 305px; display: flex; flex-direction: column; align-items: stretch; }
-.pilot-path > * { position: relative; align-self: flex-start; }
-.pilot-path > * + * { margin-top: 24px; }
-.pilot-path > * + *::before { content: ''; position: absolute; left: 17px; height: 24px; border-left: 1px solid #a8a7a2; bottom: calc(100% + 1px); }
-.pilot-terminal { padding: 8px 13px; font-size: .85rem; font-weight: 600; color: #4e4d48; background: #e9e8e3; border: 1px solid #cecdc8; border-radius: 7px; overflow-wrap: anywhere; }
-.pilot-path button { position: relative; color: #464540; text-align: left; justify-content: flex-start; max-width: 100%; overflow-wrap: anywhere; }
-.pilot-path button svg { flex-shrink: 0; }
-.pilot-path button[aria-pressed='true'] { border-color: #71706b; box-shadow: 0 0 0 2px #d6d5d0; color: #42413c; }
-.pilot-path .pilot-branch { margin-left: 24px; max-width: calc(100% - 24px); }
-.pilot-branch::before { width: 24px; border-bottom: 1px solid #a8a7a2; transform: translateX(-24px); }
+.pilot-map { background: #f6f5f0; }
+.pilot-map > p, .pilot-inspector > h2 { margin-block: 10px 18px; }
+.pilot-map > button { margin: 0 8px 8px 0; }
+.pilot-evidence figure { padding: 14px; background: white; border: 1px solid #deddd6; }
+.pilot-evidence figure p { margin-top: 6px; white-space: pre-line; }
+.pilot-inspector details[open] > label { margin-top: 14px; }
+.pilot-inspector summary { cursor: pointer; font-weight: 600; }
 .pilot-evidence { display: grid; gap: 10px; margin-block: 18px; }
 .pilot-evidence figure { margin: 0; }
 .pilot-evidence figcaption { margin-bottom: 3px; overflow-wrap: anywhere; }
@@ -85,11 +81,13 @@
   .pilot-nav button { padding: 7px; }
   .pilot-nav button svg { display: none; }
   .pilot-map { border-bottom: 1px solid #dbdad5; }
-  .pilot-path { margin-block: 18px 0; }
 }
+.pilot-print-title { display: none; }
 @media print {
+  .pilot-print-title { display: block; }
   .pilot-app, .pilot-playbook { background: white; }
-  .pilot-app .topbar, .pilot-app .skip, .pilot-back, .pilot-nav, .pilot-version, .pilot-no-print, .pilot-feedback, .pilot-publish { display: none !important; }
+  .pilot-app .topbar, .pilot-app .skip, .pilot-back, .pilot-nav, .pilot-version, .pilot-no-print, .pilot-feedback, .pilot-publish,
+  .pilot-sources, .pilot-unsaved, .pilot-error, .pilot-note { display: none !important; }
   .pilot-app .frame { width: 100%; max-width: none; }
   .pilot-playbook { max-width: none; padding: 0; border: 0; }
   .pilot-instructions li, .pilot-callout { break-inside: avoid; }
@@ -121,14 +119,72 @@
 .pilot-app :is(textarea,input,select) { border-color:#bdbbb2; color:var(--ink); background:white; border-radius:2px; }
 .pilot-app :is(textarea,input)::placeholder { color:#78766d; }
 .pilot-app h1,.pilot-app h2 {font-weight:550; letter-spacing:-.055em;}
-.pilot-context,.pilot-tag,.pilot-credit,.pilot-version,.pilot-status {font-family:var(--trace-mono); font-size:.71rem; letter-spacing:.04em;}
+.pilot-context,.pilot-tag,.pilot-credit,.pilot-version,.pilot-status {font-family:var(--trace-mono); font-size:.82rem; letter-spacing:.015em;}
 .pilot-context {text-transform:uppercase; margin-bottom:8px;}
 .pilot-tag,.pilot-credit,.pilot-terminal,.pilot-callout,.pilot-preview,.pilot-note,.pilot-error,.pilot-gate-icon {border-radius:2px;}
 .pilot-app .pilot-nav button {border:0; border-bottom:2px solid transparent; border-radius:0;}
 .pilot-app .pilot-nav button[aria-current] {border-bottom-color:#24241f; color:#24241f; background:#e9e8e1;}
 .pilot-app .pilot-nav button:hover {background:#e8e7e0;}
 .pilot-app .pilot-text {border:0;}
-.pilot-app .pilot-path button[aria-pressed='true'] {border-color:#25251f; box-shadow:inset 3px 0 #25251f; color:var(--ink);}
-.pilot-app .pilot-branch {border-left:2px solid #956737;}
 .pilot-app .pilot-gate,.pilot-app .pilot-card,.pilot-app .pilot-study-link,.pilot-app .pilot-comparison {border-radius:3px;}
 .pilot-app .pilot-back {color:var(--muted);}
+
+.pilot-start-choice legend { font-size: .92rem; font-weight: 650; margin-bottom: 9px; }
+.pilot-form .pilot-start-choice { gap: 9px; }
+.pilot-start-choice label, .pilot-card .pilot-check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.pilot-start-choice label { padding: 13px; border: 1px solid var(--line); font-weight: 400; color: var(--muted); }
+.pilot-start-choice label:has(:checked) { border-color: var(--ink); background: #f6f5f0; }
+.pilot-start-choice strong { display: block; color: var(--ink); margin-bottom: 3px; }
+.pilot-app :is(.pilot-start-choice, .pilot-check) input { width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; flex: none; accent-color: var(--ink); }
+.pilot-option blockquote { margin-top: 8px; max-height: 200px; overflow-y: auto; }
+.pilot-guided { padding: 16px; background: #f6f5f0; }
+.pilot-guided button, .pilot-error button { margin-top: 12px; }
+.pilot-unsaved { display: block; color: #754513; font-weight: 600; margin-top: 10px; }
+.pilot-error { border-left: 3px solid #974822; }
+.pilot-note textarea { width: 100%; }
+.pilot-status { line-height: 1.5; }
+.pilot-app .pilot-workspace { margin-top: 20px; }
+@media (max-width: 620px) {
+  .pilot-app .pilot-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px; margin-bottom: 16px; border: 0; }
+  .pilot-app .pilot-nav button { width: 100%; padding-inline: 2px; border-bottom-color: var(--line); }
+  .pilot-app .pilot-nav button[aria-current] { border-bottom-color: var(--ink); }
+  .pilot-title { margin-bottom: 14px; gap: 5px; }
+  .pilot-app .pilot-form input, .pilot-app .pilot-form textarea, .pilot-app .pilot-form select { font-size: 16px; }
+  .pilot-app .pilot-workspace { margin-top: 14px; }
+}
+.pilot-app h3, .pilot-app strong, .pilot-app summary { overflow-wrap: anywhere; }
+@media screen { .pilot-playbook:has(.reading) .playbook-finish { display: none; } }
+.pilot-app .reading { padding: clamp(16px, 3vw, 26px); border-left: 3px solid var(--ink); background: #f6f5f0; }
+.reading > * + *, .reading-full > * + * { margin-top: 14px; }
+.reading h3 { font-weight: 550; font-size: clamp(1.3rem, 2vw, 1.75rem); line-height: 1.25; scroll-margin-top: 112px; }
+.reading .pilot-actions { margin-block: 22px 12px; }
+.reading .pilot-actions button { min-width: 84px; }
+.reading .pilot-callout { background: white; }
+.reading summary { cursor: pointer; }
+.reading p, .reading .pilot-callout { white-space: pre-line; }
+.reading-print { display: none; }
+@media print {
+  .reading-print { display: block; }
+  .reading { display: none; }
+}
+.pilot-version { min-width: 0; max-width: 100%; }
+.pilot-version select { min-width: 0; max-width: 100%; }
+@media screen and (max-width: 420px) {
+  .pilot-version { display: grid; width: 100%; }
+  .pilot-app .pilot-split, .pilot-app .pilot-comparison { grid-template-columns: minmax(0, 1fr); }
+}
+.pilot-preview-guide { grid-column: 1 / -1; }
+.pilot-preview-guide > p { margin-block: 10px; }
+.workbench .pilot-preview-guide { border-top: 1px solid var(--line); padding: 12px 16px; }
+.pilot-app .pilot-length { color: #8b391b; font-size: .9rem; font-weight: 500; }
+.pilot-app textarea[aria-invalid="true"] { border-color: #a44a24; }
+.pilot-app .pilot-coach, .pilot-exceptions {
+  border-left: 3px solid #98743d; background: #faf6ec; padding: 10px 13px; color: #493b22;
+  font-size: .92rem; line-height: 1.45;
+}
+.pilot-inspector details .pilot-coach, .pilot-example p { margin-top: 10px; }
+.pilot-example summary { cursor: pointer; font-weight: 600; }
+.pilot-example p { font-size: .93rem; }
+.pilot-exceptions > * + * { margin-top: 10px; }
+.pilot-exceptions ul { padding-left: 18px; white-space: pre-line; }
+.pilot-exceptions li + li { margin-top: 6px; }

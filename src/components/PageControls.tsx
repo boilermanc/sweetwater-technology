@@ -16,9 +16,10 @@ function hasPreviousSitePage() {
 
 const button = 'pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 text-sm font-bold text-blue-800 shadow-md hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:text-slate-500 disabled:hover:bg-white';
 
-export function PageControls({ fallbackHref, aboveLauncher = false, children }: {
+export function PageControls({ fallbackHref, aboveLauncher = false, inlineOnMobile = false, children }: {
   fallbackHref?: string;
   aboveLauncher?: boolean;
+  inlineOnMobile?: boolean;
   children?: ReactNode;
 }) {
   const [showTop, setShowTop] = useState(false);
@@ -57,8 +58,9 @@ export function PageControls({ fallbackHref, aboveLauncher = false, children }: 
     ? 'bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.25rem)]'
     : 'bottom-[max(1rem,env(safe-area-inset-bottom))]';
 
+  const position = inlineOnMobile ? 'max-lg:mx-5 max-lg:mb-8 lg:fixed' : 'fixed';
   return (
-    <div className={`pointer-events-none fixed right-4 z-40 flex flex-col items-end gap-2 ${bottom}`}>
+    <div className={`pointer-events-none right-4 z-40 flex flex-col items-end gap-2 ${position} ${bottom}`}>
       {children}
       <div className="flex items-center gap-2" role="group" aria-label="Page controls">
         <button type="button" aria-label="Back to previous page" disabled={!canGoBack && !fallbackHref} onClick={goBack} className={button}>

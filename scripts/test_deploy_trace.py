@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
+from unittest.mock import patch
 
 
 spec = importlib.util.spec_from_file_location("deploy_trace", Path(__file__).with_name("deploy-trace.py"))
@@ -93,8 +94,15 @@ class DeployTraceTest(unittest.TestCase):
             "interview-model.ts": "new interview model",
             "pilot-model.ts": "new pilot model",
             "company-website-model.ts": "new website research model",
-            "dist/index.html": '<script type="module" crossorigin src="/assets/index-updated.js"></script>',
-            "dist/assets/index-updated.js": "new asset",
+            "text-policy.ts": "new text policy",
+            "dist/index.html": ('<script type="module" crossorigin src="/assets/index-updated.js"></script>'
+                                '<link rel="stylesheet" href="/assets/index-updated.css">'),
+            "dist/assets/index-updated.js": 'const deps=["assets/Pilot-new.css"];import("./Pilot-new.js");',
+            "dist/assets/index-updated.css": "main { display: grid }",
+            "dist/assets/Pilot-new.js": 'import "./shared-new.js";',
+            "dist/assets/Pilot-new.css": "@font-face{src:url(/assets/Trace-new.woff2)}",
+            "dist/assets/shared-new.js": 'import "./index-updated.js";',
+            "dist/assets/Trace-new.woff2": "font fixture",
         }
         self.write_fixture(self.live, {**self.previous, **self.protected})
         (self.live / "tmp").mkdir()
@@ -138,14 +146,61 @@ class DeployTraceTest(unittest.TestCase):
     def test_identifies_the_trace_entry_on_a_cdn_served_page(self):
         beacon = '<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js"></script>'
         entry = '<script type="module" crossorigin src="/assets/index-updated.js"></script>'
-        self.assertEqual(release.parse_entry(beacon + entry), "/assets/index-updated.js")
+        self.assertEqual(release.parse_page(beacon + entry), ("/assets/index-updated.js", set()))
         versioned = beacon.replace("beacon.min.js", "beacon.min.js/v123456")
-        self.assertEqual(release.parse_entry(entry + versioned), "/assets/index-updated.js")
+        self.assertEqual(release.parse_page(entry + versioned), ("/assets/index-updated.js", set()))
         for invalid in (beacon, entry + entry, entry + entry.replace("updated", "old"),
                         entry + entry.replace(".js", ".js#second"), entry + entry.replace(".js", ".js?v=2"),
                         entry + beacon.replace("cloudflareinsights.com", "example.test")):
             with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
-                release.parse_entry(invalid)
+                release.parse_page(invalid)
+
+    def test_rejects_incomplete_build_before_staging(self):
+        for name, text in self.new.items():
+            if not name.startswith("dist/assets/"):
+                continue
+            with self.subTest(asset=name):
+                path = self.build / name
+                path.unlink()
+                with self.assertRaisesRegex(RuntimeError, "Missing or empty Trace asset"):
+                    release.release_paths(self.build)
+                path.write_text(text, encoding="utf-8")
+
+    def verify_fixture(self, replacements):
+        requested = set()
+        types = {".js": "application/javascript", ".css": "text/css", ".woff2": "font/woff2"}
+
+        def fetch(_opener, path):
+            requested.add(path)
+            if path in replacements:
+                return replacements[path]
+            if path == "/demo/map/":
+                return 200, "text/html", self.new["dist/index.html"].encode()
+            if path == "/api/workspace":
+                return 401, "application/json", b"{}"
+            return 200, types[Path(path).suffix], self.new["dist" + path].encode()
+
+        # Keep the test offline and expire retries immediately after the first failed check.
+        with patch.object(release, "fetch", fetch), patch.object(release.time, "monotonic", side_effect=[0, 121]):
+            release.verify_live(self.build)
+        return requested
+
+    def test_probes_all_required_assets_and_workspace(self):
+        expected = {name[4:] for name in self.new if name.startswith("dist/assets/")}
+        self.assertEqual(self.verify_fixture({}), expected | {"/demo/map/", "/api/workspace"})
+
+    def test_rejects_incomplete_or_incorrect_public_assets(self):
+        broken = {
+            "/demo/map/": (200, "text/html", self.new["dist/index.html"].split("<link")[0].encode()),
+            "/assets/index-updated.js": (200, "text/plain", self.new["dist/assets/index-updated.js"].encode()),
+            "/assets/Pilot-new.js": (404, "text/html", b"missing route"),
+            "/assets/shared-new.js": (200, "text/javascript", b"old build"),
+            "/assets/Pilot-new.css": (200, "text/html", self.new["dist/assets/Pilot-new.css"].encode()),
+            "/assets/Trace-new.woff2": (200, "font/woff2", b"old font"),
+        }
+        for path, response in broken.items():
+            with self.subTest(path=path), self.assertRaisesRegex(RuntimeError, "Public Trace verification failed"):
+                self.verify_fixture({path: response})
 
     def test_installs_only_runtime_and_assets(self):
         seen = []
@@ -168,6 +223,7 @@ class DeployTraceTest(unittest.TestCase):
             self.deploy(fail_verification)
         self.assert_contents({**self.previous, **self.protected})
         self.assertFalse((self.live / "apps/trace/interview-model.ts").exists())
+        self.assertFalse((self.live / "apps/trace/text-policy.ts").exists())
         self.assertFalse((self.live / "apps/trace/server/interview.ts").exists())
 
     def test_interrupted_publish_restores_previous_release(self):

@@ -1,3 +1,5 @@
+import { containsEmoji } from '../text-policy.ts'
+import { BusinessInput } from './DraftText.tsx'
 import { useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Building2, Check, Globe2, Users } from 'lucide-react'
 import type { WebsiteResearch } from '../company-website-model.ts'
@@ -19,7 +21,7 @@ type Props = {
 const suggestionLabels = { business: 'Business name', type: 'Business type', location: 'Location', services: 'Service lines' }
 
 export function CompanySetup({ view, save, lookup, onComplete, onCancel }: Props) {
-  const [profile, setProfile] = useState(view.companyProfile ?? { ...emptyProfile })
+  const [profile, setProfile] = useState(view.companyProfile ?? { ...emptyProfile, business: view.name })
   const [website, setWebsite] = useState(view.companyWebsite ?? '')
   const [participants, setParticipants] = useState(view.interviewParticipants ?? [])
   const [step, setStep] = useState<0 | 1>(() =>
@@ -29,6 +31,13 @@ export function CompanySetup({ view, save, lookup, onComplete, onCancel }: Props
   const [searchError, setSearchError] = useState('')
   const searchVersion = useRef(0)
   const title = useRef<HTMLHeadingElement>(null)
+
+  const firstWorkflow = !view.studies.length && view.credits > 0
+  const introduction = step === 0
+    ? 'Trace uses these details to tailor interview questions to your business.' + (firstWorkflow ? ' Setting up your profile uses no credits.' : '')
+    : firstWorkflow
+      ? 'Pick suggestions or type your own answers. After saving, choose one recurring job to turn into a team playbook.'
+      : 'Describe your team. You can change the list of participants for each workflow.'
 
   function editWebsite(value: string) {
     searchVersion.current++
@@ -80,20 +89,18 @@ export function CompanySetup({ view, save, lookup, onComplete, onCancel }: Props
     </aside>
     <div className="company-panel">
       <h1 id="company-setup-title" tabIndex={-1} ref={title}>{step === 0 ? 'Tell us about your company' : 'Who’s taking part?'}</h1>
-      <p>{step === 0
-        ? 'Trace uses these details to tailor interview questions to your business.'
-        : 'Describe your team and list the people you plan to interview. You can adjust the lineup for each workflow.'}</p>
+      <p>{introduction}</p>
       <form className="pilot-form" onSubmit={savePage}>
         {step === 0 ? <>
           <section className="company-website">
             <label>Company website (optional)
-              <input inputMode="url" autoComplete="url" maxLength={2048} value={website} placeholder="yourcompany.com"
+              <BusinessInput inputMode="url" autoComplete="url" maxLength={2048} value={website} placeholder="yourcompany.com"
                 onChange={e => editWebsite(e.target.value)} />
             </label>
-            <button type="button" disabled={!website.trim() || searching} onClick={findCompany}>
+            <button type="button" disabled={!website.trim() || searching || containsEmoji(website)} onClick={findCompany}>
               <Globe2 size={15} />{searching ? 'Searching website…' : 'Search website'}
             </button>
-            <p className="company-hint">Review details from your public site or enter them below.</p>
+            <p className="company-hint">Search sends your public website address to OpenAI. Review suggestions or fill in the fields yourself.</p>
             {searching && <p role="status">Looking for company details…</p>}
             {searchError && <p role="alert">{searchError} You can enter your details below.</p>}
             {results && <div className="company-findings">
@@ -113,10 +120,10 @@ export function CompanySetup({ view, save, lookup, onComplete, onCancel }: Props
               })}
             </div>}
           </section>
-          <ProfileFields step={0} profile={profile} onChange={setProfile} />
+          <ProfileFields step={0} profile={profile} original={view.companyProfile} onChange={setProfile} />
         </> : <>
-          <ProfileFields step={1} profile={profile} onChange={setProfile} />
-          <ParticipantFields participants={participants} onChange={setParticipants} />
+          <ProfileFields step={1} profile={profile} original={view.companyProfile} onChange={setProfile} />
+          <ParticipantFields participants={participants} original={view.interviewParticipants} onChange={setParticipants} />
         </>}
         <div className="pilot-actions">
           {step === 1 && <button type="button" onClick={() => { setStep(0); title.current?.focus() }}><ArrowLeft size={16} />Back</button>}

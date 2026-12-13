@@ -13,7 +13,7 @@ export function Book() {
   return <main className="relative z-10 mx-auto max-w-6xl px-5 pb-24 pt-32 sm:px-8 sm:pt-40">
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
       {trace ? <div>
-        <h1 className="text-4xl font-black leading-tight tracking-tight text-slate-900 sm:text-6xl">Book your Sweetwater Trace demo</h1>
+        <h1 className="text-4xl font-black leading-tight tracking-tight text-slate-900 sm:text-6xl">{live ? 'Book your Sweetwater Trace demo' : 'Request a Sweetwater Trace demo'}</h1>
         <p className="mt-6 text-lg leading-8 text-slate-600">In 20 minutes, see how Trace maps work and helps you find opportunities to automate it. Bring a recurring job from any team, whether it’s scheduling, purchasing, invoicing, or onboarding.</p>
         <h2 className="mt-9 text-xl font-bold text-slate-900">What we’ll cover</h2>
         <ul className="mt-4 list-disc space-y-3 pl-5 leading-7 text-slate-600">
@@ -21,7 +21,7 @@ export function Book() {
           <li>See how an exception changes what someone does next.</li>
           <li>Review where automation could help and what needs a person.</li>
         </ul>
-        <p className="mt-6 leading-7 text-slate-600">Have a workflow in mind? Bring it along and we’ll talk about how your team could start.</p>
+        <p className="mt-6 leading-7 text-slate-600">Trace workspaces are by invitation. If you already have one, sign in with the private link your team shared.</p>
       </div> : <div>
         <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-700">A simple first step</p>
         <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-slate-900 sm:text-6xl">Let’s talk.<br /><span className="text-blue-600">20 minutes. Free.</span></h1>
@@ -37,7 +37,7 @@ export function Book() {
       </div>}
       {live ? <section aria-label={trace ? 'Book your Trace demo' : 'Book your introductory call'}><BookingPicker trace={trace} /></section> : <section aria-labelledby="call-request-title">
         <h2 id="call-request-title" className="text-2xl font-black text-slate-900">{trace ? 'Request a demo time' : 'Request your free call'}</h2>
-        <p className="mb-6 mt-3 leading-7 text-slate-600">Add a little about your business and a couple of times that work for you, including your time zone. Clint will follow up to agree a time. Your appointment is only booked once we confirm it with you.</p>
+        <p className="mb-6 mt-3 leading-7 text-slate-600">{trace ? 'Share a couple of times that work for you, or leave them open. Clint will follow up to confirm your demo.' : 'Add a little about your business and a couple of times that work for you, including your time zone. Clint will follow up to agree a time. Your appointment is only booked once we confirm it with you.'}</p>
         <ContactForm booking trace={trace} />
       </section>}
     </div>

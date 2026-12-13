@@ -8,6 +8,14 @@ import type { PilotAuth } from './pilot.ts'
 const trellis = 'https://horvjqqifgrzxesuxtfm.supabase.co'
 const denied = () =>
   new RequestError(401, 'Your sign-in expired or the code was invalid. Request a new code.')
+
+function verificationError(status?: number) {
+  // The workspace ends its session on 401. Preserve it through a provider outage.
+  if (status === 429) return new RequestError(429, 'Too many sign-in requests. Wait a minute and try again.')
+  if (status === 400 || status === 401 || status === 403 || status === 422) return denied()
+  return new RequestError(503, 'Trace could not verify your sign-in. Try again shortly.')
+}
+
 export function trellisPilotAuth(key: string, transport: typeof fetch = fetch): PilotAuth {
   // Each verification gets a fresh client: verifyOtp must never share session state among customers.
   const client = () =>
@@ -38,12 +46,14 @@ export function trellisPilotAuth(key: string, transport: typeof fetch = fetch): 
     },
     async verify(email, token) {
       const { data, error } = await client().auth.verifyOtp({ email, token, type: 'email' })
-      if (error || !data.session) throw denied()
+      if (error) throw verificationError(error.status)
+      if (!data.session) throw denied()
       return data.session.access_token
     },
     async identify(token) {
       const { data, error } = await client().auth.getUser(token)
-      if (error || !data.user?.email_confirmed_at || !data.user.email) throw denied()
+      if (error) throw verificationError(error.status)
+      if (!data.user?.email_confirmed_at || !data.user.email) throw denied()
       return { uid: data.user.id, email: data.user.email.toLowerCase() }
     },
   }

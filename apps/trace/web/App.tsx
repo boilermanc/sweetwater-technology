@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { SweetwaterLogo } from '../../../src/components/SweetwaterLogo'
 import { type StudyView, type Workspace } from '../model.ts'
+import { containsEmoji, emojiMessage } from '../text-policy.ts'
 import { api, endpoint, type Save } from './api.ts'
 import { Studies } from './Studies.tsx'
 import { StudySetup } from './Setup.tsx'
@@ -109,7 +110,16 @@ export function App() {
           )}
         </div>
       </header>
-      <main id="content" className="frame">
+      <main
+        id="content"
+        className="frame"
+        onChangeCapture={({ target }) => {
+          if (!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) || !target.form) return
+          if (target instanceof HTMLInputElement && target.type !== 'text' && target.type !== 'file') return
+          const original = target.dataset.original ?? target.defaultValue
+          target.setCustomValidity(target.value.trim() !== original && containsEmoji(target.value) ? emojiMessage : '')
+        }}
+      >
         <nav aria-label="Breadcrumb" className="crumb">
           <Layers2 size={15} />
           <a href="/studies">Workspace</a>

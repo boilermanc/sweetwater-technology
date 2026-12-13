@@ -36,8 +36,8 @@ async function setup(t) {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/staff/pilots'
-  const submit = (input, token = 'staff-token', origin = portal) =>
-    fetch(endpoint, {
+  const staffPost = (suffix, input, token = 'staff-token', origin = portal) =>
+    fetch(endpoint + suffix, {
       method: 'POST',
       headers: {
         Origin: origin,
@@ -46,7 +46,7 @@ async function setup(t) {
       },
       body: JSON.stringify(input),
     })
-  return { endpoint, store, submit }
+  return { endpoint, store, staffPost, submit: (...args) => staffPost('', ...args) }
 }
 
 test('staff pilot creation enforces the portal origin, access token, and required fields', async (t) => {
@@ -130,6 +130,36 @@ test('existing workspaces keep their link and grant and only expired, unclaimed 
   assert.deepEqual(await store.read(id), claimed)
 })
 
+test('explicit staff renewal can only refresh the selected matching workspace without granting credits', async (t) => {
+  const { store, submit } = await setup(t)
+  const { companyName, ownerEmail } = customer
+  const id = randomUUID()
+  const grant = randomUUID()
+  await provision(store, id, companyName, ownerEmail, 1, grant)
+  const expired = await store.read(id)
+  expired.pilot.owner.expires = 0
+  await store.save(expired, expired.revision)
+  const renewal = { renewWorkspaceId: id, companyName, ownerEmail }
+  const before = await store.read(id)
+  const ids = await store.listIds()
+  for (const mismatch of [{ renewWorkspaceId: randomUUID() }, { ownerEmail: 'elsewhere@example.test' }, { companyName: 'Other business' }]) {
+    assert.equal((await submit({ ...renewal, ...mismatch })).status, 409)
+  }
+  assert.equal((await submit({ ...renewal, credits: 5 })).status, 400)
+  assert.equal((await submit({ ...renewal, renewWorkspaceId: '' })).status, 400)
+  assert.deepEqual(await store.read(id), before)
+  assert.deepEqual(await store.listIds(), ids)
+  const response = await submit(renewal)
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), { workspaceUrl: trace + '/pilot/' + id, created: false })
+  const reopened = await store.read(id)
+  assert.ok(reopened.pilot.owner.expires > Date.now())
+  assert.deepEqual(reopened.pilot.grants, [{ id: grant, amount: 1 }])
+  assert.equal(reopened.pilot.credits, 1)
+  assert.equal((await submit(renewal)).status, 200)
+  assert.deepEqual(await store.read(id), reopened)
+})
+
 test('Trellis uses an owner-filtered lookup and returns whether an insert won the workspace ID', async () => {
   const id = randomUUID()
   const name = customer.companyName
@@ -163,16 +193,32 @@ test('Trellis uses an owner-filtered lookup and returns whether an insert won th
   assert.deepEqual(await store.findPilotsByOwner(owner.email), [{ id, name }])
 })
 
+test('row lookup disambiguates identical owners and companies without bypassing verification', async (t) => {
+  const { staffPost, store } = await setup(t)
+  const { companyName, ownerEmail } = customer
+  const first = randomUUID()
+  const second = randomUUID()
+  await provision(store, first, companyName, ownerEmail, 1, randomUUID())
+  await provision(store, second, companyName, ownerEmail, 5, randomUUID())
+  const lookup = (fields) => staffPost('/lookup', { companyName, ownerEmail, ...fields })
+
+  assert.equal((await lookup({})).status, 409)
+  assert.equal((await lookup({ workspaceId: '' })).status, 400)
+  assert.equal((await lookup({ workspaceId: randomUUID() })).status, 404)
+  assert.equal((await lookup({ workspaceId: first, ownerEmail: 'other@example.test' })).status, 409)
+  assert.equal((await lookup({ workspaceId: first, companyName: 'Different company' })).status, 409)
+  for (const [workspaceId, credits] of [[first, 1], [second, 5]]) {
+    const response = await lookup({ workspaceId, ownerEmail: ownerEmail.toUpperCase() })
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { workspaceId, companyName, ownerEmail, credits })
+  }
+})
+
 test('staff can look up and grant ten credits to an existing workspace exactly once', async (t) => {
-  const { endpoint, store, submit } = await setup(t)
+  const { staffPost, store, submit } = await setup(t)
   const creation = await (await submit(customer)).json()
   const workspaceId = new URL(creation.workspaceUrl).pathname.split('/').pop()
   const before = await store.read(workspaceId)
-  const staffPost = (suffix, payload, token = 'staff-token', origin = portal) => fetch(endpoint + suffix, {
-    method: 'POST',
-    headers: { Origin: origin, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
   const lookup = { companyName: ' NORTH  street painting ', ownerEmail: 'OWNER@example.test' }
   assert.equal((await staffPost('/lookup', lookup, 'customer-token')).status, 403)
   assert.equal((await staffPost('/lookup', { ...lookup, companyName: 'Another company' })).status, 404)
