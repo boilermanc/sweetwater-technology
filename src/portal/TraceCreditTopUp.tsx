@@ -5,7 +5,6 @@ import { SweetwaterLogo } from '../components/SweetwaterLogo';
 import { portalClient } from './client';
 import { addTraceCredits, findTraceWorkspace } from './trace-workspaces';
 import type { TraceCreditCount, TraceTarget, TraceWorkspaceSummary } from './trace-workspaces';
-import { containsEmoji, emojiMessage } from '../../apps/trace/text-policy.ts';
 import './trace-workspaces.css';
 
 type PendingGrant = { grantId: string; credits: TraceCreditCount };
@@ -51,10 +50,6 @@ export default function TraceCreditTopUp({ onBack, target }: { onBack: () => voi
     if (submitting.current) return;
     const fields = new FormData(event.currentTarget);
     const companyName = target?.companyName ?? String(fields.get('companyName') ?? '').trim();
-    if (!target && containsEmoji(companyName)) {
-      setError(emojiMessage);
-      return;
-    }
     submitting.current = true;
     setBusy(true);
     setError('');

@@ -8,8 +8,13 @@ export function containsEmoji(value: string) {
 
 export const emojiMessage = 'Remove emoji to continue. Letters, numbers and business symbols are welcome.'
 
-export function draftError(value: string, limit: number) {
-  if (containsEmoji(value)) return emojiMessage
+// The server trims submitted text before comparing it with the saved field.
+export function changedEmoji(value: string, original?: string) {
+  return value.trim() !== original && containsEmoji(value)
+}
+
+export function draftError(value: string, limit: number, original?: string) {
+  if (changedEmoji(value, original)) return emojiMessage
   const extra = value.length - limit
   if (extra <= 0) return ''
   return 'Remove ' + extra.toLocaleString() + (extra === 1 ? ' character' : ' characters') +

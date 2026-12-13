@@ -103,7 +103,7 @@ function CreateWorkflow({ view, save, onCancel }: {
       </fieldset>
       <details className="pilot-participants-review" onInvalidCapture={event => { event.currentTarget.open = true }}>
         <summary>Interview participants ({participants.length})</summary>
-        <ParticipantFields participants={participants} onChange={setParticipants} />
+        <ParticipantFields participants={participants} original={view.interviewParticipants} onChange={setParticipants} />
       </details>
       <p>After you start, you’ll have {remaining} workflow {remaining === 1 ? 'credit' : 'credits'} left. Edits use no extra credits.</p>
       <div className="pilot-actions"><button className="primary">Use 1 credit and start</button><button type="button" onClick={onCancel}>Cancel</button></div>
@@ -368,7 +368,9 @@ export default function Pilot() {
     try {
       const next = await pilotRequest<PilotView>(clientId, token)
       const current = next.studies.find(s => s.id === requestedStudy)
-      if (study?.role !== current?.role || !recover) setRecovered('')
+      // Reopening an editor refreshes the workflow again. Keep the copy for this account and role.
+      if (!view?.resumeKey || next.resumeKey !== view.resumeKey || next.email !== view.email ||
+          next.clientId !== view.clientId || next.isOwner !== view.isOwner || study?.role !== current?.role) setRecovered('')
       if (recover) setFormVersion(value => value + 1)
       setDirty(false); setConflict(false)
       acceptView(next)

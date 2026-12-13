@@ -94,6 +94,55 @@ async function checkBlockedStorage(origin, client) {
   }
 }
 
+async function checkLegacyEdits(page, client) {
+  // Seed text from before the emoji restriction. All edits still use the application.
+  const row = await store.read(client)
+  const study = row.pilot.studies[0]
+  study.name += ' \u{1f4cb}'
+  study.interview.profile.business += ' \u{1f527}'
+  study.interview.notes = 'Check addresses before grouping them into routes. \u{1f4cb}'
+  study.participants = [{ name: 'Pat', role: 'Owner' }, { name: 'Jo \u{1f527}', role: 'Plumber' }]
+  study.drafts.push({ email, uid: identity.uid, steps: 'Call the crew. \u{1f4de}', done: false, exception: '' })
+  await store.save(row, row.revision)
+  await page.reload()
+  const button = name => page.getByRole('button', { name, exact: true })
+  const click = name => button(name).click()
+  await click('Edit business profile and notes')
+  await click('Continue')
+  await click('Continue')
+  const notes = page.getByRole('textbox', { name: /Interview notes/ })
+  assert.equal(await notes.getAttribute('aria-invalid'), null)
+  await notes.fill(study.interview.notes + ' More.')
+  assert.ok(await button('Save interview notes').isDisabled())
+  await notes.fill(study.interview.notes)
+  await click('Resume interview')
+
+  await page.getByText('Interview participants (2)', { exact: true }).click()
+  await click('Edit participants')
+  await click('Remove Pat')
+  await click('Add participant')
+  const duplicate = page.locator('.participant-row').last().getByLabel('Name')
+  await duplicate.fill(study.participants[1].name)
+  assert.ok(await duplicate.evaluate(field => field.validity.customError))
+  await page.locator('.participant-row').last().getByRole('button').click()
+  await page.getByLabel('Role in the work').fill('Lead plumber')
+  await click('Save participants')
+  await click('Edit workflow details')
+  await page.getByLabel('What starts').fill('Dispatch closes the schedule')
+  await click('Save workflow details')
+  await click('Walkthrough')
+  await page.getByLabel('When does the job go differently?').fill('If the crew is unavailable, call dispatch.')
+  await click('Submit walkthrough')
+  await button('Edit your walkthrough').waitFor()
+  const result = (await store.read(client)).pilot.studies[0]
+  assert.equal(result.interview.notes, study.interview.notes)
+  assert.deepEqual(result.participants, [{ name: study.participants[1].name, role: 'Lead plumber' }])
+  assert.equal(result.name, study.name)
+  assert.equal(result.start, 'Dispatch closes the schedule')
+  assert.equal(result.submissions[0].steps, study.drafts[0].steps)
+  assert.equal(result.submissions[0].exception, 'If the crew is unavailable, call dispatch.')
+}
+
 async function checkScenario(sample, origin) {
   const client = randomUUID()
   await provision(store, client, sample.label + ' team', email, 1, randomUUID())
@@ -198,6 +247,7 @@ async function checkScenario(sample, origin) {
   await heading('Suggested first test')
   assert.deepEqual((await saved()).tree, draft.tree)
   assert.equal((await saved()).history.length, 2)
+  if (sample === scenarios[0]) await checkLegacyEdits(page, client)
   await page.close()
   console.log('Verified ' + sample.label + ' at ' + sample.width + 'px')
 }

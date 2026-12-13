@@ -224,11 +224,11 @@ function recordAssessment(study: PilotStudy, owner: string, input: Input, previo
 }
 
 function draftKey(study: PilotStudy, access: PilotRole, who: Identity) {
-  // A walkthrough depends on the job, the user's own draft and the question they saw.
-  // A teammate claiming an invitation or drafting a private answer changes none of these.
+  // Restoring an earlier private draft should not hide a newer submission from a stale tab.
+  // Other people's submissions still allow a walkthrough to rebase.
   const personal = fingerprint([
     study.id, study.name, study.start, study.end, access, who.uid, who.email,
-    myDraft(study, who), contributorQuestion(study),
+    myDraft(study, who), study.submissions.findLast(item => item.email === who.email), contributorQuestion(study),
   ])
   if (access !== 'owner') return personal
   const shared = fingerprint([

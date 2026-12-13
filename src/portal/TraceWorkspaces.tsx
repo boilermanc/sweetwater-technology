@@ -8,6 +8,8 @@ import type { TraceTarget, TraceWorkspaceLookup, TraceWorkspaceResult } from './
 import { containsEmoji, emojiMessage } from '../../apps/trace/text-policy.ts';
 import './trace-workspaces.css';
 
+const invitationTiming = 'Expired invitations renew for seven days. Active invitations keep their original expiration date.';
+
 export default function TraceWorkspaces({ onBack, renewal }: { onBack: () => void; renewal?: TraceTarget }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -92,7 +94,7 @@ export default function TraceWorkspaces({ onBack, renewal }: { onBack: () => voi
               <p><strong>{result.companyName}</strong><br />Owner · {result.ownerEmail}</p>
               <small className="trace-workspace-id">Workspace ID {result.workspaceUrl.split('/').at(-1)}</small>
               {!result.created && <p>Workflow credits are unchanged.</p>}
-              <p>Send the private link to this owner. Trace hasn’t emailed them. New invitations expire in seven days.</p>
+              <p>Send the private link to this owner. Trace hasn’t emailed them. {result.created ? 'This invitation expires in seven days.' : invitationTiming}</p>
               <label className="form-field">
                 Private workspace link
                 <input ref={linkInput} readOnly value={result.workspaceUrl} onFocus={event => event.target.select()} />
@@ -118,7 +120,7 @@ export default function TraceWorkspaces({ onBack, renewal }: { onBack: () => voi
                 <input name="ownerEmail" type="email" pattern={'.+@.+\\..+'} title="Enter a full email address, such as name@example.com." maxLength={254} required disabled={busy} />
               </label>
               {renewal && <small className="trace-workspace-id full" id="trace-target">Workspace ID {renewal.workspaceId}</small>}
-              {renewal ? <p className="full">Enter the original owner’s email to renew their invitation for seven days. This leaves credits unchanged.</p> : <label className="form-field full">
+              {renewal ? <p className="full">Enter the original owner’s email to get the link. {invitationTiming} Credits stay the same.</p> : <label className="form-field full">
                 Workflow credits
                 <select name="credits" defaultValue="1" disabled={busy}>
                   <option value="1">1 workflow</option>

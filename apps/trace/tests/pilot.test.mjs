@@ -628,6 +628,24 @@ test('a draft survives invitation claims and independent updates but cannot over
   await assert.rejects(submit(seen, staff, 'No longer permitted'), { status: 404 })
 })
 
+test('restoring a private draft does not let a stale tab replace a later submission', async t => {
+  const { save, load, signIn } = await setup(t)
+  const studyId = randomUUID()
+  const email = 'employee@example.test'
+  await save({ action: 'create', id: studyId, name: 'Book visits', start: 'Quote', end: 'Booked' })
+  await save({ action: 'invite', studyId, email, role: 'contributor' })
+  const staff = await signIn(email)
+  const draft = { action: 'walkthrough', studyId, steps: 'Check schedule', exception: '', done: false }
+  const opened = await save(draft, staff)
+  await save({ ...draft, steps: 'Confirm a date', done: true }, staff)
+  await save(draft, staff)
+  await assert.rejects(save({
+    ...draft, done: true, revision: opened.revision, draftKey: opened.studies[0].draftKey,
+  }, staff), { status: 409 })
+  assert.equal((await load()).studies[0].submittedWalkthroughs[0].steps, 'Confirm a date')
+  assert.equal((await load(staff)).studies[0].walkthroughs[0].steps, draft.steps)
+})
+
 test('scope edits keep legacy instructions private and preserve each approved version until republished', async t => {
   const { save, load, signIn, store, id } = await setup(t)
   const studyId = randomUUID()

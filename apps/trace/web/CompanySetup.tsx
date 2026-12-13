@@ -120,10 +120,10 @@ export function CompanySetup({ view, save, lookup, onComplete, onCancel }: Props
               })}
             </div>}
           </section>
-          <ProfileFields step={0} profile={profile} onChange={setProfile} />
+          <ProfileFields step={0} profile={profile} original={view.companyProfile} onChange={setProfile} />
         </> : <>
-          <ProfileFields step={1} profile={profile} onChange={setProfile} />
-          <ParticipantFields participants={participants} onChange={setParticipants} />
+          <ProfileFields step={1} profile={profile} original={view.companyProfile} onChange={setProfile} />
+          <ParticipantFields participants={participants} original={view.interviewParticipants} onChange={setParticipants} />
         </>}
         <div className="pilot-actions">
           {step === 1 && <button type="button" onClick={() => { setStep(0); title.current?.focus() }}><ArrowLeft size={16} />Back</button>}

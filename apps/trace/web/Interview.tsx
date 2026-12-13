@@ -1,4 +1,4 @@
-import { containsEmoji, draftError } from '../text-policy.ts'
+import { changedEmoji, draftError } from '../text-policy.ts'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check, GitBranch, MessageSquare } from 'lucide-react'
 import type { PilotStudyView } from '../pilot-model.ts'
@@ -79,17 +79,18 @@ function TaskMap({ nodes, path, selected, onSelect }: {
   </li>
 }
 
-function taskProblem(node: TreeNode) {
-  const { handling, text, agentWork, humanWork, rationale } = node
-  const fields: [string, string | undefined][] = [['task name', text]]
-  if (handling) {
-    if (handling !== 'human') fields.push(['agent responsibility', agentWork])
-    if (handling !== 'agent') fields.push(['human responsibility', humanWork])
-    fields.push(['reason for this assignment', rationale])
+function taskProblem(node: TreeNode, saved: TreeNode[] = []) {
+  const original = saved.find(task => task.path === node.path)
+  const fields: [string, keyof TreeNode][] = [['task name', 'text']]
+  if (node.handling) {
+    if (node.handling !== 'human') fields.push(['agent responsibility', 'agentWork'])
+    if (node.handling !== 'agent') fields.push(['human responsibility', 'humanWork'])
+    fields.push(['reason for this assignment', 'rationale'])
   }
-  for (const [label, value] of fields) {
+  for (const [label, key] of fields) {
+    const value = node[key]
     if (!value?.trim()) return 'Enter the ' + label
-    if (containsEmoji(value)) return 'Remove emoji from the ' + label
+    if (changedEmoji(value, original?.[key])) return 'Remove emoji from the ' + label
     if (value.length > 500) return 'Shorten the ' + label
   }
 }
@@ -173,7 +174,7 @@ function Workbench({ tree, onEdit, approved, incomplete, finish, interview }: {
         {branch && <p className="work-branch-context">{branch.question} <strong>{branch.answer}</strong></p>}
         {onEdit
           ? <label className="work-task-label"><span className="interview-sr">{kind} at {path || 'start'}</span>
-              <DraftText required showMissing rows={2} limit={500} value={text} onChange={e => onEdit(path, { text: e.target.value })} /></label>
+              <DraftText required showMissing rows={2} limit={500} original={original?.text} value={text} onChange={e => onEdit(path, { text: e.target.value })} /></label>
           : <h4 className="work-selected-name">{text}</h4>}
         {!onEdit && <div className="work-assignment"><HandlingMark handling={handling} /><strong>{assignment}</strong></div>}
         {onEdit && <label>Task handling<select value={handling ?? ''} onChange={e => assign(e.target.value as Handling)}>
@@ -181,9 +182,9 @@ function Workbench({ tree, onEdit, approved, incomplete, finish, interview }: {
           {Object.entries(handlingLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>}
         {onEdit ? <>
-          {hasAgent && <label>Agent responsibility<DraftText required showMissing rows={3} limit={500} value={agentWork ?? ''} onChange={e => onEdit(path, { agentWork: e.target.value })} /></label>}
-          {hasHuman && <label className="work-human">Human responsibility<DraftText required showMissing rows={3} limit={500} value={humanWork ?? ''} onChange={e => onEdit(path, { humanWork: e.target.value })} /></label>}
-          {handling && <label>Why this assignment<DraftText required showMissing rows={3} limit={500} value={rationale ?? ''} onChange={e => onEdit(path, { rationale: e.target.value })} /></label>}
+          {hasAgent && <label>Agent responsibility<DraftText required showMissing rows={3} limit={500} original={original?.agentWork} value={agentWork ?? ''} onChange={e => onEdit(path, { agentWork: e.target.value })} /></label>}
+          {hasHuman && <label className="work-human">Human responsibility<DraftText required showMissing rows={3} limit={500} original={original?.humanWork} value={humanWork ?? ''} onChange={e => onEdit(path, { humanWork: e.target.value })} /></label>}
+          {handling && <label>Why this assignment<DraftText required showMissing rows={3} limit={500} original={original?.rationale} value={rationale ?? ''} onChange={e => onEdit(path, { rationale: e.target.value })} /></label>}
           {choices.length > 0 && <label>Supporting excerpt
             <select value={missingExcerpt(selected) ? '' : quote} onChange={e => onEdit(path, { quote: e.target.value })}>
               <option value="" disabled>Choose a saved excerpt</option>
@@ -207,7 +208,7 @@ function Workbench({ tree, onEdit, approved, incomplete, finish, interview }: {
       publication={{ tree, standard: '', condition: '', instruction: '' }}
       onEditTask={next => selectTask(next, 'outcomes')} />}
     {incomplete && <div className="work-problem">
-      <span role="alert">{taskProblem(incomplete)} for {incomplete.path ? [...incomplete.path].map(edgeLabel).join(' › ') : 'Start'} before saving.</span>
+      <span role="alert">{taskProblem(incomplete, interview?.tree)} for {incomplete.path ? [...incomplete.path].map(edgeLabel).join(' › ') : 'Start'} before saving.</span>
       <button type="button" onClick={() => selectTask(incomplete.path, 'missing')}>Go to field</button>
     </div>}
     {missing && <div className="work-problem">
@@ -261,7 +262,7 @@ function Review({ saved, study, save, onDirtyChange, onRead, editNotes, ask, top
   const [revision, setRevision] = useState(0)
   const stale = study.assessmentNeedsReview
   useEffect(() => { onDirtyChange?.(dirty || !!topic.trim()) }, [dirty, topic, onDirtyChange, study])
-  const incomplete = tree.find(taskProblem)
+  const incomplete = tree.find(task => taskProblem(task, saved.tree))
   function edit(path: string, patch: Partial<TreeNode>) {
     setEdits(current => ({ ...current, [path]: { ...current[path], ...patch } }))
     approve(false)
@@ -350,7 +351,7 @@ export function Interview({ study, save, businessName, companyProfile, initialNo
   const [working, setWorking] = useState(false)
   const revisiting = !!(saved?.tree.length && saved.question)
   const step = editing ?? (saved?.tree.length && !revisiting ? 4 : 3)
-  const invalidNotes = !!draftError(notes, 16000)
+  const invalidNotes = !!draftError(notes, 16000, saved?.notes)
   const invalidAnswer = !answer.trim() || !!draftError(answer, 2000)
   const hasDiscoveries = saved && (saved.history.length > 0 || saved.question || saved.tree.length > 0)
   const { answered, skipped, hasEvidence, atLimit, lastQuestion, needsNotes } = interviewProgress(saved)
@@ -439,8 +440,8 @@ export function Interview({ study, save, businessName, companyProfile, initialNo
             imported || saved?.notes ? 'Could a teammate follow these steps? Check who takes over, what changes if something goes wrong and how the job ends.' :
             hasDiscoveries ? 'Describe one recent job. Who took the first step and who finished the work?' :
               'No transcript needed. Think of one recent job. Leave the notes blank to answer one question at a time.'][step]}</p>
-          {step === 0 || step === 1 ? <ProfileFields step={step} profile={profile} onChange={setProfile} />
-            : <><label>Interview notes{!needsNotes && !imported && ' (optional)'}<DraftText limit={16000} rows={imported || saved?.notes ? 7 : 4} required={needsNotes || imported}
+          {step === 0 || step === 1 ? <ProfileFields step={step} profile={profile} original={saved?.profile ?? companyProfile} onChange={setProfile} />
+            : <><label>Interview notes{!needsNotes && !imported && ' (optional)'}<DraftText limit={16000} original={saved?.notes} rows={imported || saved?.notes ? 7 : 4} required={needsNotes || imported}
                 value={notes} onChange={e => setNotes(e.target.value)}
                 placeholder="What started the job? Who did what next? How did it finish?" /></label>
               {requiredNotes && !!notes.trim() && <p className="pilot-note" role="status">Add the actual steps below the source headings.{!needsNotes && !imported && ' Or clear the notes to start with a question.'}</p>}

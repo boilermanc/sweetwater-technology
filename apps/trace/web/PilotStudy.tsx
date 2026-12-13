@@ -28,7 +28,7 @@ function WalkthroughForm({ study, view, save, go }: ScreenProps) {
   const [exception, setException] = useState(mine?.exception ?? '')
   const [followup, setFollowup] = useState(Boolean(mine?.steps))
   const [editing, setEditing] = useState(!mine?.done)
-  const invalid = Boolean(draftError(steps, 2000) || draftError(exception, 2000))
+  const invalid = Boolean(draftError(steps, 2000, mine?.steps) || draftError(exception, 2000, mine?.exception))
   const feedback = stepFeedback(steps, study)
   const example = businessExamples(study.interview?.profile ?? view.companyProfile)
   const waiting = study.members.some(m => m.role === 'contributor')
@@ -59,12 +59,12 @@ function WalkthroughForm({ study, view, save, go }: ScreenProps) {
         <p className="pilot-hint">Part {followup ? '2' : '1'} of 2 · {study.role === 'owner' ? 'Only submitted steps appear in Compare.' : 'The owner sees your answers only after you submit. Saving a draft keeps any earlier submission in place.'}</p>
         {!followup ? <label>Walk me through the last time you handled this job.
           <span className="pilot-hint">Use one line per action. Say who did it, what they checked and what happened next. Leave out private details.</span>
-          <DraftText required rows={7} limit={2000} value={steps} onChange={e => setSteps(e.target.value)} />
+          <DraftText required rows={7} limit={2000} value={steps} original={mine?.steps} onChange={e => setSteps(e.target.value)} />
         </label> : <><blockquote>{steps}</blockquote>
           {feedback && <p className="pilot-coach">{feedback}</p>}
-          <button className="pilot-text" type="button" disabled={!!draftError(exception, 2000)} onClick={() => setFollowup(false)}>Edit the main steps</button>
+          <button className="pilot-text" type="button" disabled={!!draftError(exception, 2000, mine?.exception)} onClick={() => setFollowup(false)}>Edit the main steps</button>
           <label>When does the job go differently?<span className="pilot-hint">Think of a delay, missing detail or unusual request. What changes and who handles it? Leave blank if the steps always apply.</span>
-            <DraftText rows={4} limit={2000} value={exception} onChange={e => setException(e.target.value)} /></label></>}
+            <DraftText rows={4} limit={2000} value={exception} original={mine?.exception} onChange={e => setException(e.target.value)} /></label></>}
         {!invalid && !followup && feedback && <p className="pilot-coach" role="status">{feedback}</p>}
         {!invalid && followup && exception.trim() && comparableText(steps) === comparableText(exception) &&
           <p className="pilot-coach" role="status">This repeats the usual steps. Describe what changes or leave the exception blank.</p>}
@@ -97,8 +97,9 @@ function Compare({ study, view, save, go }: ScreenProps) {
   }))
   const setField = (key: keyof Decision, value: string) => setDraft(d => ({ ...d, [key]: value }))
   const { mine, teammate, reason } = manualStatus(study, view.email)
-  const invalid = Object.values(draft).some(value => draftError(value, 2000))
-  const exceptionInvalid = draftError(draft.condition, 2000) || draftError(draft.instruction, 2000)
+  const fieldError = (key: keyof Decision) => draftError(draft[key], 2000, study.decision?.[key])
+  const exceptionInvalid = fieldError('condition') || fieldError('instruction')
+  const invalid = Boolean(exceptionInvalid || fieldError('standard') || fieldError('question'))
   const feedback = stepFeedback(draft.standard, study)
   const original = owner && draft.standard.trim() === owner.steps && accounts.some(w => w.steps !== owner.steps)
   const partial = !!draft.condition.trim() !== !!draft.instruction.trim()
@@ -130,7 +131,7 @@ function Compare({ study, view, save, go }: ScreenProps) {
         await save({ action: 'decision', studyId: study.id, ...draft }, clearingQuestion ? 'Question cleared.' : 'Decision draft saved.')
       }}>
         <label>Standard instructions<span className="pilot-hint">Write one action per line, with the person responsible.</span>
-          <DraftText rows={5} limit={2000} value={draft.standard} onChange={e => setField('standard', e.target.value)} /></label>
+          <DraftText rows={5} limit={2000} value={draft.standard} original={study.decision?.standard} onChange={e => setField('standard', e.target.value)} /></label>
         {!invalid && (feedback || original) && <p className="pilot-coach" role="status">
           {feedback || 'These are still your steps. Check the other walkthroughs for actions to add or put in a different order.'}
         </p>}
@@ -138,11 +139,11 @@ function Compare({ study, view, save, go }: ScreenProps) {
           <summary>When the job goes differently{exceptionInvalid && ' · Check the exception'}</summary>
           {reports.length > 0 && <p className="pilot-coach">{reports.length === 1 ? 'One walkthrough reports an exception.' :
             reports.length + ' walkthroughs report exceptions.'} Only the rule you write here goes into the playbook.</p>}
-          <label>When does this exception apply?<span className="pilot-hint">What would someone notice that tells them to change course?</span><DraftText rows={2} limit={2000} value={draft.condition} onChange={e => setField('condition', e.target.value)} /></label>
-          <label>What should the teammate do?<span className="pilot-hint">Say who takes over and what they do instead.</span><DraftText rows={3} limit={2000} value={draft.instruction} onChange={e => setField('instruction', e.target.value)} /></label>
+          <label>When does this exception apply?<span className="pilot-hint">What would someone notice that tells them to change course?</span><DraftText rows={2} limit={2000} value={draft.condition} original={study.decision?.condition} onChange={e => setField('condition', e.target.value)} /></label>
+          <label>What should the teammate do?<span className="pilot-hint">Say who takes over and what they do instead.</span><DraftText rows={3} limit={2000} value={draft.instruction} original={study.decision?.instruction} onChange={e => setField('instruction', e.target.value)} /></label>
         </details>
         <label>Question for contributors (optional)<span className="pilot-hint">Contributors see this when they reopen the workflow. Send them the link from Team, then clear the question once you agree.</span>
-          <DraftText rows={2} limit={2000} value={draft.question} onChange={e => setField('question', e.target.value)} /></label>
+          <DraftText rows={2} limit={2000} value={draft.question} original={study.decision?.question} onChange={e => setField('question', e.target.value)} /></label>
         {!invalid && partial && <p className="pilot-coach" role="status">{draft.condition.trim() ?
           'Add the action to take in this case.' : 'Explain when to take this action.'} You can save this draft and finish it later.</p>}
         {saved && reason && !partial && <p className="pilot-note">{reason}</p>}
@@ -328,7 +329,7 @@ function StudyParticipants({ study, save, close }: Pick<ScreenProps, 'study' | '
     if (await save({ action: 'interviewParticipants', studyId: study.id, participants: people }, 'Interview participants saved.')) close()
   }
   return <form className="pilot-form pilot-card pilot-create" onSubmit={submit}>
-    <ParticipantFields participants={people} onChange={setPeople} />
+    <ParticipantFields participants={people} original={study.participants} onChange={setPeople} />
     <div className="pilot-actions"><button className="primary">Save participants</button>
       <button type="button" onClick={close}>Cancel</button></div>
   </form>

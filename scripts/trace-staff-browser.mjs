@@ -29,7 +29,7 @@ const clientStub = `
   };
 `;
 
-const companyName = 'Example Company';
+const companyName = 'Example Company \u{1F3E2}';
 const ownerEmail = 'owner@example.test';
 const workspaceId = '2ad01f28-3ebd-4202-a97a-135874de1888';
 const otherId = '2ad01f28-3ebd-4202-b97a-135874de1888';
@@ -81,18 +81,24 @@ try {
   });
   portal.setDefaultTimeout(60000);
   await portal.goto(new URL('/portal', origin).href, { waitUntil: 'domcontentloaded' });
-  for (const [action, submit] of [['Create workspace', 'Create workspace'], ['Add credits by email', 'Find workspace']]) {
-    await button(action).click();
-    const invalidName = companyName + ' \u{1F3E2}';
-    await portal.getByLabel('Company name').fill(invalidName);
-    await portal.getByLabel('Owner email').fill(ownerEmail);
-    await button(submit).click();
-    await portal.getByRole('alert').filter({ hasText: /Remove emoji/ }).waitFor();
-    assert.equal(await portal.getByLabel('Company name').inputValue(), invalidName);
-    assert.equal(renewal, undefined);
-    assert.equal(lookups.length, 0);
-    await button('Back to dashboard').click();
-  }
+  // Creation rejects a name with emoji. Staff can still find a company saved before the policy changed.
+  await button('Create workspace').click();
+  await portal.getByLabel('Company name').fill(companyName);
+  await portal.getByLabel('Owner email').fill(ownerEmail);
+  await button('Create workspace').click();
+  await portal.getByRole('alert').filter({ hasText: /Remove emoji/ }).waitFor();
+  assert.equal(await portal.getByLabel('Company name').inputValue(), companyName);
+  assert.equal(renewal, undefined);
+  assert.equal(lookups.length, 0);
+  await button('Back to dashboard').click();
+  await button('Add credits by email').click();
+  await portal.getByLabel('Company name').fill(companyName);
+  await portal.getByLabel('Owner email').fill(ownerEmail);
+  await button('Find workspace').click();
+  await portal.getByRole('heading', { name: companyName, exact: true }).waitFor();
+  await checkTarget('Add credits');
+  assert.equal(grants.length, 0);
+  await button('Back to dashboard').click();
   // Both rows are identical apart from their workspace IDs. Select the second by its accessible name.
   for (const id of [otherId, workspaceId]) {
     const row = portal.getByRole('row').filter({ hasText: 'Workspace ID ' + id });
@@ -102,6 +108,8 @@ try {
   }
   await button('Renew invitation for ' + target).press('Enter');
   await checkTarget('Renew invitation');
+  const timing = portal.getByText(/Expired invitations renew for seven days\. Active invitations keep their original expiration date\./);
+  await timing.waitFor();
   assert.equal(await portal.getByLabel('Company name').inputValue(), companyName);
   assert.equal(await portal.getByLabel('Company name').isEditable(), false);
   assert.equal(await portal.getByRole('combobox').count(), 0);
@@ -121,6 +129,7 @@ try {
   assert.deepEqual(renewal, { renewWorkspaceId: workspaceId, ownerEmail, companyName });
   await portal.getByText('Owner · ' + ownerEmail, { exact: false }).waitFor();
   await portal.getByRole('heading', { name: 'Invitation link ready' }).waitFor();
+  await timing.waitFor();
   assert.ok(await portal.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await button('Back to dashboard').click();
   await button('Add credits for ' + target).waitFor();
@@ -156,6 +165,7 @@ try {
   await portal.getByText(/retry added no extra credits/).waitFor();
   await checkTarget();
   assert.deepEqual(lookups, [
+    { companyName, ownerEmail },
     { workspaceId, companyName, ownerEmail: 'wrong@example.test' },
     { workspaceId, companyName, ownerEmail },
     { workspaceId, companyName, ownerEmail },
