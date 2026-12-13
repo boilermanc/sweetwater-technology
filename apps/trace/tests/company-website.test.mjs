@@ -58,6 +58,13 @@ test('lookup sends the domain only and returns only allowed fields with provider
   assert.equal(calls, 1)
 })
 
+test('website research omits emoji suggestions while keeping supported business text', async () => {
+  const valid = suggestion('business', 'Orchard #1®', about)
+  const response = searched([suggestion('business', 'Orchard 🍎', about), valid, suggestion('services', 'Pruning 🌳', about)])
+  const result = await researchCompanyWebsite(origin, async () => Response.json(response), 'fixture')
+  assert.deepEqual(result.suggestions, [valid])
+})
+
 test('accepts exact hosts and their subdomains while rejecting unrelated provider-backed URLs', async () => {
   const domain = new URL(origin).hostname
   const valid = [

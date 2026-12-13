@@ -5,6 +5,7 @@ import { SweetwaterLogo } from '../components/SweetwaterLogo';
 import { portalClient, portalSignInReady } from './client';
 import { deliveryEconomics, editableEngagement, newEngagement, stages, validateEngagement } from './model';
 import type { Engagement } from './model';
+import type { TraceTask } from './trace-workspaces';
 import './portal.css';
 import SavedDiscovery from './SavedDiscovery';
 import EmailLogin from './EmailLogin';
@@ -21,7 +22,7 @@ type Draft = Omit<Engagement, 'id' | 'updated_at'>;
 export default function Portal() {
   const [access, setAccess] = useState<'loading' | 'login' | 'denied' | 'mfa' | 'member' | 'client'>(portalClient ? 'loading' : 'login');
   const [showClients, setShowClients] = useState(false);
-  const [traceTask, setTraceTask] = useState<'create' | 'credits' | null>(null);
+  const [traceTask, setTraceTask] = useState<TraceTask | null>(null);
   const [identity, setIdentity] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -105,8 +106,14 @@ export default function Portal() {
   if (access === 'member' && showScout) return <Suspense fallback={<main role="status">Loading SignalScout…</main>}><SignalScout onBack={() => setShowScout(false)} onSignOut={() => void signOut()} /></Suspense>;
 
   if (access === 'client') return <Suspense fallback={<main role="status">Loading your projects…</main>}><ClientWorkspace onSignOut={() => void signOut()} /></Suspense>;
-  if (access === 'member' && traceTask === 'create') return <Suspense fallback={<main role="status">Loading Trace workspaces…</main>}><TraceWorkspaces onBack={() => setTraceTask(null)} /></Suspense>;
-  if (access === 'member' && traceTask === 'credits') return <Suspense fallback={<main role="status">Loading Trace credits…</main>}><TraceCreditTopUp onBack={() => setTraceTask(null)} /></Suspense>;
+  if (access === 'member' && traceTask) {
+    const onBack = () => setTraceTask(null);
+    return <Suspense fallback={<main role="status">Loading Trace workspaces…</main>}>
+      {traceTask.action === 'credits'
+        ? <TraceCreditTopUp target={traceTask.target} onBack={onBack} />
+        : <TraceWorkspaces renewal={traceTask.action === 'renew' ? traceTask.target : undefined} onBack={onBack} />}
+    </Suspense>;
+  }
   if (access === 'member' && showClients) return <Suspense fallback={<main role="status">Loading client access…</main>}><ClientAccess onBack={() => setShowClients(false)} /></Suspense>;
   if (access === 'member' && !showRecords) return (
     <SavedDiscovery

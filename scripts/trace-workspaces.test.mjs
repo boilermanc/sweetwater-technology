@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addTraceCredits, createTraceWorkspace, findTraceWorkspace, tracePilotOverview } from '../src/portal/trace-workspaces.ts';
+import { addTraceCredits, createTraceWorkspace, findTraceWorkspace, renewTraceInvitation, tracePilotOverview } from '../src/portal/trace-workspaces.ts';
 
 const input = { companyName: 'Example Company', ownerEmail: 'owner@example.test', credits: 1 };
 const workspaceUrl = 'https://trace.sweetwater.technology/pilot/2ad01f28-3ebd-4202-a97a-135874de1888';
@@ -31,6 +31,38 @@ test('authorization failures explain what staff must do', async t => {
 test('a response outside the canonical Trace pilot route is rejected', async t => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ workspaceUrl: workspaceUrl + '?extra=value', created: true }));
   await assert.rejects(createTraceWorkspace(input, 'staff-session'), /Try again with the same details/);
+});
+
+test('renewing an invitation is restricted to the selected workspace and sends no credit grant', async t => {
+  const { companyName, ownerEmail } = input;
+  const workspaceId = workspaceUrl.split('/').pop();
+  const target = { companyName, workspaceId, credits: 0, status: 'invite-expired' };
+  let result = { workspaceUrl, created: false };
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(url, 'https://trace.sweetwater.technology/api/staff/pilots');
+    assert.deepEqual(JSON.parse(request.body), { renewWorkspaceId: workspaceId, companyName, ownerEmail });
+    return Response.json(result);
+  });
+  assert.deepEqual(await renewTraceInvitation(target, ownerEmail, 'staff-session'), result);
+  result = { workspaceUrl, created: true };
+  await assert.rejects(renewTraceInvitation(target, ownerEmail, 'staff-session'), /could not confirm the invitation/);
+  result = { workspaceUrl: workspaceUrl.replace('2ad01', '2ad02'), created: false };
+  await assert.rejects(renewTraceInvitation(target, ownerEmail, 'staff-session'), /could not confirm the invitation/);
+});
+
+test('an unrelated owner or another workspace with the same company name cannot receive a selected top-up', async t => {
+  const { companyName, ownerEmail } = input;
+  const workspaceId = workspaceUrl.split('/').pop();
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    requests.push(JSON.parse(request.body));
+    return Response.json({ workspaceId, companyName, ownerEmail, credits: 0 });
+  });
+  await assert.rejects(findTraceWorkspace({ companyName, ownerEmail }, 'staff-session', workspaceId.replace('2ad01', '2ad02')), /selected workspace/);
+  await assert.rejects(findTraceWorkspace({ companyName, ownerEmail: 'other@example.test' }, 'staff-session', workspaceId), /selected workspace/);
+  const matched = await findTraceWorkspace({ companyName, ownerEmail: ownerEmail.toUpperCase() }, 'staff-session', workspaceId);
+  assert.equal(matched.ownerEmail, ownerEmail);
+  assert.deepEqual(requests.at(-1), { companyName, ownerEmail: ownerEmail.toUpperCase(), workspaceId });
 });
 
 test('staff can confirm the destination, add credits, and recognise a replay receipt', async t => {

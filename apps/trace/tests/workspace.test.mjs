@@ -5,7 +5,47 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeServer } from '../server/http.ts'
+import { changeStudy, createStudy } from '../server/actions.ts'
+import { emojiMessage } from '../text-policy.ts'
 import { fileStore, trellisStore } from '../server/store.ts'
+
+test('discovery forms reject new emoji while keeping untouched legacy fields editable', () => {
+  const facilitator = { role: 'facilitator' }
+  const data = { client: { id: 'client' }, studies: [] }
+  const setup = { name: 'Café #12 & Co.™', goal: '', start: '', end: '', people: '', tools: '', exceptions: '', status: 'Mapping' }
+  const invalid = { status: 400, message: emojiMessage }
+  const emoji = '\u{1f4cb}'
+  assert.throws(() => createStudy(data, { ...setup, name: setup.name + emoji }), invalid)
+  assert.equal(data.studies.length, 0)
+  createStudy(data, setup)
+  const [study] = data.studies
+  const save = (action, body) => changeStudy(study, facilitator, action, body)
+  study.goal = 'Original ' + emoji
+  save('setup', { ...setup, goal: study.goal, people: 'Dispatcher' })
+  assert.equal(study.goal, 'Original ' + emoji)
+  assert.equal(study.people, 'Dispatcher')
+  assert.throws(() => save('setup', { ...setup, goal: 'New ' + emoji }), invalid)
+  const note = { title: 'Arrival', person: 'Driver', text: 'Arrived', date: '2026-11-19', kind: 'Note' }
+  assert.throws(() => save('evidence', { ...note, text: emoji }), invalid)
+  assert.throws(() => save('evidence', { ...note, kind: 'Document', fileName: emoji + '.txt' }), invalid)
+  assert.equal(study.evidence.length, 0)
+  assert.throws(() => save('questions', { map: 'current', questions: emoji }), invalid)
+  const step = { map: 'current', name: 'Receive', description: '', source: 'Observed', branchFrom: '', condition: '', why: '', evidenceIds: [] }
+  save('step', step)
+  const original = study.current.steps[0]
+  original.description = emoji
+  save('step', { ...step, ...original, name: 'Review' })
+  assert.equal(study.current.steps[0].description, emoji)
+  assert.throws(() => save('step', { ...step, ...original, description: 'New ' + emoji }), invalid)
+  const plan = study.plans.at(-1)
+  plan.findings = emoji
+  save('plan', { ...plan, suggestions: 'Confirm by 3:00' })
+  assert.equal(study.plans.at(-1).findings, emoji)
+  assert.throws(() => save('plan', { ...plan, suggestions: emoji }), invalid)
+  const reviewer = { role: 'reviewer', clientId: study.clientId, name: 'Casey' }
+  const version = study.plans.at(-1).version
+  assert.throws(() => changeStudy(study, reviewer, 'comment', { version, text: emoji }), invalid)
+})
 
 async function demo(t) {
   const directory = await mkdtemp(join(tmpdir(), 'trace-test-'))

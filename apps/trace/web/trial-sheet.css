@@ -1,0 +1,39 @@
+.pilot-app .print-trial, .automation-map .print-trial { margin-top: 12px; }
+.trial-estimate { margin-top: 10px; max-width: 32rem; color: inherit; }
+.trial-estimate summary { cursor: pointer; padding-block: 10px; font-size: .94rem; font-weight: 600; }
+.trial-estimate summary:focus-visible, .trial-estimate input:focus-visible { outline: 2px solid #804519; outline-offset: 2px; }
+.trial-estimate > p { color: #55554f; font-size: .86rem; line-height: 1.5; }
+.trial-estimate label {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(5.5rem, 32%);
+  gap: 10px; align-items: center; margin-top: 9px; font-size: .9rem; font-weight: 500;
+}
+.trial-estimate input {
+  min-width: 0; width: 100%; min-height: 42px; padding: 7px;
+  color: #24241f; font-size: 16px; font-variant-numeric: tabular-nums;
+  background: white; border: 1px solid #a3a39a; border-radius: 5px;
+}
+.trial-estimate output:not(:empty) {
+  display: grid; gap: 4px; margin-top: 12px; padding: 10px 12px; overflow-wrap: anywhere;
+  border-left: 3px solid #595b51; background: #eeeee8; font-size: .9rem; line-height: 1.45;
+}
+.trial-estimate output strong { font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+.trial-estimate input[aria-invalid=true] { border-color: #993d21; }
+.trial-sheet { display: none; }
+@media print {
+  .trial-estimate { display: none; }
+  body:has(> .trial-sheet) { background: white; }
+  body:has(> .trial-sheet) > #root { display: none !important; }
+  .trial-sheet { display: block; color: #171717; font: 10.5pt/1.35 Arial, sans-serif; overflow-wrap: anywhere; }
+  .trial-sheet header { display: flex; justify-content: space-between; border-bottom: 1pt solid; padding-bottom: 7pt; }
+  .trial-sheet p { margin: 8pt 0; color: inherit; font: inherit; }
+  .trial-sheet h1 { margin: 7pt 0; font: bold 17pt/1.1 Arial, sans-serif; letter-spacing: normal; }
+  .trial-sheet h2 { margin: 12pt 0 5pt; font: bold 12pt Arial, sans-serif; letter-spacing: normal; }
+  .trial-sheet ol { padding-left: 16pt; margin: 3pt 0; }
+  .trial-sheet section { break-inside: avoid; }
+  .trial-sheet table { table-layout: fixed; border-collapse: collapse; width: 100%; font-size: 9pt; }
+  .trial-sheet th, .trial-sheet td { height: 21pt; padding: 3pt; text-align: center; border: .65pt solid #555; }
+  .trial-sheet th:first-child { width: 9%; }
+  .trial-sheet th:last-child { width: 32%; }
+  .trial-sheet tr, .trial-sheet h2 { break-inside: avoid; }
+  .trial-sheet h2 { break-after: avoid; }
+}

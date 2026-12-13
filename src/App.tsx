@@ -91,7 +91,7 @@ const App: React.FC<AppProps> = ({ path }) => {
 
   const standalonePage = standalonePages[currentPath];
   const pageControls = (
-    <PageControls fallbackHref={getBackFallback(currentPath)} aboveLauncher={standalonePage?.hasSageLauncher}>
+    <PageControls fallbackHref={getBackFallback(currentPath)} aboveLauncher={standalonePage?.hasSageLauncher} inlineOnMobile={currentPath === '/trace'}>
       {(currentPath === '/' || resource?.article) && <FloatingAiGuide compact={currentPath === '/'} />}
     </PageControls>
   );
@@ -133,7 +133,7 @@ const App: React.FC<AppProps> = ({ path }) => {
       ) : currentPath === '/ai-lab' ? (
         <AiLab />
       ) : currentPath === '/trace' ? (
-        <Trace />
+        <><Trace />{pageControls}</>
       ) : currentPath === CONTINUUM_PAPER.path ? (
         <ContinuumPage />
       ) : currentPath === '/services' ? (
@@ -169,7 +169,7 @@ const App: React.FC<AppProps> = ({ path }) => {
         </footer>
       ) : <Footer description={currentPath === '/' ? 'Technology that fits your work and your life.' : undefined} />}
 
-      {pageControls}
+      {currentPath !== '/trace' && pageControls}
 
       <Suspense fallback={null}>
         <AnimatePresence>

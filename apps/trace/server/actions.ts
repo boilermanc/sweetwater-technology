@@ -1,6 +1,7 @@
 import { evidenceTypes, modes, planFields, setupFields, sources, statuses } from '../model.ts'
 import type { ClientData, Evidence, Session, Setup, Step, Study } from '../model.ts'
 import { blankStudy, copyMap, newId } from './fixtures.ts'
+import { containsEmoji, emojiMessage } from '../text-policy.ts'
 import { extname } from 'node:path'
 
 const textLimit = 5000
@@ -37,20 +38,24 @@ function sanitizePII(text: string) {
     .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[REDACTED_TOKEN]')
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[REDACTED_EMAIL]')
 }
-function field(body: Record<string, unknown>, key: string, required = false, max = textLimit): string {
+function field(
+  body: Record<string, unknown>, key: string, required = false, max = textLimit, previous?: string,
+): string {
   const value = body[key]
   if (typeof value !== 'string' || value.length > max || (required && !value.trim()))
     bad('Check the ' + key + ' field.')
   const trimmed = value.trim()
-  return ['date', 'bytes', 'branchFrom'].includes(key) ? trimmed : sanitizePII(trimmed)
+  if (['date', 'bytes', 'branchFrom'].includes(key)) return trimmed
+  if (trimmed !== previous && containsEmoji(trimmed)) bad(emojiMessage)
+  return sanitizePII(trimmed)
 }
 function choice<T extends string>(value: unknown, options: readonly T[]): T {
   if (!options.includes(value as T)) bad('Choose one of the available options.')
   return value as T
 }
-function setup(body: Record<string, unknown>): Setup {
+function setup(body: Record<string, unknown>, previous?: Setup): Setup {
   return {
-    ...Object.fromEntries(setupFields.map((k) => [k, field(body, k, k === 'name')])),
+    ...Object.fromEntries(setupFields.map((k) => [k, field(body, k, k === 'name', textLimit, previous?.[k])])),
     status: choice(body.status, statuses),
   } as Setup
 }
@@ -115,7 +120,7 @@ export function changeStudy(study: Study, session: Session, action: string, inpu
   if (session.role !== 'facilitator') missing()
   switch (action) {
     case 'setup':
-      Object.assign(study, setup(body))
+      Object.assign(study, setup(body, study))
       return
     case 'evidence':
       saveEvidence(study, body)
@@ -135,7 +140,7 @@ export function changeStudy(study: Study, session: Session, action: string, inpu
       return
     }
     case 'plan': {
-      const fields = Object.fromEntries(planFields.map((k) => [k, field(body, k)])) as Pick<
+      const fields = Object.fromEntries(planFields.map((k) => [k, field(body, k, false, textLimit, plan[k])])) as Pick<
         typeof plan,
         (typeof planFields)[number]
       >
@@ -161,7 +166,7 @@ export function changeStudy(study: Study, session: Session, action: string, inpu
   const steps = map.steps
   const index = steps.findIndex((step) => step.id === body.id)
   const step = steps[index]
-  if (action === 'questions') map.questions = field(body, 'questions')
+  if (action === 'questions') map.questions = field(body, 'questions', false, textLimit, map.questions)
   else if (action === 'step') {
     if (body.id && !step) missing()
     if (
@@ -174,15 +179,15 @@ export function changeStudy(study: Study, session: Session, action: string, inpu
     const entry: Step = {
       ...owner,
       id: step?.id ?? newId(),
-      name: field(body, 'name', true, 180),
-      description: field(body, 'description'),
+      name: field(body, 'name', true, 180, step?.name),
+      description: field(body, 'description', false, textLimit, step?.description),
       source: choice(body.source, sources),
       evidenceIds,
       uncertain: !evidenceIds.length || body.uncertain === true,
       branchFrom,
-      condition: field(body, 'condition', Boolean(branchFrom)),
+      condition: field(body, 'condition', Boolean(branchFrom), textLimit, step?.condition),
       mode: kind === 'proposed' ? choice(body.mode, modes) : 'Human',
-      why: field(body, 'why', kind === 'proposed'),
+      why: field(body, 'why', kind === 'proposed', textLimit, step?.why),
     }
     if (step) steps[index] = entry
     else steps.push(entry)

@@ -99,15 +99,16 @@ test('prerendered homepage, services, guide and catalog preserve the agreed jour
   const tracePage = html('trace/index.html');
   assert.match(tracePage, /<title>Sweetwater Trace \| Workflow Discovery for Teams<\/title>/);
   assert.match(mainNavigation(tracePage), /href="\/resources\/" aria-current="location"[^>]*>Free Resources<\/a>/);
-  assert.match(tracePage, /<h1[^>]*>Find what to automate across your business/);
-  assert.match(tracePage, /href="\/book\/\?demo=trace"/);
+  assert.match(tracePage, /<h1[^>]*>Turn a recurring job into a team playbook/);
+  assert.equal([...tracePage.matchAll(/href="\/book\/\?demo=trace"/g)].length, 1);
   assert.match(tracePage, /<video controls=""[^>]*preload="none"[^>]*poster="\/media\/trace-explainer\.webp"/);
   assert.match(tracePage, /<source src="\/media\/trace-explainer\.mp4" type="video\/mp4"/);
   assert.match(tracePage, /Read the video transcript/);
-  assert.match(tracePage, /Get the steps out of someone’s head/);
+  assert.match(tracePage, /Workspaces are by invitation/);
+  assert.match(tracePage, /Example playbook[\s\S]*?Service needed today[\s\S]*?field lead[\s\S]*?office texts available times/);
   assert.equal(readFileSync(new URL('../dist/media/trace-explainer.mp4', import.meta.url)).toString('ascii', 4, 8), 'ftyp');
   assert.equal(readFileSync(new URL('../dist/media/trace-explainer.webp', import.meta.url)).toString('ascii', 8, 12), 'WEBP');
-  assert.match(tracePage, /whole workflows worth automating/);
+  assert.match(tracePage, /Connecting your tools is a separate step/);
   assert.match(tracePage, /sending routine payment reminders/);
   assert.match(tracePage, /href="\/book\/\?demo=trace"[^>]*>Book a 20-minute Trace demo/);
   for (const legacyPath of ['', 'walkthrough/', 'compare/', 'decision/', 'playbook/']) {

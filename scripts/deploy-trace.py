@@ -20,7 +20,7 @@ from uuid import uuid4
 ORIGIN = "https://trace.sweetwater.technology"
 ROOTS = ("/var/www/vhosts/sweetwater.technology/trace.sweetwater.technology",
          "/trace.sweetwater.technology")
-MODELS = ("model.ts", "pilot-model.ts", "interview-model.ts", "company-website-model.ts")
+MODELS = ("model.ts", "pilot-model.ts", "interview-model.ts", "company-website-model.ts", "text-policy.ts")
 ASSET_NAME = re.compile(r"[\w.-]+\.(?:js|css|woff2)", re.ASCII)
 CLOUDFLARE_BEACON = re.compile(r"https://static\.cloudflareinsights\.com/beacon\.min\.js(?:/[\w.-]+)?", re.ASCII)
 
@@ -69,28 +69,59 @@ def find_app_root(sftp):
     raise RuntimeError("The SFTP account cannot see the expected Trace application layout.")
 
 
+# Vite emits relative ES module imports and a flat assets/... preload table.
+ASSET_REFERENCE = re.compile(r"""["'`](?:\./|/?assets/)([\w.-]+\.(?:js|css|woff2))["'`]""", re.ASCII)
+CSS_URL = re.compile(r"""url\(\s*["']?(?:\./|/?assets/)?([\w.-]+\.(?:css|woff2))["']?\s*\)""", re.ASCII)
+ASSET_TYPES = {".js": {"text/javascript", "application/javascript"}, ".css": {"text/css"}, ".woff2": {"font/woff2"}}
+
+
 class EntryParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.entries = []
+        self.links = set()
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
         source = attributes.get("src") or ""
         if tag == "script" and attributes.get("type") == "module" and not CLOUDFLARE_BEACON.fullmatch(source):
             self.entries.append(source)
+        href = attributes.get("href") or ""
+        if tag == "link" and href.startswith("/assets/") and (attributes.get("rel") or "") in {"stylesheet", "modulepreload", "preload"}:
+            self.links.add((attributes["rel"], href))
 
 
-def parse_entry(html):
+def parse_page(html):
     parser = EntryParser()
     parser.feed(html)
     if len(parser.entries) != 1 or not re.fullmatch(r"/assets/[\w.-]+\.js", parser.entries[0], re.ASCII):
         raise RuntimeError("Expected a single built Trace JavaScript entry.")
-    return parser.entries[0]
+    return parser.entries[0], parser.links
 
 
-def expected_entry(local_trace):
-    return parse_entry((local_trace / "dist/index.html").read_text(encoding="utf-8"))
+def expected_assets(local_trace):
+    """Follow the page and Vite chunk references, including lazy routes and shared styles."""
+    dist = local_trace / "dist"
+    entry, links = parse_page((dist / "index.html").read_text(encoding="utf-8"))
+    pending = {entry, *(href for _, href in links)}
+    assets = {}
+    while pending:
+        url = pending.pop()
+        if url in assets:
+            continue
+        name = url.removeprefix("/assets/")
+        if not ASSET_NAME.fullmatch(name):
+            raise RuntimeError("Unexpected Trace asset reference.")
+        path = dist / "assets" / name
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            raise RuntimeError(f"Missing or empty Trace asset: {name}")
+        assets[url] = path.read_bytes()
+        if path.suffix in {".js", ".css"}:
+            source = assets[url].decode("utf-8")
+            pending.update("/assets/" + item for item in ASSET_REFERENCE.findall(source))
+            if path.suffix == ".css":
+                pending.update("/assets/" + item for item in CSS_URL.findall(source))
+    return (entry, links), assets
 
 
 def release_paths(local_trace):
@@ -99,7 +130,6 @@ def release_paths(local_trace):
     server = local_trace / "server"
     if any(path.is_symlink() or not path.is_dir() for path in (dist, server, dist / "assets")):
         raise RuntimeError("Missing or unsafe local Trace build directories.")
-    entry = expected_entry(local_trace)
     contents = sorted(dist.rglob("*"))
     for path in contents:
         if path.is_symlink() or not (
@@ -108,8 +138,7 @@ def release_paths(local_trace):
              (path.parent == dist / "assets" and ASSET_NAME.fullmatch(path.name))))
         ):
             raise RuntimeError("Unexpected file in the Trace web build.")
-    if not (dist / entry.lstrip("/")).is_file():
-        raise RuntimeError("The built Trace entry asset is missing.")
+    expected_assets(local_trace)
     modules = sorted(server.glob("*.ts"))
     if not {"start.ts", "http.ts", "interview.ts"} <= {path.name for path in modules}:
         raise RuntimeError("The Trace server release is incomplete.")
@@ -221,18 +250,18 @@ def fetch(opener, path):
 
 
 def verify_live(local_trace):
-    entry = expected_entry(local_trace)
-    asset = (local_trace / "dist" / entry.lstrip("/")).read_bytes()
+    expected_page, assets = expected_assets(local_trace)
     opener = build_opener(NoRedirect)
     deadline = time.monotonic() + 120
     while True:
         try:
             status, kind, page = fetch(opener, "/demo/map/")
-            if status != 200 or kind != "text/html" or parse_entry(page.decode()) != entry:
+            if status != 200 or kind != "text/html" or parse_page(page.decode()) != expected_page:
                 raise ValueError("release entry")
-            status, _, script = fetch(opener, entry)
-            if status != 200 or script != asset:
-                raise ValueError("release JavaScript")
+            for url, expected in assets.items():
+                status, kind, body = fetch(opener, url)
+                if status != 200 or kind not in ASSET_TYPES[Path(url).suffix] or body != expected:
+                    raise ValueError(f"release asset {url}")
             status, kind, data = fetch(opener, "/api/workspace")
             if status != 401 or kind != "application/json" or not isinstance(json.loads(data), dict):
                 raise ValueError("workspace authentication")
@@ -245,7 +274,7 @@ def verify_live(local_trace):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check-only", action="store_true", help="verify the remote application layout without writing")
+    parser.add_argument("--check-only", action="store_true", help="verify the local package and remote application layout without writing")
     args = parser.parse_args()
     import paramiko
 
@@ -254,6 +283,8 @@ def main():
             check_host_key(key, os.environ["TRACE_HOST_KEY_FINGERPRINTS"])
 
     local = Path(__file__).resolve().parents[1] / "apps/trace"
+    if args.check_only:
+        release_paths(local)
     with paramiko.SSHClient() as client:
         client.set_missing_host_key_policy(PinnedHost())
         client.connect(os.environ["IONOS_HOST"], port=int(os.environ["IONOS_PORT"]),

@@ -43,7 +43,8 @@ test('a guided interview opens from company context, then uses the answer as its
     const evidence = JSON.parse(request.input)
     assert.deepEqual(evidence.sources, [{ id: 1, origin: 'answer 1', text: answer }])
     assert.equal(evidence.history[0].question, opening)
-    assert.deepEqual(request.text.format.schema.properties.result.required, ['question'])
+    // A complete spoken account is as useful as pasted notes. Both permit a draft or a follow-up.
+    assert.deepEqual(request.text.format.schema.properties.result.anyOf.map(option => option.required), [['question'], ['root']])
   }), 'fixture'))
   assert.match(study.interview.question, /address cannot be confirmed/)
 })
@@ -84,6 +85,97 @@ test('AI adapter derives paths from nested outcomes and copies source text from 
     { path: 'N', text: tree.no.action, quote: input.history[0].answer, handling: 'human', agentWork: '',
       humanWork: 'The person would review the incoming site photos before confirming the first visit.', rationale: whyHuman },
   ] })
+})
+
+test('standalone import labels are never evidence, while the original source text is preserved', async () => {
+  const headings = ['Draft instructions', 'Published instructions · v12', 'Your walkthrough', 'Teammate 3']
+  const sentence = 'Teammate 3 checks the request.'
+  const imported = headings.join('\r\n \r\n') + '\r\n' + sentence + '\r\nYour walkthrough\nCheck the address.'
+  const root = { action: 'Check the request.', source: 1, rationale: 'This requires a manual check.',
+    assignment: { humanWork: { verb: 'check', details: 'the request.' } } }
+  let sources
+  const result = await generateInterview({ ...input, notes: imported }, respond({ root }, request => {
+    sources = JSON.parse(request.input).sources
+  }), 'fixture')
+  assert.deepEqual(sources, [
+    { id: 1, origin: 'notes', text: sentence },
+    { id: 2, origin: 'notes', text: 'Check the address.' },
+    { id: 3, origin: 'answer 1', text: input.history[0].answer },
+  ])
+  assert.equal(result.tree[0].quote, sentence)
+  const study = { ...input.workflow, id: 'labels', publications: [], interview: {
+    profile, notes: imported, question: '', history: [], tree: [],
+  } }
+  const draft = generate => changeInterview('client', study, { action: 'interviewGenerate', finish: true }, generate)
+  for (const quote of headings)
+    await assert.rejects(draft(() => ({ question: '', tree: [{ ...result.tree[0], quote }] })), { status: 502 })
+  assert.equal(study.interview.notes, imported)
+  study.interview.notes = headings.join('\n\n')
+  await assert.rejects(draft(() => assert.fail('No provider call without evidence')), { status: 400 })
+  await assert.rejects(generateInterview({ ...input, notes: study.interview.notes, history: [] },
+    () => assert.fail('No provider call without evidence'), 'fixture'), { status: 400 })
+})
+
+test('legacy source headings allow owner corrections but cannot support a new publication', async () => {
+  const label = 'Teammate 3'
+  const sentence = 'Teammate 3 checks the request.'
+  const old = { path: '', text: 'Check the request.', quote: label, handling: 'agent',
+    agentWork: 'Check the request.', humanWork: '', rationale: 'The request follows a checklist.' }
+  const study = { ...input.workflow, id: 'legacy', publications: [], interview: {
+    profile, notes: label + '\n' + sentence, history: [], question: '', tree: [old],
+  } }
+  const save = (action, task) => changeInterview('client', study, { action, tree: [task] }, () => assert.fail())
+  await assert.rejects(save('interviewPublish', old), { status: 400 })
+  const correction = { ...old, text: 'Check the request with the customer.' }
+  await save('interviewReview', correction)
+  assert.deepEqual(study.interview.tree, [correction])
+  await assert.rejects(save('interviewPublish', { ...correction, quote: '' }), { status: 400 })
+  assert.equal(study.publications.length, 0)
+  await save('interviewPublish', { ...correction, quote: sentence })
+  assert.equal(study.publications[0].tree[0].text, correction.text)
+  assert.equal(study.publications[0].tree[0].quote, undefined)
+})
+
+test('AI adapter keeps Unicode characters intact at the source excerpt limit', async () => {
+  const prefix = 'x'.repeat(499)
+  const tail = '📷 Request site photos.'
+  const context = { ...input, notes: prefix + tail, history: [] }
+  const root = { action: 'Request site photos.', source: 2, rationale: 'The team needs photos before booking.',
+    assignment: { humanWork: { verb: 'request', details: 'site photos before booking.' } } }
+  let sources
+  const result = await generateInterview(context, respond({ root }, request => {
+    sources = JSON.parse(request.input).sources
+  }), 'fixture')
+  assert.deepEqual(sources.map(source => source.text), [prefix, tail])
+  assert.equal(result.tree[0].quote, tail)
+})
+
+test('AI questions and proposed assignments cannot introduce emoji', async () => {
+  const context = { ...input, finish: false }
+  const root = { action: 'Reserve a slot.', source: 2, rationale: 'Returning customers qualify.',
+    assignment: { agentWork: { verb: 'prepare', details: 'the reservation.' } } }
+  for (const result of [
+    { question: 'Which day? 📅' },
+    { root: { ...root, action: 'Reserve a slot 📅' } },
+    { root: { ...root, rationale: 'Returning customers qualify 👍' } },
+    { root: { ...root, assignment: { agentWork: { verb: 'prepare', details: 'the reservation ✅' } } } },
+  ]) await assert.rejects(generateInterview(context, respond(result), 'fixture'), { status: 502 })
+})
+
+test('owner review preserves old evidence and checks only edited fields for emoji', async () => {
+  const node = { path: '', text: 'Reserve a slot 📅', quote: 'Returning customers ✅', handling: 'agent',
+    agentWork: 'Prepare the reservation.', humanWork: '', rationale: 'The customer qualifies.' }
+  const study = { ...input.workflow, id: 'older', publications: [], interview: {
+    profile, notes: node.quote, history: [], question: '', tree: [node],
+  } }
+  const review = edits => changeInterview('client', study,
+    { action: 'interviewReview', tree: [{ ...node, ...edits }] }, () => assert.fail())
+  for (const field of ['text', 'agentWork', 'rationale']) {
+    await assert.rejects(review({ [field]: 'New text ✅' }), { status: 400, message: /remove emoji/i })
+  }
+  await review({ agentWork: 'Prepare the reservation for job #42.' })
+  assert.equal(study.interview.tree[0].text, node.text)
+  assert.equal(study.interview.tree[0].quote, node.quote)
 })
 
 test('AI adapter rejects a missing branch, missing evidence, and a question after the owner finishes', async () => {

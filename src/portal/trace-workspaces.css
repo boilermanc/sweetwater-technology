@@ -4,8 +4,19 @@
 
 .trace-workspace-result {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 14px;
   padding: 26px;
+}
+
+.trace-workspace-id {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .trace-workspace-result h2 {
@@ -27,6 +38,19 @@
 }
 
 @media (max-width: 760px) {
+  .sw-portal .trace-workspaces :is(input, select) {
+    font-size: 16px;
+    min-width: 0;
+  }
+
+  .trace-workspaces .editor-actions {
+    flex-wrap: wrap;
+  }
+
+  #site-page-start:has(.trace-workspaces) [aria-label="Page controls"] {
+    display: none;
+  }
+
   .trace-workspace-header {
     flex-wrap: wrap;
     gap: 14px;

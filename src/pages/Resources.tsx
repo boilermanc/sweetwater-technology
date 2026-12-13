@@ -124,6 +124,7 @@ export function ResourcesIndex() {
               href={pageHref(SITE_PAGES.trace.path)}
               action="Explore Sweetwater Trace"
               icon={Workflow}
+              note="Watch the free example. Team workspaces are by invitation."
             />
           </div>
         </section>

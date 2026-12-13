@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { portalClient } from './client';
 import { tracePilotOverview } from './trace-workspaces';
-import type { TracePilotPage } from './trace-workspaces';
+import type { TracePilotPage, TraceTask } from './trace-workspaces';
 import type { StaffPilotStatus } from '../../apps/trace/pilot-model';
+import './trace-workspaces.css';
 
 const statusLabels: Record<StaffPilotStatus, string> = {
   invited: 'Invited',
@@ -12,7 +13,7 @@ const statusLabels: Record<StaffPilotStatus, string> = {
   'workflow-started': 'Workflow started',
 };
 
-type Props = { onTrace: (action: 'create' | 'credits') => void };
+type Props = { onTrace: (task: TraceTask) => void };
 
 export default function TracePilotOverview({ onTrace }: Props) {
   const [request, setRequest] = useState({ page: 0 });
@@ -57,7 +58,16 @@ export default function TracePilotOverview({ onTrace }: Props) {
             <thead><tr><th scope="col">Company</th><th scope="col">Status</th><th scope="col">Credits left</th></tr></thead>
             <tbody>{data.pilots.map(pilot => (
               <tr key={pilot.workspaceId}>
-                <th scope="row">{pilot.companyName}</th>
+                <th scope="row">
+                  {pilot.companyName}
+                  <small className="trace-workspace-id">Workspace ID {pilot.workspaceId}</small>
+                  <div className="staff-card-actions">
+                    {pilot.status === 'invite-expired' && (
+                      <button aria-label={'Renew invitation for ' + pilot.companyName + ', workspace ' + pilot.workspaceId} onClick={() => onTrace({ action: 'renew', target: pilot })}>Renew invitation</button>
+                    )}
+                    <button aria-label={'Add credits for ' + pilot.companyName + ', workspace ' + pilot.workspaceId} onClick={() => onTrace({ action: 'credits', target: pilot })}>Add credits</button>
+                  </div>
+                </th>
                 <td><span className={'staff-pilot-status ' + pilot.status}>{statusLabels[pilot.status]}</span></td>
                 <td className={pilot.credits === 0 ? 'no-credits' : undefined}>{pilot.credits}</td>
               </tr>
@@ -67,8 +77,8 @@ export default function TracePilotOverview({ onTrace }: Props) {
       )}
       <div className="staff-pilot-actions">
         <div className="staff-card-actions">
-          <button onClick={() => onTrace('create')}>Create workspace <ArrowRight size={15} aria-hidden="true" /></button>
-          <button onClick={() => onTrace('credits')}>Add credits <ArrowRight size={15} aria-hidden="true" /></button>
+          <button onClick={() => onTrace({ action: 'create' })}>Create workspace <ArrowRight size={15} aria-hidden="true" /></button>
+          <button onClick={() => onTrace({ action: 'credits' })}>Add credits by email <ArrowRight size={15} aria-hidden="true" /></button>
         </div>
         {(request.page > 0 || data?.hasMore) && (
           <nav className="staff-card-actions" aria-label="Trace pilot pages">

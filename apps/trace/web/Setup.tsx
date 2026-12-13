@@ -80,6 +80,7 @@ export function StudySetup({
             <input
               required={k === 'name'}
               maxLength={5000}
+              data-original={data?.[k] ?? ''}
               value={values[k]}
               onChange={(e) => set({ ...values, [k]: e.target.value })}
             />

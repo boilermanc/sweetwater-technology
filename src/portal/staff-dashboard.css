@@ -208,6 +208,17 @@
   font-weight: 700;
 }
 
+.staff-pilots .staff-card-actions {
+  row-gap: 0;
+}
+
+.staff-pilots .staff-card-actions button {
+  font-size: .8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .staff-pilot-status.workflow-started {
   color: #166534;
 }

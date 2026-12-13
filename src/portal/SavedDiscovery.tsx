@@ -7,6 +7,7 @@ import type { Engagement } from './model';
 import type { Answers } from './guided-model';
 import GuidedWorkspace from './GuidedWorkspace';
 import TracePilotOverview from './TracePilotOverview';
+import type { TraceTask } from './trace-workspaces';
 import './guided.css';
 import './staff-dashboard.css';
 
@@ -14,7 +15,7 @@ type SavedClient = Engagement & { discovery_answers?: Answers };
 type SavedDiscoveryProps = {
   clients: SavedClient[];
   onClients: () => void;
-  onTrace: (action: 'create' | 'credits') => void;
+  onTrace: (task: TraceTask) => void;
   onRecords: (item?: Engagement) => void;
   onScout: () => void;
   onSignOut: () => void;

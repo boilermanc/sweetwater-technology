@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { createHmac, randomUUID } from 'node:crypto'
 import type { ClientData } from '../model.ts'
+import { matchesWorkflow, omittedExceptions } from '../pilot-model.ts'
 import type {
   Decision,
   PilotRole,
@@ -11,9 +12,10 @@ import type {
 } from '../pilot-model.ts'
 import { bad, missing, RequestError } from './actions.ts'
 import { conflict, type Store } from './store.ts'
-import { isCompanyProfileComplete, type Interview, type InterviewParticipant, type Profile } from '../interview-model.ts'
+import { isCompanyProfileComplete, isInterviewSourceLabel, type Interview, type InterviewParticipant, type Profile } from '../interview-model.ts'
 import { changeInterview, generateInterview, publicTreeNode, readProfile, startInterview, type GenerateInterview } from './interview.ts'
 import { normalizeCompanyWebsite } from '../company-website-model.ts'
+import { containsEmoji, emojiMessage } from '../text-policy.ts'
 import { researchCompanyWebsite } from './company-website.ts'
 
 type Identity = { uid: string; email: string }
@@ -22,14 +24,18 @@ type Assignment = Member & { role: 'contributor' | 'reader' }
 type Input = Record<string, unknown>
 interface PilotStudy {
   interview?: Interview
+  assessment?: { labels: string[]; digest: string }
   participants?: InterviewParticipant[]
   creationSelectionHash?: string
+  originalWorkflowHash?: string
+  lastMutationHash?: string
+  needsReview?: boolean
   id: string
   name: string
   start: string
   end: string
   members: Assignment[]
-  drafts: Walkthrough[]
+  drafts: (Walkthrough & { uid?: string | null })[]
   submissions: Walkthrough[]
   decision: Decision
   publications: Publication[]
@@ -53,6 +59,28 @@ function field(value: unknown, label: string, max: number, required = true) {
   if (typeof value !== 'string' || value.length > max || (required && !value.trim()))
     bad('Check the ' + label + ' field.')
   return value.trim()
+}
+
+// Check only editable business fields. A prior value may predate the text policy.
+function checkEdits<T extends object>(fields: T, previous?: Partial<T>) {
+  for (const key in fields) {
+    const text = fields[key]
+    if (typeof text === 'string' && text !== previous?.[key] && containsEmoji(text)) bad(emojiMessage)
+  }
+}
+
+function checkParticipants(people: InterviewParticipant[], previous: InterviewParticipant[] = []) {
+  // Roster rows can move when a participant is removed. Match each existing value once.
+  for (const key of ['name', 'role'] as const) {
+    const saved = previous.map(person => person[key])
+    for (const person of people) {
+      const value = person[key]
+      if (!containsEmoji(value)) continue
+      const index = saved.indexOf(value)
+      if (index < 0) bad(emojiMessage)
+      saved.splice(index, 1)
+    }
+  }
 }
 
 function readParticipants(value: unknown): InterviewParticipant[] {
@@ -113,39 +141,158 @@ function role(pilot: Pilot, study: PilotStudy, who: Identity): PilotRole | undef
 function latestSubmitted(study: PilotStudy) {
   return [...new Map(study.submissions.map((w) => [w.email, w])).values()]
 }
+
+function myDraft(study: PilotStudy, who: Identity): Walkthrough | undefined {
+  const draft = study.drafts.find(w => w.email === who.email && (w.uid === undefined || w.uid === who.uid))
+  if (!draft) return
+  const { email, steps, exception, done } = draft
+  return { email, steps, exception, done }
+}
+
+// Legacy drafts used email alone. Record the known author before revoking a
+// membership. A draft with no remaining author stays private and unassigned.
+function bindLegacyDraft(study: PilotStudy, email: string, uid?: string) {
+  for (const draft of study.drafts) {
+    if (draft.email === email && draft.uid === undefined) draft.uid = uid ?? null
+  }
+}
+
+const oldReviewReminder = 'Review the updated walkthrough before publishing again.'
+function reviewRequired(study: PilotStudy) {
+  // Workflows saved before the review flag used the contributor question for a reminder.
+  return study.needsReview ?? (study.decision.question === oldReviewReminder)
+}
+function contributorQuestion(study: PilotStudy) {
+  return study.needsReview === undefined && study.decision.question === oldReviewReminder ? '' : study.decision.question
+}
+function fingerprint(value: unknown) {
+  // JSON storage can reorder object keys. The same draft must survive a round trip.
+  const serialized = JSON.stringify(value, (_, item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item
+    return Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+  })
+  return createHash('sha256').update(serialized).digest('hex')
+}
+// Bind an imported interview to the version of the material the owner actually chose.
+// A published version is immutable. Working instructions and submitted accounts can change.
+function assessmentDigest(study: PilotStudy, owner: string, labels: string[]) {
+  const sources = new Map<string, unknown>()
+  const { standard, condition, instruction } = study.decision
+  if (standard && !reviewRequired(study) && !contributorQuestion(study) && !!condition === !!instruction)
+    sources.set('Draft instructions', [standard, condition, instruction])
+  let other = 0
+  for (const item of latestSubmitted(study)) {
+    const label = item.email === owner ? 'Your walkthrough' : 'Teammate ' + ++other
+    sources.set(label, item)
+  }
+  for (const publication of study.publications) {
+    if (publication.standard) sources.set('Published instructions · v' + publication.version, publication.version)
+  }
+  if (!labels.every(label => sources.has(label))) return
+  return fingerprint(labels.map(label => [label, sources.get(label)]))
+}
+
+function importedLabels(notes: string) {
+  return notes.split(/\r?\n/).map(line => line.trim()).filter(isInterviewSourceLabel)
+}
+
+function assessmentNeedsReview(study: PilotStudy, owner: string) {
+  if (!study.interview) return false
+  if (study.assessment)
+    return study.assessment.digest !== assessmentDigest(study, owner, study.assessment.labels)
+  // Older interviews only recorded the source headings. Do not let an open
+  // correction to those written steps pass through an older assessment.
+  return reviewRequired(study) && importedLabels(study.interview.notes).includes('Draft instructions')
+}
+
+function recordAssessment(study: PilotStudy, owner: string, input: Input, previousNotes?: string) {
+  const notes = study.interview?.notes ?? ''
+  const selected = input.assessmentSources
+  if (selected !== undefined && (!Array.isArray(selected) || !selected.length || selected.some(label => typeof label !== 'string')))
+    bad('Choose the material for this interview again.')
+  // Editing redacted text does not mean the owner imported the latest sources.
+  // Only an explicit selection may refresh their digest. Empty notes start afresh.
+  if (selected === undefined && (previousNotes === notes || (notes && study.assessment))) return
+  const labels = [...new Set(selected ?? importedLabels(notes))]
+  if (!notes || !labels.length) {
+    delete study.assessment
+    return
+  }
+  const digest = assessmentDigest(study, owner, labels)
+  if (!digest) bad('Review the latest instructions and walkthroughs in Compare before assessing these steps.')
+  study.assessment = { labels, digest }
+}
+
+function draftKey(study: PilotStudy, access: PilotRole, who: Identity) {
+  // A walkthrough depends on the job, the user's own draft and the question they saw.
+  // A teammate claiming an invitation or drafting a private answer changes none of these.
+  const personal = fingerprint([
+    study.id, study.name, study.start, study.end, access, who.uid, who.email,
+    myDraft(study, who), contributorQuestion(study),
+  ])
+  if (access !== 'owner') return personal
+  const shared = fingerprint([
+    study.interview, study.assessment, study.participants, study.decision, reviewRequired(study),
+    latestSubmitted(study), study.publications.length,
+    study.members.map(({ email, role, expires }) => [email, role, expires]),
+  ])
+  return personal + '.' + shared
+}
+function canRebase(input: Input, revision: number, study: PilotStudy, access: PilotRole, who: Identity) {
+  if (typeof input.draftKey !== 'string' || typeof input.revision !== 'number' ||
+      !Number.isSafeInteger(input.revision) || input.revision < 1 || input.revision >= revision) return false
+  const current = draftKey(study, access, who)
+  if (input.action === 'walkthrough') return input.draftKey.split('.')[0] === current.split('.')[0]
+  return input.draftKey === current
+}
+
 function view(data: ClientData, who: Identity): PilotView {
   const pilot = data.pilot!
   const isOwner = owns(pilot.owner, who)
   if (!allMembers(pilot).some((m) => owns(m, who))) missing()
   const studies: PilotStudyView[] = []
+  const pendingStudyIds: string[] = []
   for (const study of pilot.studies) {
     const access = role(pilot, study, who)
-    if (!access || (access === 'reader' && !study.publications.length)) continue
+    if (!access) continue
+    const published = access === 'reader' ? study.publications.at(-1) : undefined
+    if (access === 'reader' && !published) {
+      pendingStudyIds.push(study.id)
+      continue
+    }
     const owner = access === 'owner'
-    const mine = study.drafts.find((w) => w.email === who.email)
+    const question = contributorQuestion(study)
+    const mine = myDraft(study, who)
     const walkthroughs = owner ? latestSubmitted(study).filter((w) => w.email !== who.email) : []
     if (mine && access !== 'reader') walkthroughs.push(mine)
     studies.push({
       id: study.id,
-      name: study.name,
-      start: study.start,
-      end: study.end,
+      name: published?.name ?? study.name,
+      start: published?.start ?? study.start,
+      end: published?.end ?? study.end,
       role: access,
+      ...(access !== 'reader' ? { draftKey: draftKey(study, access, who) } : {}),
+      ...(owner ? { needsReview: reviewRequired(study) } : {}),
       ...(owner && study.interview ? { interview: study.interview } : {}),
+      ...(owner && study.assessment ? { assessmentSources: study.assessment.labels } : {}),
+      ...(owner && assessmentNeedsReview(study, pilot.owner.email) ? { assessmentNeedsReview: true } : {}),
       ...(owner && study.participants ? { participants: study.participants } : {}),
       walkthroughs,
       submittedWalkthroughs: owner ? latestSubmitted(study) : [],
       decision: owner
-        ? study.decision
-        : access === 'contributor' && study.decision.question
-          ? { standard: '', condition: '', instruction: '', question: study.decision.question }
+        ? { ...study.decision, question }
+        : access === 'contributor' && question
+          ? { standard: '', condition: '', instruction: '', question }
           : null,
       publications:
         access === 'contributor'
           ? []
           : owner
             ? study.publications
-            : study.publications.map(({ version, date, standard, condition, instruction, tree }) => ({
+            : study.publications.map(({ version, date, standard, condition, instruction, tree, name, start, end }) => ({
+                name: name ?? study.name,
+                start: start ?? study.start,
+                end: end ?? study.end,
                 version,
                 date,
                 standard,
@@ -153,10 +300,17 @@ function view(data: ClientData, who: Identity): PilotView {
                 instruction,
                 ...(tree ? { tree: tree.map(publicTreeNode) } : {}),
               })),
-      members: owner ? study.members.map(({ email, role }) => ({ email, role })) : [],
+      members: owner ? study.members.map(member => ({
+        email: member.email,
+        role: member.role,
+        status: member.uid ? 'active' : available(member) ? 'pending' : 'expired',
+        ...(!member.uid ? { expires: member.expires } : {}),
+      })) : [],
     })
   }
   return {
+    // Match a paused form to its verified account without sharing the raw identity ID.
+    resumeKey: fingerprint([data.client.id, who.uid]),
     clientId: data.client.id,
     name: data.client.name,
     email: who.email,
@@ -166,6 +320,7 @@ function view(data: ClientData, who: Identity): PilotView {
     ...(isOwner && pilot.interviewParticipants ? { interviewParticipants: pilot.interviewParticipants } : {}),
     credits: isOwner ? pilot.credits : 0,
     revision: data.revision,
+    ...(pendingStudyIds.length ? { pendingStudyIds } : {}),
     studies,
   }
 }
@@ -174,7 +329,12 @@ async function getPilot(store: Store, id: string) {
   if (!data?.pilot) missing()
   return data
 }
-function insertPilot(store: Store, id: string, name: string, owner: Member, amount: number, grantId: string) {
+async function insertPilot(store: Store, id: string, name: string, owner: Member, amount: number, grantId: string) {
+  if (containsEmoji(name)) {
+    // Existing workspaces still support renewals and grant retries.
+    if (await store.read(id)) return false
+    bad(emojiMessage)
+  }
   return store.insert({
     client: { id, name, contact: '', reviewer: '' },
     studies: [],
@@ -227,11 +387,13 @@ function staffPilotSummary(data: ClientData) {
 export async function lookupStaffPilot(store: Store, input: Input) {
   const company = companyKey(field(input.companyName, 'company name', 160))
   const email = emailField(input.ownerEmail)
-  const id = await findStaffPilotId(store, company, email)
+  const id = input.workspaceId === undefined
+    ? await findStaffPilotId(store, company, email)
+    : identifier(input.workspaceId)
   if (!id) throw new RequestError(404, 'No Trace workspace matched this company and owner.')
   const data = await getPilot(store, id)
   if (data.pilot!.owner.email !== email || companyKey(data.client.name) !== company)
-    throw new RequestError(409, 'The Trace workspace changed. Find it again before continuing.')
+    throw new RequestError(409, 'The company or owner email does not match this workspace. Check the details and try again.')
   return staffPilotSummary(data)
 }
 function applyGrant(pilot: Pilot, id: string, amount: number) {
@@ -269,10 +431,14 @@ export async function addStaffPilotCredits(store: Store, input: Input) {
 export async function provisionStaffPilot(store: Store, input: Input, workspaceKey: string) {
   const name = field(input.companyName, 'company name', 160)
   const email = emailField(input.ownerEmail)
+  const company = companyKey(name)
+  if (input.renewWorkspaceId !== undefined) {
+    if (input.credits !== undefined) bad('Renew an invitation without adding credits.')
+    return reuseStaffPilot(store, identifier(input.renewWorkspaceId), company, email)
+  }
   const amount = input.credits
   if (amount !== 1 && amount !== 5) bad('Choose one or five workflows.')
 
-  const company = companyKey(name)
   const existingId = await findStaffPilotId(store, company, email)
   if (existingId) return reuseStaffPilot(store, existingId, company, email)
 
@@ -305,7 +471,15 @@ export async function provision(
   else if (!added) return
   await store.save(data, data.revision)
 }
-function changeStudy(study: PilotStudy, access: PilotRole, email: string, input: Input) {
+function workflowFields(input: Input) {
+  return {
+    name: field(input.name, 'workflow name', 120),
+    start: field(input.start, 'start', 500),
+    end: field(input.end, 'end', 500),
+  }
+}
+function changeStudy(study: PilotStudy, access: PilotRole, who: Identity, input: Input) {
+  const { email, uid } = who
   if (input.action === 'walkthrough' && access !== 'reader') {
     if (typeof input.done !== 'boolean') bad('Choose whether to submit this walkthrough.')
     const w: Walkthrough = {
@@ -314,23 +488,42 @@ function changeStudy(study: PilotStudy, access: PilotRole, email: string, input:
       steps: field(input.steps, 'steps', 2000, input.done),
       exception: field(input.exception, 'exception', 2000, false),
     }
-    study.drafts = [...study.drafts.filter((item) => item.email !== email), w]
+    checkEdits({ steps: w.steps, exception: w.exception }, myDraft(study, who))
+    study.drafts = study.drafts.filter(item => item.email !== email || (item.uid !== undefined && item.uid !== uid))
+    study.drafts.push({ ...w, uid })
     if (w.done) {
       const previous = study.submissions.findLast((item) => item.email === email)
       if (previous?.steps !== w.steps || previous.exception !== w.exception) {
         study.submissions.push(w)
-        if (study.decision.standard && !study.decision.question)
-          study.decision.question = 'Review the updated walkthrough before publishing again.'
+        if (study.decision.standard) {
+          study.decision.question = contributorQuestion(study)
+          study.needsReview = true
+        }
       }
     }
     return
   }
   if (access !== 'owner') missing()
+  if (input.action === 'updateWorkflow') {
+    const next = workflowFields(input)
+    checkEdits(next, study)
+    const { name, start, end } = study
+    // Capture legacy publications before the first change to their original job.
+    for (const publication of study.publications) {
+      publication.name ??= name
+      publication.start ??= start
+      publication.end ??= end
+    }
+    study.originalWorkflowHash ??= fingerprint([name, start, end])
+    Object.assign(study, next)
+    return
+  }
   if (input.action === 'invite' || input.action === 'revoke') {
     const address = emailField(input.email)
     if (address === email) bad('The owner already has access.')
     const member = study.members.find((m) => m.email === address)
     if (input.action === 'revoke') {
+      bindLegacyDraft(study, address, member?.uid)
       study.members = study.members.filter((m) => m.email !== address)
     } else {
       if (input.role !== 'reader' && input.role !== 'contributor') bad('Choose a study role.')
@@ -342,29 +535,37 @@ function changeStudy(study: PilotStudy, access: PilotRole, email: string, input:
     return
   }
   if (input.action === 'decision') {
-    study.decision = {
+    const decision = {
       standard: field(input.standard, 'standard instructions', 2000, false),
       condition: field(input.condition, 'condition', 2000, false),
       instruction: field(input.instruction, 'exception instruction', 2000, false),
       question: field(input.question, 'question', 2000, false),
     }
+    checkEdits(decision, study.decision)
+    study.decision = decision
+    study.needsReview = false
     return
   }
   if (input.action !== 'publish') missing()
+  if (reviewRequired(study)) bad('Review the updated walkthroughs in Compare and save the decision before publishing.')
   const { standard, condition, instruction, question } = study.decision
   if (question || !standard || Boolean(condition) !== Boolean(instruction))
     bad('Finish the standard instructions, exception and open questions before publishing.')
   const sources = latestSubmitted(study)
   if (!sources.some((w) => w.email === email) || !sources.some((w) => w.email !== email))
     bad('Submit the owner and one employee walkthrough before publishing.')
+  if (omittedExceptions(study.decision, sources) && input.reviewedExceptions !== true)
+    bad('Review the reported exceptions. Add a rule in Compare or confirm that the usual steps cover these cases.')
   const last = study.publications.at(-1)
   if (
     last?.standard !== standard ||
+    !matchesWorkflow(last, study) ||
     last.condition !== condition ||
     last.instruction !== instruction ||
     JSON.stringify(last.sources) !== JSON.stringify(sources)
   )
     study.publications.push({
+      name: study.name, start: study.start, end: study.end,
       version: study.publications.length + 1,
       date: new Date().toISOString(),
       standard,
@@ -418,31 +619,42 @@ export async function pilotRequest(
   if (input.action === 'companyProfile') {
     if (!owns(pilot.owner, who)) missing()
     if (input.revision !== data.revision) conflict()
-    pilot.companyProfile = readProfile(input.profile)
+    pilot.companyProfile = readProfile(input.profile, pilot.companyProfile)
     if (input.website !== undefined) pilot.companyWebsite = readWebsite(input.website, false)
-    if (input.participants !== undefined) pilot.interviewParticipants = readParticipants(input.participants)
-  } else if (input.action === 'create') {
+    if (input.participants !== undefined) {
+      const participants = readParticipants(input.participants)
+      checkParticipants(participants, pilot.interviewParticipants)
+      pilot.interviewParticipants = participants
+    }
+    return saveView(store, data, who)
+  }
+  if (input.action === 'create') {
     if (!owns(pilot.owner, who)) missing()
     const studyId = identifier(input.id)
-    const name = field(input.name, 'workflow name', 120)
-    const start = field(input.start, 'start', 500),
-      end = field(input.end, 'end', 500)
+    const { name, start, end } = workflowFields(input)
     const entry = input.entry === undefined ? 'walkthrough' : input.entry
     if (entry !== 'interview' && entry !== 'walkthrough') bad('Choose how to start the workflow.')
     const selected = input.participants === undefined ? undefined : readParticipants(input.participants)
     // Hash the original choices so a replay still matches after roster edits, without retaining removed names.
     // An omitted roster means use workspace defaults; those defaults can change between requests.
     const creationSelectionHash = createHash('sha256').update(JSON.stringify({ entry, participants: selected })).digest('hex')
-    const exists = pilot.studies.find((s) => s.id === studyId)
-    if (exists) {
+    function alreadyCreated(current: Pilot) {
+      const exists = current.studies.find(s => s.id === studyId)
+      if (!exists) return false
       const sameSelection = exists.creationSelectionHash === undefined
         ? input.entry === undefined && selected === undefined
         : exists.creationSelectionHash === creationSelectionHash
-      if (exists.name !== name || exists.start !== start || exists.end !== end || !sameSelection)
+      const sameWorkflow = exists.originalWorkflowHash
+        ? exists.originalWorkflowHash === fingerprint([name, start, end])
+        : exists.name === name && exists.start === start && exists.end === end
+      if (!sameWorkflow || !sameSelection)
         bad('This workflow request has already been used.')
-      return view(data, who)
+      return true
     }
+    if (alreadyCreated(pilot)) return view(data, who)
     if (input.revision !== data.revision) conflict()
+    checkEdits({ name, start, end })
+    if (selected) checkParticipants(selected, pilot.interviewParticipants)
     if (pilot.credits < 1) bad('This workspace has used all its workflow credits.')
     let interview: Interview | undefined
     if (entry === 'interview') {
@@ -464,23 +676,80 @@ export async function pilotRequest(
       decision: { standard: '', condition: '', instruction: '', question: '' },
       publications: [],
     })
-  } else {
-    const study = pilot.studies.find((s) => s.id === input.studyId)
-    if (!study) missing()
-    const access = role(pilot, study, who)
-    if (!access) missing()
-    if (input.revision !== data.revision) conflict()
-    if (typeof input.action === 'string' && input.action.startsWith('interview')) {
-      if (access !== 'owner') missing()
-      if (input.action === 'interviewParticipants') study.participants = readParticipants(input.participants)
-      else await changeInterview(id, study, input, generate)
-    } else {
-      changeStudy(study, access, who.email, input)
+    try {
+      return await saveView(store, data, who)
+    } catch (error) {
+      if (!(error instanceof RequestError && error.status === 409)) throw error
+      // Two identical requests may both have read the original balance. Confirm
+      // the winner without repeating a charge against the new balance.
+      const latest = await getPilot(store, id)
+      if (!owns(latest.pilot!.owner, who)) missing()
+      if (!alreadyCreated(latest.pilot!)) throw error
+      return view(latest, who)
     }
   }
+  return saveStudy(store, data, who, input, generate)
+}
+
+async function saveView(store: Store, data: ClientData, who: Identity) {
   await store.save(data, data.revision)
   data.revision++
   return view(data, who)
+}
+
+async function saveStudy(store: Store, data: ClientData, who: Identity, input: Input, generate: GenerateInterview) {
+  const id = data.client.id
+  // A response may be lost after the write. Only acknowledge an exact replay of the
+  // latest request for this study, including its original revision and author.
+  const receipt = typeof input.draftKey === 'string' ? fingerprint([who.uid, who.email, input]) : undefined
+  let generated: Interview | undefined
+  for (let attempt = 0; ; attempt++) {
+    const pilot = data.pilot!
+    const study = pilot.studies.find((s) => s.id === input.studyId)
+    if (!study) missing()
+    const access = role(pilot, study, who)
+    if (!access || access === 'reader' || (access === 'contributor' && input.action !== 'walkthrough')) missing()
+    if (receipt && receipt === study.lastMutationHash) return view(data, who)
+    if (input.revision !== data.revision && !canRebase(input, data.revision, study, access, who)) conflict()
+    if (typeof input.action === 'string' && input.action.startsWith('interview')) {
+      if ((input.action === 'interviewPublish' || input.action === 'interviewGenerate') &&
+          assessmentNeedsReview(study, pilot.owner.email))
+        bad('The material used for this interview changed. Review the latest sources before drafting or publishing.')
+      if (input.action === 'interviewParticipants') {
+        const participants = readParticipants(input.participants)
+        checkParticipants(participants, study.participants)
+        study.participants = participants
+      } else if (generated) study.interview = generated
+      else {
+        // Bind an in-flight result to the exact state that supplied the generation inputs.
+        if (input.action === 'interviewGenerate' && input.draftKey)
+          input = { ...input, draftKey: draftKey(study, access, who) }
+        const previousNotes = study.interview?.notes
+        await changeInterview(id, study, input, generate, pilot.companyProfile)
+        if (input.action === 'interviewSetup') recordAssessment(study, pilot.owner.email, input, previousNotes)
+        if (input.action === 'interviewGenerate') generated = study.interview
+      }
+    } else {
+      // Remember the prior inputs before changing a legacy imported draft.
+      // An already unreviewed source must still require an explicit reassessment.
+      if (!study.assessment && study.interview && (input.action === 'walkthrough' || input.action === 'decision')) {
+        const labels = importedLabels(study.interview.notes)
+        if (labels.length) study.assessment = {
+          labels, digest: assessmentDigest(study, pilot.owner.email, labels) ?? '',
+        }
+      }
+      changeStudy(study, access, who, input)
+    }
+    study.lastMutationHash = receipt
+    try {
+      return await saveView(store, data, who)
+    } catch (error) {
+      // Recheck access and the original draft against the winning revision. An unchanged
+      // interview can reuse its generated result without another provider request.
+      if (!input.draftKey || attempt >= 2 || !(error instanceof RequestError && error.status === 409)) throw error
+      data = await getPilot(store, id)
+    }
+  }
 }
 async function claim(store: Store, id: string, who: Identity) {
   for (let attempt = 0; ; attempt++) {
@@ -490,6 +759,10 @@ async function claim(store: Store, id: string, who: Identity) {
     )
     if (!matching.length) missing()
     if (matching.every((m) => m.uid)) return data
+    for (const study of data.pilot!.studies) {
+      if (study.members.some(member => !member.uid && matching.includes(member)))
+        bindLegacyDraft(study, who.email)
+    }
     for (const m of matching) m.uid = who.uid
     try {
       await store.save(data, data.revision)
