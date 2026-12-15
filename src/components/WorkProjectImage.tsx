@@ -14,7 +14,6 @@ export function WorkProjectImage({ project, fillFrame = false }: { project: Work
         width={visual?.width ?? project.imageWidth}
         height={visual?.height ?? project.imageHeight}
         loading="lazy"
-        style={{ objectPosition: visual?.imagePosition, background: visual?.frameBackground }}
         className={`h-auto w-full ${frame}`}
       />
       {logo && (

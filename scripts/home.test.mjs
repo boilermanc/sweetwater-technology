@@ -172,18 +172,22 @@ test('the public work gallery opens project details before offering onward links
   assert.deepEqual(groups.map(([, headingId]) => headingId), ['work-apps-heading', 'work-ecommerce-heading', 'work-websites-heading']);
   const expectedGroups = [
     { heading: 'Apps', category: 'App', projects: [
-      'LaneWise', 'SpectIQ', 'Rejoice', 'Pera Home', 'Rekkrd', 'Once Upon a Drawing',
+      'LaneWise', 'SpectIQ', 'Rejoice', 'Pera', 'Pera Home', 'Rekkrd', 'Once Upon a Drawing',
       'Sproutify Farm', 'Sproutify Home', 'Sproutify School', 'Sproutify Micro',
     ] },
     { heading: 'Ecommerce', category: 'Ecommerce', projects: ['ATL Urban Farms', 'Mater Man Produce'] },
     { heading: 'Websites', category: 'Website', projects: ['Morning Glory Cottage', 'Alison.', 'Still Jane’s Daughter', 'Sproutify Website'] },
   ];
-  const uncroppedArtwork = new Set(['SpectIQ', 'Mater Man Produce', 'Pera Home']);
   const fullFrameScreenshots = new Map([
+    ['Pera', '/images/optimized/pera-website.webp'],
+    ['Pera Home', '/images/optimized/pera-home-website.webp'],
+    ['Mater Man Produce', '/images/optimized/mater-man-produce-website.webp'],
+    ['Morning Glory Cottage', '/images/optimized/morning-glory-cottage-website.webp'],
     ['Alison.', '/images/optimized/alison-website.webp'],
+    ['Sproutify Website', '/images/optimized/sproutify-website.webp'],
   ]);
   const earlyAccess = new Set(['LaneWise', 'SpectIQ', 'Pera Home', 'Sproutify School']);
-  const inProcess = new Set(['Morning Glory Cottage', 'Mater Man Produce', 'Still Jane’s Daughter']);
+  const inProcess = new Set(['Pera', 'Morning Glory Cottage', 'Mater Man Produce', 'Still Jane’s Daughter']);
   const cards = new Map();
   for (const [index, { heading, category, projects }] of expectedGroups.entries()) {
     const [section, headingId] = groups[index];
@@ -201,9 +205,12 @@ test('the public work gallery opens project details before offering onward links
       const screenshot = fullFrameScreenshots.get(title);
       if (screenshot) {
         assert.ok(image.includes(`src="${screenshot}"`));
+        assert.equal(card.match(/<img\b/g)?.length, 1, title + ' screenshot should have no logo overlay');
+        assert.match(image, /alt="[^"]+"/);
+        assert.equal(readFileSync(new URL('../dist' + screenshot, import.meta.url)).toString('ascii', 8, 12), 'WEBP');
         assert.doesNotMatch(image, /aspect-\[1601\/983\]|object-cover/);
       } else {
-        assert.match(image, uncroppedArtwork.has(title) ? /\bobject-contain\b/ : /\bobject-cover\b/);
+        assert.match(image, title === 'SpectIQ' ? /\bobject-contain\b/ : /\bobject-cover\b/);
       }
       const [preview, details] = card.split('<dialog');
       assert.ok(preview.includes('aria-haspopup="dialog" aria-label="Learn more about ' + title + '"'));
@@ -212,7 +219,6 @@ test('the public work gallery opens project details before offering onward links
       assert.match(details, />The problem<\/dt><dd[^>]*>[^<]+<\/dd>[\s\S]*?>What we(?: built|’re building)</);
     }
   }
-  assert.match(cards.get('Morning Glory Cottage'), /src="\/images\/project-logos\/morning-glory-cottage\.png"/);
   assert.match(cards.get('ATL Urban Farms'), /src="\/images\/project-logos\/atl-urban-farms\.png"/);
   assert.match(cards.get('Still Jane’s Daughter'), /src="\/images\/project-logos\/still-janes-daughter\.png"/);
   for (const [title, logo] of [
@@ -221,7 +227,6 @@ test('the public work gallery opens project details before offering onward links
     ['Sproutify School', '/images/project-logos/sproutify-school.png'],
     ['Sproutify Micro', '/images/project-logos/sproutify-micro.png'],
     ['LaneWise', '/images/lanewise-icon.png'],
-    ['Pera Home', '/images/project-logos/pera-home.svg'],
     ['Rekkrd', '/images/project-logos/rekkrd.svg'],
     ['Once Upon a Drawing', '/images/project-logos/once-upon-a-drawing.webp'],
   ]) {
@@ -237,13 +242,13 @@ test('the public work gallery opens project details before offering onward links
   for (const title of ['Sproutify Farm', 'Sproutify School', 'Sproutify Micro']) {
     assert.match(cards.get(title), /<img\b[^>]*\babsolute\b[^>]*\bleft-3\b/, title + ' logo placement');
   }
-  assert.match(cards.get('Pera Home'), /src="\/images\/optimized\/pera-home-website\.webp"[^>]*aspect-\[1601\/983\] object-contain/);
   assert.match(cards.get('Morning Glory Cottage'), /In Process[\s\S]*?short-term rental managers[\s\S]*?href="https:\/\/morningglorycottage\.info\/"[^>]*>Visit Morning Glory Cottage/);
   assert.match(cards.get('LaneWise'), /<dialog\b[\s\S]*?href="https:\/\/lanewise\.io"[\s\S]*?href="\/work\/lanewise\/"/);
   assert.match(cards.get('SpectIQ'), /src="\/images\/project-logos\/spectiq\.svg"/);
   assert.match(cards.get('SpectIQ'), /We’re developing an AI answering service[\s\S]*?check availability, and book inspections/);
   for (const [title, website] of [
     ['Mater Man Produce', 'https://matermanproduce.com/'],
+    ['Pera', 'https://hellopera.com/'],
     ['Pera Home', 'https://perahome.app/'],
     ['Sproutify Home', 'https://home.sproutify.app/'],
     ['Sproutify School', 'https://school.sproutify.app/'],
