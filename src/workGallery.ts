@@ -48,7 +48,7 @@ export const WORK_GALLERY: {
     status: 'In Process',
     problem: 'Guests who find Morning Glory Cottage online currently book through a third-party rental platform and pay third-party fees.',
     solution: 'We built a website for guests to explore the cottage and maintain autonomous control for content and marketing. We’re adding direct booking so guests can request dates. This template could help other short-term rental managers take requests on their own sites and avoid third-party fees.',
-    preview: { title: 'Morning Glory Cottage', image: '/images/morning-glory-cottage-exterior.webp', imageWidth: 2400, imageHeight: 1800 },
+    preview: { title: 'Morning Glory Cottage', image: '/images/optimized/morning-glory-cottage-website.webp', imageWidth: 1601, imageHeight: 983 },
     website: 'https://morningglorycottage.info/',
   },
   {
@@ -78,7 +78,7 @@ export const WORK_GALLERY: {
     status: 'In Process',
     problem: 'Mater Man Produce needed one place for customers to see what’s in season and find out when to visit the farm stand.',
     solution: 'We built a website for the family farm with produce listings, weekly specials, farm share information, and seasonal events. It also tells the farm’s story and gives visitors the hours and directions they need to plan a visit.',
-    preview: { title: 'Mater Man Produce', image: '/images/optimized/mater-man-produce.jpg', imageWidth: 800, imageHeight: 439 },
+    preview: { title: 'Mater Man Produce', image: '/images/optimized/mater-man-produce-website.webp', imageWidth: 1601, imageHeight: 983 },
     website: 'https://matermanproduce.com/',
   },
   {
@@ -89,12 +89,21 @@ export const WORK_GALLERY: {
     solution: 'The app Rejoice asks what you are feeling and suggests scripture, reflection prompts, and prayer points based on that feeling.',
   },
   {
+    id: 'pera',
+    category: 'App',
+    status: 'In Process',
+    problem: 'Families often keep the photos but lose the stories behind them and the sound of a loved one’s voice.',
+    solution: 'We’re building a screen-free tabletop companion that helps older adults record stories sparked by a photo or a family member’s question. In the Pera app, storytellers can review each recording, add photos, and choose who can listen.',
+    preview: { title: 'Pera', image: '/images/optimized/pera-website.webp', imageWidth: 1601, imageHeight: 983 },
+    website: 'https://hellopera.com/',
+  },
+  {
     id: 'pera-home',
     category: 'App',
     status: 'Early Access',
     problem: 'When school, practices, church, and family plans are spread across calendars and messages, it’s easy to miss what’s coming up.',
     solution: 'We built Pera Home as a shared planner for Christian families. It gives the household one place to see school events, practices, church activities, and time together.',
-    preview: { title: 'Pera Home', image: '/images/optimized/pera-home-website.webp', imageWidth: 1384, imageHeight: 674 },
+    preview: { title: 'Pera Home', image: '/images/optimized/pera-home-website.webp', imageWidth: 1601, imageHeight: 983 },
     website: 'https://perahome.app/',
   },
   {
@@ -133,7 +142,7 @@ export const WORK_GALLERY: {
     status: 'Launched',
     problem: 'Growers needed a way to find which Sproutify tools fit a commercial farm, a school program, or a home tower garden.',
     solution: 'We built the Sproutify website to explain the software and support available to each kind of grower, with links to explore the products and a way to ask for help.',
-    preview: { title: 'Sproutify Website', image: '/images/optimized/sproutify-website.jpg', imageWidth: 1350, imageHeight: 1800 },
+    preview: { title: 'Sproutify Website', image: '/images/optimized/sproutify-website.webp', imageWidth: 1601, imageHeight: 983 },
     website: 'https://www.sproutify.app/',
   },
   {
@@ -174,8 +183,6 @@ type WorkVisual = {
   cover?: boolean;
   contain?: boolean;
   naturalFrame?: boolean;
-  frameBackground?: string;
-  imagePosition?: string;
   logo?: { src: string; width: number; height: number; wordmark?: boolean; top?: string; align?: 'left' };
 };
 
@@ -225,7 +232,10 @@ export const WORK_VISUALS: Partial<Record<string, WorkVisual>> = {
     cover: true,
     logo: { src: '/images/project-logos/atl-urban-farms.png', width: 120, height: 120 },
   },
-  'mater-man-produce': { alt: 'Mater Man Produce farm stand wordmark', contain: true },
+  'mater-man-produce': {
+    alt: 'Mater Man Produce homepage with the heading “Grown Here. Picked This Morning.” over tomato seedlings',
+    naturalFrame: true,
+  },
   alison: {
     image: '/images/optimized/alison-website.webp',
     alt: 'Alison’s memorial website with her portrait and the heading “A beautiful life remembered.”',
@@ -238,13 +248,12 @@ export const WORK_VISUALS: Partial<Record<string, WorkVisual>> = {
     logo: { src: '/images/project-logos/still-janes-daughter.png', width: 705, height: 231, wordmark: true },
   },
   'sproutify-website': {
-    alt: 'Drew planting a seedling in an aeroponic tower',
-    imagePosition: 'center 35%',
-    logo: { src: '/images/project-logos/sproutify.png', width: 500, height: 170, wordmark: true },
+    alt: 'Sproutify homepage with the heading “Grow smarter, with Sproutify.” and a link to explore products',
+    naturalFrame: true,
   },
   'morning-glory-cottage': {
-    alt: 'Exterior of Morning Glory Cottage',
-    logo: { src: '/images/project-logos/morning-glory-cottage.png', width: 1000, height: 724, wordmark: true },
+    alt: 'Morning Glory Cottage homepage with a view of Lake Hiwassee from the screened porch and a link to check availability',
+    naturalFrame: true,
   },
   rejoice: {
     alt: 'Open Bible with colored lights above its pages',
@@ -258,10 +267,12 @@ export const WORK_VISUALS: Partial<Record<string, WorkVisual>> = {
     alt: 'Once Upon a Drawing storybook artwork',
     logo: { src: '/images/project-logos/once-upon-a-drawing.webp', width: 192, height: 192 },
   },
+  pera: {
+    alt: 'Pera homepage showing the tabletop storytelling companion beside the heading “A voice to remember.”',
+    naturalFrame: true,
+  },
   'pera-home': {
     alt: 'Pera Home website with an illustrated house and the heading “Family plans, made lighter.”',
-    contain: true,
-    frameBackground: 'linear-gradient(90deg, #f3ebf7, #f0e5f4, #ecddf2) top / 100% 50% no-repeat, linear-gradient(90deg, #ecdeee, #eadbee) bottom / 100% 50% no-repeat',
-    logo: { src: '/images/project-logos/pera-home.svg', width: 32, height: 32 },
+    naturalFrame: true,
   },
 };
