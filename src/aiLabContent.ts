@@ -1,6 +1,7 @@
 export const AI_LAB_NAME = 'Free January AI Lab';
 export const AI_LAB_TITLE = `${AI_LAB_NAME} | Sweetwater Technology`;
 export const AI_LAB_INTEREST_LABEL = 'Join the interest list';
+export const AI_LAB_CAPACITY = 'six small businesses, with up to two people per business';
 export const AI_LAB_FIRST_WORKSHOP = '2027-01-14';
 export const AI_LAB_LAST_WORKSHOP = '2027-02-04';
 export const aiLabDateFormat = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });

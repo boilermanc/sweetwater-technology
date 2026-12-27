@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { AI_LAB_DATE_RANGE, AI_LAB_FIRST_WORKSHOP, AI_LAB_INTEREST_LABEL, AI_LAB_LAST_WORKSHOP, AI_LAB_NAME, aiLabDateFormat } from '../aiLabContent';
+import { AI_LAB_CAPACITY, AI_LAB_DATE_RANGE, AI_LAB_FIRST_WORKSHOP, AI_LAB_INTEREST_LABEL, AI_LAB_LAST_WORKSHOP, AI_LAB_NAME, aiLabDateFormat } from '../aiLabContent';
 import { BookingSecurity } from '../components/BookingSecurity';
 import { submitRequest } from '../lib/aiHelp';
 import { HOME_CONTACT_ENDPOINT } from '../lib/contactEndpoint';
@@ -146,7 +146,7 @@ export function AiLab() {
 
     <section aria-labelledby="included-title" className="mt-10 max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 leading-7 text-slate-700 sm:p-6">
       <h2 id="included-title" className="text-3xl font-black tracking-tight text-slate-900">What’s included</h2>
-      <p className="mt-4">The founding cohort has room for six small businesses, with up to two people per business. Bring a teammate who does the work or join as a solo owner.</p>
+      <p className="mt-4">The founding cohort has room for {AI_LAB_CAPACITY}. Bring a teammate who does the work or join as a solo owner.</p>
       <ul className="mt-4 list-disc space-y-2 pl-5">
         <li>A private 30-minute setup call before the first workshop to choose where to start and get your AI workspace ready</li>
         <li>Four live online workshops with Clint and Sheree</li>

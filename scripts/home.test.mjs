@@ -121,6 +121,7 @@ test('prerendered homepage, services, guide and catalog preserve the agreed jour
   for (const [page, href, label] of [[home, '/ai-lab/', 'See cohort details'], [lab, '#interest', 'Join the interest list']]) {
     const banner = page.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
     assert.match(banner, /Free January AI Lab/);
+    assert.match(banner, /six small businesses, with up to two people per business/);
     assert.ok(banner.includes(`href="${href}"`));
     assert.ok(banner.includes(label));
     assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
