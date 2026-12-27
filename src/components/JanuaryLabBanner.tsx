@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
-import { AI_LAB_JANUARY_END, AI_LAB_JANUARY_START, getJanuaryCountdown } from '../aiLabContent';
+import { AI_LAB_CAPACITY, AI_LAB_END, AI_LAB_NAME, AI_LAB_START, getAiLabCountdown } from '../aiLabContent';
 
 function subscribe(onChange: () => void) {
   const interval = window.setInterval(onChange, 1_000);
@@ -12,15 +12,16 @@ const getServerSnapshot = () => null;
 
 export function JanuaryLabBanner({ href, label }: { href: string; label: string }) {
   const now = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  if (now !== null && now >= AI_LAB_JANUARY_END) return null;
-  const countdown = now !== null && now < AI_LAB_JANUARY_START ? getJanuaryCountdown(now) : null;
+  if (now !== null && now >= AI_LAB_END) return null;
+  const countdown = now !== null && now < AI_LAB_START ? getAiLabCountdown(now) : null;
 
   return <section aria-label="January founding cohort" className="relative z-10 border-b border-[#ebdabc] bg-[#fff6e4]">
     <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
       <div>
-        <h2 className="font-bold text-slate-900">January 2027 AI Cohort</h2>
+        <h2 className="font-bold text-slate-900">{AI_LAB_NAME}</h2>
+        <p className="mt-1 text-sm text-slate-700">Space for {AI_LAB_CAPACITY}</p>
         {countdown && <p className="mt-1 text-sm text-slate-700">
-          Until January:{' '}
+          Until the first workshop{' '}
           <span role="timer" className="font-bold tabular-nums text-blue-800">
             <span aria-hidden="true">{countdown.days}d {countdown.hours}h {countdown.minutes}m</span>
             <span className="sr-only">{countdown.days} days, {countdown.hours} hours, {countdown.minutes} minutes</span>

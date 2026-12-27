@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { JanuaryLabBanner } from './components/JanuaryLabBanner';
+import { AI_LAB_INTEREST_LABEL } from './aiLabContent';
 import { FloatingAiGuide } from './components/FloatingAiGuide';
 import { PageControls } from './components/PageControls';
 import { HomeSections } from './components/HomeSections';
@@ -112,7 +113,7 @@ const App: React.FC<AppProps> = ({ path }) => {
       <AnimatedBackground texture="flow" />
 
       {currentPath !== '/portfolio' && <Header currentPath={currentPath} darkOverHero={currentPath === '/'} sticky={showJanuaryBanner} />}
-      {showJanuaryBanner && <JanuaryLabBanner href={currentPath === '/' ? '/ai-lab/' : '#interest'} label={currentPath === '/' ? 'See cohort details' : 'Join the January list'} />}
+      {showJanuaryBanner && <JanuaryLabBanner href={currentPath === '/' ? '/ai-lab/' : '#interest'} label={currentPath === '/' ? 'See cohort details' : AI_LAB_INTEREST_LABEL} />}
 
       {currentPath === '/' ? (
         <main className="relative z-10">

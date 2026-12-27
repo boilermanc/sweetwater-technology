@@ -22,16 +22,16 @@ test('contact maps to the shared inquiry contract without adding marketing conse
   assert.ok(email.searchParams.get('body').includes(details.message));
 });
 
-test('January countdown uses the New Year in Eastern time and never goes negative', async () => {
+test('AI Lab countdown uses the first workshop in Eastern time and never goes negative', async () => {
   const content = readFileSync(new URL('../src/aiLabContent.ts', import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(content, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
-  const { AI_LAB_JANUARY_START, AI_LAB_JANUARY_END, getJanuaryCountdown } = await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
-  assert.equal(AI_LAB_JANUARY_START, Date.parse('2027-01-01T05:00:00Z'));
-  assert.equal(AI_LAB_JANUARY_END, Date.parse('2027-02-01T05:00:00Z'));
-  assert.deepEqual(getJanuaryCountdown(Date.parse('2026-12-30T02:30:00Z')), { days: 2, hours: 2, minutes: 30 });
-  assert.deepEqual(getJanuaryCountdown(AI_LAB_JANUARY_START - 1), { days: 0, hours: 0, minutes: 1 });
-  assert.deepEqual(getJanuaryCountdown(AI_LAB_JANUARY_START), { days: 0, hours: 0, minutes: 0 });
-  assert.deepEqual(getJanuaryCountdown(AI_LAB_JANUARY_END), { days: 0, hours: 0, minutes: 0 });
+  const { AI_LAB_START, AI_LAB_END, getAiLabCountdown } = await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
+  assert.equal(AI_LAB_START, Date.parse('2027-01-14T17:00:00Z'));
+  assert.equal(AI_LAB_END, Date.parse('2027-02-04T18:30:00Z'));
+  assert.deepEqual(getAiLabCountdown(Date.parse('2027-01-12T14:30:00Z')), { days: 2, hours: 2, minutes: 30 });
+  assert.deepEqual(getAiLabCountdown(AI_LAB_START - 1), { days: 0, hours: 0, minutes: 1 });
+  assert.deepEqual(getAiLabCountdown(AI_LAB_START), { days: 0, hours: 0, minutes: 0 });
+  assert.deepEqual(getAiLabCountdown(AI_LAB_END), { days: 0, hours: 0, minutes: 0 });
 });
 
 test('prerendered homepage, services, guide and catalog preserve the agreed journeys', () => {
@@ -116,11 +116,12 @@ test('prerendered homepage, services, guide and catalog preserve the agreed jour
   }
   assert.doesNotMatch(tracePage, /aria-label="January founding cohort"|\$49|\$199/);
   assert.ok(html('sitemap.xml').includes('/trace/</loc>'));
-  assert.match(services, /href="\/ai-lab\/"[^>]*>Explore the January AI cohort/);
+  assert.match(services, /href="\/ai-lab\/"[^>]*>Explore the Free January AI Lab/);
   const lab = html('ai-lab/index.html');
-  for (const [page, href, label] of [[home, '/ai-lab/', 'See cohort details'], [lab, '#interest', 'Join the January list']]) {
+  for (const [page, href, label] of [[home, '/ai-lab/', 'See cohort details'], [lab, '#interest', 'Join the interest list']]) {
     const banner = page.match(/<section aria-label="January founding cohort"[\s\S]*?<\/section>/)?.[0] ?? '';
-    assert.match(banner, /January 2027 AI Cohort/);
+    assert.match(banner, /Free January AI Lab/);
+    assert.match(banner, /six small businesses, with up to two people per business/);
     assert.ok(banner.includes(`href="${href}"`));
     assert.ok(banner.includes(label));
     assert.doesNotMatch(banner, /role="timer"/, 'Prerendered banner should not show a stale countdown');
@@ -130,7 +131,7 @@ test('prerendered homepage, services, guide and catalog preserve the agreed jour
   }
   assert.match(lab, /<section id="executive-coaching"[\s\S]*?href="\/book\/"[^>]*>Book a coaching call/);
   assert.match(lab, /href="\/services\/#build"[^>]*>build the software or integration with you/);
-  assert.match(lab, /id="interest-title"[^>]*>Join the January list/);
+  assert.match(lab, /id="interest-title"[^>]*>Join the interest list/);
   assert.doesNotMatch(lab.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '', /Sweetwater Trace/);
   assert.ok(lab.indexOf('id="interest"') < lab.indexOf('id="executive-coaching"'));
   const floatingGuide = home.match(/<aside aria-label="Free AI guide"[\s\S]*?<\/aside>/)?.[0] ?? '';
@@ -263,21 +264,29 @@ test('the public work gallery opens project details before offering onward links
   assert.ok(!/>7<|>21<|>33<|>44<|>9</.test(work), 'Stray lottery numbers remain');
 });
 
-test('January AI Lab publishes workshop dates, support and the founding business price', () => {
+test('January AI Lab publishes its schedule, free participation and interest list', () => {
   const lab = readFileSync(new URL('../dist/ai-lab/index.html', import.meta.url), 'utf8');
+  assert.match(lab, /<title>Free January AI Lab \| Sweetwater Technology<\/title>/);
+  assert.match(lab, /<h1[^>]*>Free January AI Lab<\/h1>/);
+  assert.match(lab, /"name":"Free January AI Lab"/);
+  assert.doesNotMatch(lab, /\$995|founding price/i);
   const schedule = lab.match(/<section id="workshop-schedule"[\s\S]*?<\/section>/)?.[0] ?? '';
   const dates = [...schedule.matchAll(/<time\b[^>]*\bdatetime="([^"]+)"/gi)].map(([, date]) => date);
-  assert.deepEqual(dates, ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28']);
+  assert.deepEqual(dates, ['2027-01-14', '2027-01-21', '2027-01-28', '2027-02-04']);
+  assert.match(lab, /<meta name="description" content="[^"]*January 14 through February 4, 2027/);
   assert.match(schedule, /noon to 1:30 p\.m\. ET/);
 
   const included = lab.match(/<section aria-labelledby="included-title"[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(included, /up to two people from the same business/);
-  assert.match(included, /private 30-minute setup call/);
-  assert.match(included, /office hours on Tuesdays, January 12, 19, and 26/);
+  assert.match(included, /six small businesses, with up to two people per business/);
+  assert.match(included, /solo owner/);
+  assert.match(included, /private 30-minute setup call before the first workshop/);
+  assert.match(included, /office hours on Tuesdays, January 19, January 26, and February 2/);
+  assert.match(included, /Optional paid AI software is separate/);
 
   const interest = lab.match(/<section id="interest"[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(interest, /\$995 per business/);
+  assert.match(interest, /Free to participate, with no obligation to hire us/);
   assert.match(interest, /email you when registration opens/);
+  assert.match(interest, /Joining the interest list doesn’t reserve a seat/);
 });
 
 test('homepage explains who Sweetwater helps, where it works, and when to reach out', () => {
