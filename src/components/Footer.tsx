@@ -1,4 +1,5 @@
 import { ArrowUpRight, Mail } from 'lucide-react';
+import { AI_LAB_NAME } from '../aiLabContent';
 import { CONTINUUM_PAPER, RESOURCES } from '../resources';
 import { SERVICE_PATHS } from '../servicesContent';
 import { pageHref, SITE_PAGES } from '../siteNavigation';
@@ -15,7 +16,7 @@ const groups = [
     links: [
       ...SERVICE_PATHS.map(({ id, label }) => ({ label, href: `${servicesHref}#${id}` })),
       { label: 'One-on-one coaching', href: '/ai-lab/#executive-coaching' },
-      { label: 'January AI Cohort', href: '/ai-lab/' },
+      { label: AI_LAB_NAME, href: '/ai-lab/' },
     ],
   },
   {
@@ -72,7 +73,7 @@ export function Footer({ description }: { description?: string }) {
         </div>
       </div>
       <div className="mt-5 flex flex-col gap-1 border-t border-slate-200 pt-2 text-xs text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
-        <p>© {new Date().getFullYear()} Sweetwater Technology LP. All rights reserved.</p>
+        <p>© <span suppressHydrationWarning>{new Date().getFullYear()}</span> Sweetwater Technology LP. All rights reserved.</p>
         <nav aria-label="Footer utilities" className="flex flex-wrap gap-x-4">
           <a href={SITE_PAGES.home.path} className={footerLink}>{SITE_PAGES.home.label}</a>
           <a href={SITE_PAGES.portal.path} className={footerLink}>{SITE_PAGES.portal.label}</a>

@@ -1,3 +1,5 @@
+import { AI_LAB_NAME } from './aiLabContent';
+
 export const SERVICE_AREA_COPY = 'We work with small businesses in North Atlanta and remotely.';
 
 export const SERVICE_ENGAGEMENT_STEPS = [
@@ -27,7 +29,7 @@ export const SERVICE_PATHS = [
     ],
     links: [
       { label: 'Explore one-on-one AI coaching', href: '/ai-lab/#executive-coaching' },
-      { label: 'Explore the January AI cohort', href: '/ai-lab/' },
+      { label: `Explore the ${AI_LAB_NAME}`, href: '/ai-lab/' },
       { label: 'Try the free AI guide', href: '/resources/try-ai-this-week/' },
     ],
   },

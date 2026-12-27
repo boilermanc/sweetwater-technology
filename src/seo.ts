@@ -1,6 +1,6 @@
 import { AI_SERVICES_COPY, SERVICES_COPY } from './servicesContent';
 import { ABOUT_DESCRIPTION } from './content';
-import { AI_LAB_DESCRIPTION, AI_LAB_TITLE } from './aiLabContent';
+import { AI_LAB_DESCRIPTION, AI_LAB_NAME, AI_LAB_TITLE } from './aiLabContent';
 import { HOME_DESCRIPTION, HOME_FAQS } from './homeContent';
 import { findNewsArticle, NEWS_ARTICLES } from './news';
 import { findService, findWorkProfile, SERVICES, WORK_PROFILES } from './marketing';
@@ -131,7 +131,7 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
       type: 'website',
       jsonLd: [organization, breadcrumbJsonLd([
         { name: 'Home', url: `${SITE_URL}/` },
-        { name: 'January AI Cohort', url: canonical },
+        { name: AI_LAB_NAME, url: canonical },
       ])],
     };
   }
