@@ -22,6 +22,8 @@ npm run lint
 npm run build
 ```
 
+After the build, run `node scripts/hydration-browser.mjs` with Playwright and Chromium available. If Playwright is installed outside the project, set `PLAYWRIGHT_MODULE` to its module entry file. The check uses a local preview and blocks external requests. It verifies that React keeps the prerendered page when Cloudflare restores email links, visitors open explicit `index.html` URLs or card referral links, and the year changes after a build.
+
 The draft workflow video, poster, and English captions are retained in `public/media/workflow-walkthrough.*` for later review. Keep the caption timings aligned if the video is revised.
 
 The homepage countdown banner and the January cohort link under Learn open the AI Lab overview at `/ai-lab/`. The AI Lab page links to its own signup section and owns signup validation, delivery, and the email fallback.

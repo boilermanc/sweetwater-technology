@@ -11,6 +11,7 @@ import { Contact } from './components/Contact';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import type { AppProject } from './types';
 import { Footer } from './components/Footer';
+import { CopyrightYear } from './components/CopyrightYear';
 import { Book } from './pages/Book';
 import { ManageBooking } from './pages/ManageBooking';
 import { LegalPage } from './pages/LegalPage';
@@ -168,7 +169,7 @@ const App: React.FC<AppProps> = ({ path }) => {
         <footer className="relative z-10 border-t border-slate-100 bg-white/50 px-4 py-8 sm:px-6 sm:py-12">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 md:flex-row">
             <SweetwaterLogo markClassName="h-8 w-8" />
-            <p className="text-center text-xs text-slate-500 sm:text-sm">© {new Date().getFullYear()} Sweetwater Technology. All rights reserved.</p>
+            <p className="text-center text-xs text-slate-500 sm:text-sm">© <CopyrightYear /> Sweetwater Technology. All rights reserved.</p>
           </div>
         </footer>
       ) : <Footer description={currentPath === '/' ? 'Technology that fits your work and your life.' : undefined} />}

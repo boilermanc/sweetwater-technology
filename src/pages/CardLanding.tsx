@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Bot, Check, Mail, PhoneCall, ScanLine, Sparkles } from 'lucide-react';
@@ -6,6 +6,7 @@ import { PROJECTS } from '../constants';
 import type { AppProject } from '../types';
 import { AppCardRenderer } from '../components/AppCardRenderer';
 import { SweetwaterLogo } from '../components/SweetwaterLogo';
+import { CopyrightYear } from '../components/CopyrightYear';
 import { SageSheet, type SproutifyInterest, type VisitorInterest, type VisitorSource, type YouTubeInterest } from '../components/SageSheet';
 import { SEGMENTS, isSegmentId, type SegmentId } from '../data/segments';
 import { PRODUCT_KNOWLEDGE } from '../data/sageKnowledge';
@@ -143,13 +144,15 @@ function ProductContext({ knowledge, action }: { knowledge: typeof PRODUCT_KNOWL
   );
 }
 
+const subscribe = () => () => {};
+
 export function CardLanding({ aiHelp = false, appIdea = false }: { aiHelp?: boolean; appIdea?: boolean }) {
-  const source = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('src');
-  const [segment, setSegment] = useState<SegmentId>(() => {
-    if (typeof window === 'undefined') return 'custom';
-    const requested = new URLSearchParams(window.location.search).get('segment');
-    return isSegmentId(requested) ? requested : 'custom';
-  });
+  const search = useSyncExternalStore(subscribe, () => window.location.search, () => '');
+  const params = new URLSearchParams(search);
+  const source = params.get('src');
+  const requested = params.get('segment');
+  const [selectedSegment, setSegment] = useState<SegmentId>();
+  const segment = selectedSegment ?? (isSegmentId(requested) ? requested : 'custom');
   const [openSignal, setOpenSignal] = useState(0);
   const [sproutifyInterest, setSproutifyInterest] = useState<SproutifyInterest | null>(null);
   const [youtubeInterest, setYoutubeInterest] = useState<YouTubeInterest | null>(null);
@@ -247,7 +250,7 @@ export function CardLanding({ aiHelp = false, appIdea = false }: { aiHelp?: bool
         <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28"><div className="relative overflow-hidden rounded-[2rem] border border-[#2a3c68] bg-[#101a30] p-7 sm:p-12"><div className="absolute right-0 top-0 h-64 w-64 translate-x-1/3 -translate-y-1/3 rounded-full bg-[#2e5ce6]/20 blur-3xl" /><p className="text-xs font-bold uppercase tracking-[.22em] text-[#7897ea]">Custom apps and automation</p><h2 className="mt-4 max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl">What part of your work should feel easier?</h2><p className="mt-5 max-w-2xl leading-7 text-[#9cafda]">We help connect your tools, reduce repetitive work and turn useful ideas into software your team can use.</p><div className="relative mt-8 flex flex-wrap gap-3"><a href="mailto:clint@sweetwater.technology" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#0c1322]"><Mail size={17} /> Email Clint</a><a href="/book" className="inline-flex items-center gap-2 rounded-full border border-[#3b4f7c] px-5 py-3 text-sm font-bold text-white"><PhoneCall size={17} /> Book a free 20-minute call</a><button onClick={() => setOpenSignal((value) => value + 1)} className="inline-flex items-center gap-2 rounded-full border border-[#3b4f7c] px-5 py-3 text-sm font-bold text-white"><Bot size={17} /> Ask Sage</button></div></div></section>
       </main>
 
-      <footer className="relative z-10 border-t border-[#1e2c52] px-5 py-8 text-center text-xs text-[#6578a3]">© {new Date().getFullYear()} Sweetwater Technology. Atlanta, Georgia.</footer>
+      <footer className="relative z-10 border-t border-[#1e2c52] px-5 py-8 text-center text-xs text-[#6578a3]">© <CopyrightYear /> Sweetwater Technology. Atlanta, Georgia.</footer>
       <SageSheet aiHelp={aiHelp} appIdea={appIdea} segment={segment} setSegment={setSegment} onInterestReady={showInterestLanding} onDetailsReady={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })} openSignal={openSignal} />
     </div>
   );
