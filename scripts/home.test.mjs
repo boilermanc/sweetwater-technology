@@ -34,6 +34,8 @@ test('AI Lab countdown uses the first workshop in Eastern time and never goes ne
   assert.deepEqual(getAiLabCountdown(AI_LAB_END), { days: 0, hours: 0, minutes: 0 });
 });
 
+const textContent = html => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
 test('prerendered homepage, services, guide and catalog preserve the agreed journeys', () => {
   const html = file => readFileSync(new URL('../dist/' + file, import.meta.url), 'utf8');
   const home = html('index.html');
@@ -44,23 +46,29 @@ test('prerendered homepage, services, guide and catalog preserve the agreed jour
   assert.ok(home.includes(`<meta property="og:title" content="${homeTitle}"`));
   assert.ok(home.includes(`<meta property="og:description" content="${homeDescription}"`));
   const hero = home.match(/<section id="top"[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(hero, /<h1[^>]*>You have a problem\. We’ll help you find the right solution\.<\/h1>/);
-  assert.match(hero, /We are Clint and Sheree\./);
-  assert.match(home, /You enter the same job in three places\./);
-  assert.match(hero, /Make more time for the work that needs you/);
-  assert.match(hero, /We help you spend less time on repetitive work, improve the systems you rely on, and build the websites and apps you need/);
+  assert.equal(textContent(hero.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/)?.[0] ?? ''), 'Your business runs on you. It doesn’t have to.');
+  assert.deepEqual([...hero.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/g)].map(([, copy]) => textContent(copy)), [
+    'AI takes on the work behind the scenes. You stay in charge.',
+    'We’re Clint and Sheree. We help small businesses use AI for quotes, email, and paperwork, so you have more time for your customers. We also build the websites and apps you need.',
+  ]);
   assert.match(hero, /href="\/book\/"[^>]*>Let’s talk · Free 20-minute call/);
   assert.match(hero, /href="#how-we-work"[^>]*>See how we work/);
   assert.equal([...hero.matchAll(/<a\b/g)].length, 2);
   assert.match(home, /href="\/resources\/try-ai-this-week\/"[^>]*>Read the free guide/);
   assert.match(home, /href="\/about\/"[^>]*>About us/);
-  const headings = ['Who we help', 'Sound familiar?', 'Three ways we can help', 'Real problems. Real solutions.', 'How we work together', 'Business owners helping business owners', 'What our clients say', 'Try one thing on your own this week', 'A few common questions', 'What’s slowing you down?'];
-  let cursor = -1;
-  for (const heading of headings) {
-    const position = home.indexOf(heading, cursor + 1);
-    assert.ok(position > cursor, heading + ' missing or out of order');
-    cursor = position;
-  }
+  const main = home.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '';
+  assert.deepEqual([...main.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map(([, heading]) => textContent(heading)), [
+    '2027 Small Business Readiness Checklist',
+    'What can AI do for a business like yours?',
+    'What our clients say',
+    'Three ways we can help',
+    'Real problems. Real solutions.',
+    'How we work together',
+    'Business owners helping business owners',
+    'Try one thing on your own this week',
+    'A few common questions',
+    'What’s slowing you down?',
+  ]);
   const help = home.match(/<section\b[^>]*aria-labelledby="paths-title"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.equal([...help.matchAll(/<article\b/g)].length, 3);
   assert.match(help, />Learn<[\s\S]*?href="\/services\/#learn"[\s\S]*?>Improve<[\s\S]*?href="\/services\/#improve"[\s\S]*?>Build<[\s\S]*?href="\/services\/#build"/);
@@ -289,14 +297,37 @@ test('January AI Lab publishes its schedule, free participation and interest lis
   assert.match(interest, /Joining the interest list doesn’t reserve a seat/);
 });
 
-test('homepage explains who Sweetwater helps, where it works, and when to reach out', () => {
+test('homepage prerenders all six problems and answers without requiring interaction', () => {
   const home = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
-  assert.match(home, /Sorting email takes over your morning/);
-  assert.match(home, /Click a problem to see where we might start/);
-  assert.match(home, /chase forgotten quotes, invoices, or approvals/);
-  assert.match(home, /rebuild the same report from several spreadsheets/);
+  const section = home.match(/<section\b[^>]*id="week-section"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.doesNotMatch(section, /<button\b|role="button"|<details\b|aria-pressed|Click a problem|Sound familiar\?|Who we help/i);
+  assert.equal(textContent(section.match(/<p\b[^>]*>[\s\S]*?<\/p>/)?.[0] ?? ''),
+    'If you run a business on your own or lead a small team, some of these will sound familiar. We set it up with you and show you how it works. We work with small businesses in North Atlanta and remotely.');
+  const cards = [...section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)];
+  const expected = [
+    ['Sorting email takes over your morning.', 'AI sorts it before you sit down, puts what needs you on top, and drafts replies.', 'You read them and hit send.'],
+    ['You enter the same job in three places.', 'AI takes the details from an email or form and fills in the rest.', 'You check it once.'],
+    ['You chase forgotten quotes, invoices, or approvals.', 'AI spots the ones that have gone quiet and writes the follow-up.', 'You read it and hit send.'],
+    ['You rebuild the same report from several spreadsheets.', 'AI pulls the numbers into one page every week.', 'You decide what to do about them.'],
+    ['Everyone asks the same person how to do it.', 'AI answers your team’s questions using your own instructions.', 'You decide what goes in.'],
+    ['Your website brings in spam instead of customer inquiries.', 'We fix the form, block the spam, and help customers find you on Google and in AI tools like ChatGPT.'],
+  ];
+  assert.equal(cards.length, expected.length);
+  for (const [index, [title, answer, yourRole]] of expected.entries()) {
+    const card = cards[index][1];
+    assert.match(card, /<svg\b/);
+    assert.equal(textContent(card.match(/<h3\b[^>]*>[\s\S]*?<\/h3>/)?.[0] ?? ''), title);
+    const paragraph = card.match(/<p\b[^>]*>[\s\S]*?<\/p>/)?.[0] ?? '';
+    assert.equal(textContent(paragraph), yourRole ? answer + ' ' + yourRole : answer);
+    assert.equal(paragraph.match(/<strong\b[^>]*>([^<]+)<\/strong>/)?.[1], yourRole);
+  }
+  assert.equal([...section.matchAll(/<a\b/g)].length, 1);
+  assert.match(section, /<\/ul>\s*<a\b[^>]*href="\/book\/"[^>]*>Let’s talk about yours<\/a>/);
+});
+
+test('homepage explains the three approaches and when to reach out', () => {
+  const home = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   const approaches = home.match(/<section id="workflow-explainer"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
-  assert.match(home, /run a business on your own, lead a small team[\s\S]*?North Atlanta and remotely/);
   assert.match(approaches, /simplest approach that fits[\s\S]*?sort email, manage calendars[\s\S]*?assess the websites and systems you already use[\s\S]*?Google Search, Maps, and AI-powered search[\s\S]*?full-featured websites and apps from the ground up/);
   assert.match(home, /Reach out when a task keeps taking too much time, a website or system is falling short, or you’re ready to build something new/);
   assert.doesNotMatch(home, /workflow-walkthrough\.mp4/);

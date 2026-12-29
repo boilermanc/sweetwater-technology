@@ -47,7 +47,7 @@ test('the prerendered signup offers a working email alternative when the form is
   }
 });
 
-test('the homepage promotes both checklist options between the introduction and Who we help', () => {
+test('the homepage promotes both checklist options between the introduction and the AI examples', () => {
   const home = read('index.html');
   const promo = home.match(/<section\b[^>]*aria-labelledby="home-checklist-title"[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.ok(promo.includes(title));
