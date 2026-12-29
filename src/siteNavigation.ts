@@ -1,3 +1,5 @@
+import type { Resource } from './resources';
+
 export const SITE_PAGES = {
   home: { path: '/', label: 'Home' },
   services: { path: '/services', label: 'How We Help' },
@@ -12,6 +14,10 @@ export const SITE_PAGES = {
 
 export function pageHref(path: string) {
   return path === '/' ? path : `${path}/`;
+}
+
+export function resourcePath(resource: Resource) {
+  return pageHref(`${SITE_PAGES.resources.path}/${resource.slug}`);
 }
 
 const backFallbacks: Partial<Record<string, string>> = {

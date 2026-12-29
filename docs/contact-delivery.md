@@ -50,6 +50,8 @@ The Lab uses its email fallback until the updated n8n workflow is published and 
 
 ## 2027 readiness checklist
 
+The homepage promotion below the introduction links to the interactive questions and the PDF signup. Both links set `src=homepage`, so a subsequent request from either link records `context.src` as `homepage` in Trellis. The floating AI guide hides while the promotion is in view.
+
 Anyone can complete [the checklist](https://sweetwater.technology/resources/2027-readiness-checklist/) in the browser. The 24 answers and score live only in page state. The resource page and footer never link to the PDF. The emailed URL is a public static file, so someone who knows it can share it. The form is off by default and falls back to a team email link.
 
 The checklist uses the same Cloudflare Turnstile widget as AI Lab. The form needs the checklist flag, the public `VITE_BOOKING_TURNSTILE_SITE_KEY` and an HTTPS contact endpoint. Without any one of these it shows the email link. A failed or expired challenge disables submission until Turnstile supplies a fresh token. The existing n8n credential verifies that token with Cloudflare before saving. The hostname must be `sweetwater.technology` and the action must be `sweetwater-contact`.

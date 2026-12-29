@@ -1,6 +1,8 @@
 import { ArrowRight, BarChart3, BookOpen, ClipboardList, Clock, Globe, Mail, Users } from 'lucide-react';
 import { useState } from 'react';
+import { READINESS_CHECKLIST } from '../resources';
 import { SERVICE_AREA_COPY, SERVICE_PROCESS } from '../servicesContent';
+import { resourcePath } from '../siteNavigation';
 import { ClientWorkStories } from './ClientWorkStories';
 import { Testimonials } from './Testimonials';
 
@@ -42,6 +44,34 @@ const sectionClass = 'mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16';
 const button = 'inline-flex min-h-12 items-center justify-center rounded-full bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4';
 const textLink = 'font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-4';
 
+function ReadinessPromotion() {
+  const href = `${resourcePath(READINESS_CHECKLIST)}?src=homepage`;
+  return <section id="home-checklist" aria-labelledby="home-checklist-title" className="scroll-mt-24 border-b border-blue-200 bg-blue-50">
+    <div className="mx-auto grid max-w-6xl items-center gap-x-5 gap-y-4 px-5 py-6 sm:grid-cols-[auto_1fr] sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:max-xl:pr-28">
+      <svg aria-hidden="true" viewBox="0 0 88 96" className="hidden w-20 sm:block sm:row-span-2 lg:row-span-1">
+        <rect x="14" y="10" width="61" height="78" rx="7" fill="#93c5fd" transform="rotate(9 44 48)" />
+        <g transform="rotate(-6 44 48)">
+          <rect x="10" y="7" width="62" height="78" rx="7" fill="white" stroke="#2563eb" strokeWidth="2" />
+          <path d="M22 22h36" stroke="#1e3a8a" strokeWidth="5" strokeLinecap="round" />
+          <path d="M38 38h22M38 53h17M38 68h21" stroke="#93c5fd" strokeWidth="4" strokeLinecap="round" />
+          <path d="m20 38 3 3 7-8m-10 20 3 3 7-8" stroke="#1d4ed8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <rect x="20" y="64" width="9" height="9" rx="2" fill="none" stroke="#2563eb" strokeWidth="2" />
+        </g>
+      </svg>
+      <div>
+        <h2 id="home-checklist-title" className="text-2xl font-black tracking-tight text-balance text-slate-900">{READINESS_CHECKLIST.title}</h2>
+        <p className="mt-1 max-w-xl leading-6 text-slate-700">Check 24 items in about 15 minutes. See your score and choose one thing to improve this week.</p>
+      </div>
+      <div className="flex flex-col items-start gap-x-5 sm:flex-row sm:items-center lg:flex-col">
+        <a href={`${href}#checklist`} className={button + ' gap-2 focus-visible:outline-blue-700'}>
+          Take the checklist <ArrowRight size={18} aria-hidden="true" />
+        </a>
+        <a href={`${href}#get-checklist`} className={`inline-flex min-h-11 items-center rounded ${textLink}`}>Get the free PDF</a>
+      </div>
+    </div>
+  </section>;
+}
+
 function CommonProblems() {
   const [selected, setSelected] = useState<number | null>(null);
   return <section id="week-section" className="scroll-mt-24 bg-white" aria-labelledby="audience-title"><div className={sectionClass}>
@@ -65,6 +95,7 @@ function CommonProblems() {
 
 export function HomeSections() {
   return <>
+    <ReadinessPromotion />
     <CommonProblems />
 
     <section id="workflow-explainer" className="scroll-mt-24 border-y border-blue-100 bg-blue-50" aria-labelledby="paths-title"><div className={sectionClass}>
