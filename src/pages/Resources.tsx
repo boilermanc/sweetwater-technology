@@ -4,14 +4,13 @@ import { TryAiGuide } from './TryAiGuide';
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, BookOpen, Bot, ClipboardCheck, Download, FileArchive, Github, Mail, Monitor, ScanLine, Send, Workflow, type LucideIcon } from 'lucide-react';
 import { ABOUT_PAGE_SKILL, CONTINUUM_PAPER, CROWES_NEST, GROK_GOAL_GUIDE, READINESS_CHECKLIST, RESOURCES_DESCRIPTION, TRY_AI_GUIDE, type Resource } from '../resources';
-import { pageHref, SITE_PAGES } from '../siteNavigation';
+import { pageHref, resourcePath, SITE_PAGES } from '../siteNavigation';
 
 const WEBHOOK_URL = 'https://n8n.sproutify.app/webhook/4a7ce38b-f497-424f-9936-f636f5b68514';
 
 const sectionHeading = 'text-3xl font-black tracking-tight text-slate-900 sm:text-4xl';
 const textLink = 'inline-flex min-h-11 items-center gap-2 rounded font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 focus-visible:outline-2 focus-visible:outline-offset-4';
 const iconTile = 'grid size-11 shrink-0 place-items-center rounded-xl text-blue-700';
-const resourcePath = (resource: Resource) => pageHref(`${SITE_PAGES.resources.path}/${resource.slug}`);
 
 function ResourceCard({ title, description, href, action, icon: Icon, note, repository, download }: {
   title: string;

@@ -47,6 +47,17 @@ test('the prerendered signup offers a working email alternative when the form is
   }
 });
 
+test('the homepage promotes both checklist options between the introduction and Who we help', () => {
+  const home = read('index.html');
+  const promo = home.match(/<section\b[^>]*aria-labelledby="home-checklist-title"[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.ok(promo.includes(title));
+  assert.ok(home.indexOf(promo) > home.indexOf('</section>', home.indexOf('id="top"')));
+  assert.ok(home.indexOf(promo) < home.indexOf('id="week-section"'));
+  const links = [...promo.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
+  assert.deepEqual(links, [route + '?src=homepage#checklist', route + '?src=homepage#get-checklist']);
+  assert.doesNotMatch(promo, /<form\b|\.pdf\b/i);
+});
+
 test('Free Resources features the checklist after Try AI and links to the page and signup', () => {
   const resources = read('resources/index.html');
   const sections = [...resources.matchAll(/<section\b[^>]*aria-labelledby="resource-[\s\S]*?<\/section>/g)].map(([section]) => section);
