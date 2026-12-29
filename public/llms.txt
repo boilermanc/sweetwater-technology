@@ -20,6 +20,7 @@
 
 - [Free Resources](https://sweetwater.technology/resources/): Find guides, website tools, projects, and ideas.
 - [Try AI This Week](https://sweetwater.technology/resources/try-ai-this-week/): Five exercises for trying AI on familiar tasks with fictional examples or public information.
+- [2027 Small Business Readiness Checklist](https://sweetwater.technology/resources/2027-readiness-checklist/): Check 24 items in about 15 minutes, see your score, and choose one quick win to get started.
 - [AI Visibility Checker](https://sweetwater.technology/ai-visibility-checker/): See whether AI assistants mention your business or website when answering questions a customer might ask.
 - [Automate a Goal with Grok Bot (PDF)](https://sweetwater.technology/downloads/automate-a-goal-with-grok-bot.pdf): Choose a goal, teach the bot your process, and decide when it should act or ask for help.
 - [Sweetwater Continuum](https://sweetwater.technology/resources/continuum/): A thesis on carrying goals and decisions between AI tools while keeping control over what each tool can do.

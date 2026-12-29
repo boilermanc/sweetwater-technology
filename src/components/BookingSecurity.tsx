@@ -21,7 +21,24 @@ export function BookingSecurity({ onToken, action = 'sweetwater-booking' }: { on
     let disposed = false; let id: string | undefined;
     const key = import.meta.env.VITE_BOOKING_TURNSTILE_SITE_KEY;
     if (!key) return;
-    load().then(() => { if (!disposed && host.current && window.turnstile) id = window.turnstile.render(host.current, { sitekey: key, action, callback: onToken, 'expired-callback': () => onToken(''), 'error-callback': () => { onToken(''); setFailed(true); } }); }).catch(() => { if (!disposed) setFailed(true); });
+    load().then(() => {
+      if (disposed || !host.current || !window.turnstile) return;
+      id = window.turnstile.render(host.current, {
+        sitekey: key,
+        action,
+        callback: (token: string) => {
+          if (disposed) return;
+          setFailed(false);
+          onToken(token);
+        },
+        'expired-callback': () => { if (!disposed) onToken(''); },
+        'error-callback': () => {
+          if (disposed) return;
+          onToken('');
+          setFailed(true);
+        },
+      });
+    }).catch(() => { if (!disposed) setFailed(true); });
     return () => { disposed = true; if (id) window.turnstile?.remove(id); };
   }, [mock,onToken,action]);
   if (mock) return <button type="button" onClick={() => onToken('local-mock-only')} className="rounded border p-3">Complete local test security check</button>;

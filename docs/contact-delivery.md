@@ -22,7 +22,7 @@ Run `node scripts/card-callback-browser.mjs` with Playwright installed or set
 
 ## Website forms
 
-The shared home/services form uses the existing Website Contact Capture workflow (`tXl1IzKp4g5Kzp1aLbVps`) and the existing Trellis inquiry queue. It does not create a second intake backend. Lead Email Alerts (`rPHbi13hY557tAqgb-NsF`) sends only to **boilermanc@gmail.com**, from `Sweetwater Technology <team@sweetwater.technology>`. Email inquiries set Reply-To to the visitor; phone-only inquiries remain supported. No marketing subscription is created.
+The shared home/services form uses Website Contact Capture (`tXl1IzKp4g5Kzp1aLbVps`) and the Trellis inquiry queue. Lead Email Alerts (`rPHbi13hY557tAqgb-NsF`) sends internal alerts only to **boilermanc@gmail.com**, from `Sweetwater Technology <team@sweetwater.technology>`. Email inquiries set Reply-To to the visitor. Phone-only inquiries remain supported. Only [checklist signups](#2027-readiness-checklist) qualify for a separate visitor email. No marketing subscription is created.
 
 ## Contract and security
 
@@ -32,7 +32,7 @@ The backend validates origin, UUID, field types and limits, honeypot, contact me
 
 The form preserves entered text on failure, disables repeated submission while pending, and requires an HTTP success plus `accepted: true` and its exact request ID before displaying receipt. Receipt means durably queued, not email delivery. The notification worker claims queued messages every minute, uses the inquiry request ID as its Resend idempotency key, records provider results, and retries transient failures within the existing retry window. Monitor terminal failures; a saved inquiry must not be silently lost.
 
-Workflow exports are in `n8n/contact/`. Regenerate contact capture with `node scripts/build-contact-workflow.mjs`. Credential references in exports identify existing n8n credentials; no secret values are stored. Production execution-data retention was set to None for successful, failed, and manual runs in both workflows. Importing workflow JSON may not apply these settings: verify them in the editor before publication.
+Workflow exports are in `n8n/contact/`. Regenerate the contact and notification changes with `node scripts/build-contact-workflow.mjs`. Credential references in exports identify existing n8n credentials. No secret values are stored. Production execution-data retention was set to None for successful, failed, and manual runs in both workflows. Verify these settings in the editor before publication because importing workflow JSON may not apply them.
 
 ## Verification and recovery
 
@@ -47,6 +47,66 @@ Rollback: disable the contact flag and redeploy to restore the explicit email fa
 The Lab uses the same endpoint and Turnstile action. The workflow converts `ai-lab-interest` requests into the existing inquiry contract with source `website:/ai-lab-january-2027`. Business type and the four allowlisted, 100-character UTM fields travel in `context`; the optional tips opt-in travels in `consent.aiLabUpdates`. General marketing consent stays false. The checkbox records consent for follow-up and does not subscribe anyone to an external list.
 
 The Lab uses its email fallback until the updated n8n workflow is published and persistence is verified with a fictional record, including its source, UTM values, and opt-in. Then set the GitHub Actions repository variable `VITE_AI_LAB_INTEREST_ENABLED=true` for the next authorized deploy. If the intake contract strips any fields, keep the fallback active while correcting storage. To roll back the form, unset the variable and redeploy.
+
+## 2027 readiness checklist
+
+Anyone can complete [the checklist](https://sweetwater.technology/resources/2027-readiness-checklist/) in the browser. The 24 answers and score live only in page state. The resource page and footer never link to the PDF. The emailed URL is a public static file, so someone who knows it can share it. The form is off by default and falls back to a team email link.
+
+The checklist uses the same Cloudflare Turnstile widget as AI Lab. The form needs the checklist flag, the public `VITE_BOOKING_TURNSTILE_SITE_KEY` and an HTTPS contact endpoint. Without any one of these it shows the email link. A failed or expired challenge disables submission until Turnstile supplies a fresh token. The existing n8n credential verifies that token with Cloudflare before saving. The hostname must be `sweetwater.technology` and the action must be `sweetwater-contact`.
+
+The form sends `readiness-checklist` to the shared contact webhook. Capture saves it as `website-contact` with source `website:/resources/2027-readiness-checklist`, first name, normalized email, optional business, `context.src` and the same four UTM fields as AI Lab. Campaign values are trimmed and capped at 100 characters each. Only an explicit checkbox sets `consent.checklistUpdates`. General `marketing` stays false, and there is no list enrollment. The browser requires a matching saved request ID before confirming. Unchanged retries reuse the ID with fresh security tokens.
+
+The Lead Email Alerts worker runs every minute and sends Clint's usual notification. Only saved, non-test checklist signups with a boolean tips choice qualify for the extra Resend message. Both the plain text and HTML versions offer the printable PDF and a [link to the interactive checklist](https://sweetwater.technology/resources/2027-readiness-checklist/#checklist). The online link opens at the first section without another signup. It does not restore previous answers. No form values enter the message content.
+
+To limit email to two requests per address in a rolling 24 hours, the worker uses the profile for the normalized email. It checks the two oldest matching inquiry IDs since 24 hours before this request, ordered by creation time and ID. This keeps retries in the same order. Excess requests also count toward the limit. They still save the lead and alert Clint but skip visitor mail. Trellis still limits all new inquiries to five per identity per hour.
+
+Lookup failures stop visitor delivery for that attempt. An unconfirmed lookup or send leaves the saved inquiry in the existing retry process (five-minute delay, up to eight attempts within 23 hours). Both sends reuse separate [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys) based on the same request ID. The shared notification result stores Clint's provider ID on success. A sent status alone does not establish visitor inbox delivery. Check Resend and the recipient mailbox, particularly for a suppressed repeat. Review failed rows manually before any resend.
+
+### Local verification
+
+- From the repository root, run `node scripts/build-contact-workflow.mjs` after editing the workflow sources. It rebuilds capture and updates the checklist branch of the existing alert export in place. Keep the original worker nodes in that export.
+- Run `npm run build`, `node --test scripts/*.test.mjs` and `npm run audit:html`. The default build shows the email fallback.
+- For both flag states, run `node scripts/readiness-checklist-browser.mjs` with Playwright available or set `PLAYWRIGHT_MODULE` to its installed `index.mjs`. This test intercepts external traffic and simulates Turnstile and delivery. It never sends email. Set `READINESS_SCREENSHOTS` to a temporary directory for screen captures.
+
+### Publish and test before enabling the public form
+
+These are release steps. Get approval for each live change, including the real test inquiry and emails. No schema, account, or credential changes are expected.
+
+1. Leave the GitHub Actions **repository variable** `VITE_READINESS_CHECKLIST_ENABLED` unset or false. Release the reviewed feature through the normal PR and approved main deployment. Check the live checklist offers the email fallback and that the PDF at `/downloads/2027-readiness-checklist.pdf` opens with all four pages. Do this before sending the first email.
+2. Download backups of both current n8n versions and note their published version IDs. Compare them with the previous exports and preserve any newer live edits. Work in the existing workflows. In each draft, replace the previous canvas with the corresponding export using **Import from File** on an empty canvas. Check for a single trigger, the same workflow ID, the existing credential selections and no pinned data. Disable successful, failed and manual execution retention and progress saving. Do not create another active workflow or change credentials.
+3. Publish **Sweetwater Lead Email Alerts** (`rPHbi13hY557tAqgb-NsF`) first using `n8n/contact/lead-alerts.json`. Verify the one-minute schedule, Sproutify Trellis on claim, recent requests and finish, and the same Resend credential on both sends. Wait for [publication](https://docs.n8n.io/workflows/publish/) to finish. Confirm the scheduled worker is active.
+4. Publish **Sweetwater Website Contact Capture** (`tXl1IzKp4g5Kzp1aLbVps`) using `n8n/contact/website-contact.json`. Check the production webhook matches `src/lib/contactEndpoint.ts`, the existing Sweetwater Booking Turnstile and Sproutify Trellis selections, and the 45-second timeout. Confirm publication. Stop if either workflow needs a different credential or database contract.
+5. Use the private browser check below while the repository flag remains off. Submit once with your own inbox, a recognizable first name such as “Checklist test” and the tips box clear. Complete real Turnstile. This creates a real inquiry and sends two emails. Do not use a test-mode inquiry or bypass the hostname check.
+6. Verify one matching request in Trellis, the source above, the campaign fields, both consent values false and no answers. After the worker runs, check Clint's normal alert and your separate **Your 2027 Small Business Readiness Checklist** email. Check the PDF and booking links, then confirm **Fill it out online** opens the first checklist section and checking a box updates the score. If anything is missing, leave the form off and investigate notification errors and Resend activity before retrying.
+7. In GitHub **Settings → Secrets and variables → Actions → Variables**, set `VITE_READINESS_CHECKLIST_ENABLED` to `true`. Keep the existing public `VITE_BOOKING_TURNSTILE_SITE_KEY`. Run **Actions → Build and Deploy Sweetwater Technology → Run workflow** on `main` with deployment approval. Verify the new build marker and the form, privacy link and unchecked opt-in in a fresh browser without overrides. Changing the variable alone does not rebuild the site.
+
+#### Private browser check
+
+Use a clean checkout of the approved release and a fresh PowerShell session without a contact endpoint override. Get the existing **public** site key from the GitHub Actions Variables tab. The following creates a local copy of the enabled page with its own script and styles on your clipboard. It does not deploy anything. Do not upload this build.
+
+```powershell
+$env:VITE_READINESS_CHECKLIST_ENABLED = 'true'
+$env:VITE_BOOKING_TURNSTILE_SITE_KEY = Read-Host 'Existing public Turnstile site key'
+npm run build
+if ($LASTEXITCODE) { throw 'Build failed' }
+$page = Get-Content -Raw -Encoding utf8 dist/resources/2027-readiness-checklist/index.html
+$script = [regex]::Match($page, '<script type="module" crossorigin src="(/assets/index-[^"]+\.js)"></script>')
+$style = [regex]::Match($page, '<link rel="stylesheet" crossorigin href="(/assets/index-[^"]+\.css)">')
+if (!$script.Success -or !$style.Success -or !$page.Contains('Email me the checklist')) { throw 'Check build and flag' }
+$js = Get-Content -Raw -Encoding utf8 ('dist' + $script.Groups[1].Value)
+$css = Get-Content -Raw -Encoding utf8 ('dist' + $style.Groups[1].Value)
+$page = $page.Replace($script.Value, '<script type="module">' + $js.Replace('</script','<\/script') + '</script>')
+$page = $page.Replace($style.Value, '<style>' + $css + '</style>')
+Set-Clipboard -Value $page
+```
+
+Open the [live checklist with test attribution](https://sweetwater.technology/resources/2027-readiness-checklist/?src=owner-test&utm_source=manual) in a separate Chrome profile with DevTools open. In **Network**, reload and right-click the checklist document. Choose [Override content](https://developer.chrome.com/docs/devtools/overrides), select an empty local folder and allow access. In the document editor select all, paste the local page and save. Reload with DevTools open. Only this browser should show the form. The production origin and Turnstile verification stay intact. If the form or widget does not load, stop and keep the public fallback.
+
+After submitting, uncheck **Sources → Overrides → Enable Local Overrides**, close the test profile and PowerShell session, and verify a normal reload shows the public fallback before proceeding to step 7.
+
+### Turn off or recover
+
+Unset the flag or set it to `false` and redeploy the approved site. Confirm the team email link returns and the checklist remains usable. This removes the public form but does not revoke a previously loaded client or cancel queued work. To stop new checklist intake at the server, restore the backed-up capture version. Reconcile already saved checklist requests before restoring the previous alert worker, which only sends Clint's notification. Preserve all inquiry and notification rows.
 
 ## October 18 content refresh
 

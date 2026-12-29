@@ -34,6 +34,13 @@ export const TRY_AI_GUIDE: Resource = {
   article: true,
 };
 
+export const READINESS_CHECKLIST: Resource = {
+  slug: '2027-readiness-checklist',
+  title: '2027 Small Business Readiness Checklist',
+  description: 'Check 24 boxes in about 15 minutes to see where your business is ready for 2027 and what to fix first. Each section has a quick win you can do right away.',
+  kind: 'Checklist',
+};
+
 export const CROWES_NEST: Resource = {
   slug: 'codex-cyd-dashboard',
   title: 'Crowe’s Nest',
@@ -60,8 +67,15 @@ export const ABOUT_PAGE_SKILL: Resource = {
 
 export const RESOURCES = [
   TRY_AI_GUIDE,
+  READINESS_CHECKLIST,
   CROWES_NEST,
   ABOUT_PAGE_SKILL,
 ];
 
-export const findResource = (slug: string) => RESOURCES.find((resource) => resource.slug === slug);
+export function findResource(slug: string) {
+  return RESOURCES.find(resource => {
+    if (resource.slug === slug) return true;
+    // Preserve the legacy article and repository aliases alongside file download pages.
+    return (resource.file || resource.article || resource.repository) && slug === `${resource.slug}/download`;
+  });
+}
