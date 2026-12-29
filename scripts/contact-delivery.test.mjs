@@ -176,11 +176,16 @@ test('saved checklists send a fixed two-format visitor email independently of th
   assert.equal(email.subject, 'Your 2027 Small Business Readiness Checklist');
   for (const content of [email.text, email.html]) {
     assert.ok(content.includes('https://sweetwater.technology/downloads/2027-readiness-checklist.pdf'));
+    assert.ok(content.includes('https://sweetwater.technology/resources/2027-readiness-checklist/#checklist'));
     assert.ok(content.includes('https://sweetwater.technology/book/'));
     assert.ok(content.includes('1295 Smithdale Heights Drive, Cumming, GA 30040'));
     assert.doesNotMatch(content, /Fictional|reader@example|Company|campaign|social/);
   }
   assert.match(email.html, /<a href="https:\/\/sweetwater\.technology\/downloads\/2027-readiness-checklist\.pdf"[^>]*>Download the checklist<\/a>/);
+  assert.match(email.html, /<a href="https:\/\/sweetwater\.technology\/resources\/2027-readiness-checklist\/#checklist"[^>]*>Fill it out online<\/a>/);
+  assert.match(email.text, /Fill it out online\n[^\n]+\nhttps:\/\/sweetwater\.technology\/resources\/2027-readiness-checklist\/#checklist/);
+  assert.doesNotMatch(email.html, /<table\b(?![^>]*role="presentation")/i);
+  assert.equal([...email.html.matchAll(/<h1\b/g)].length, 1);
   assert.deepEqual(alertNode('Email checklist').credentials, alertNode('Email Clint').credentials);
 });
 
