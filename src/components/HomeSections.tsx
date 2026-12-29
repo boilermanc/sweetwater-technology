@@ -64,7 +64,7 @@ function ReadinessPromotion() {
       </div>
       <div className="flex flex-col items-start gap-x-5 sm:flex-row sm:items-center lg:flex-col">
         <a href={`${href}#checklist`} className={button + ' gap-2 focus-visible:outline-blue-700'}>
-          Take the checklist <ArrowRight size={18} aria-hidden="true" />
+          Fill it out online <ArrowRight size={18} aria-hidden="true" />
         </a>
         <a href={`${href}#get-checklist`} className={`inline-flex min-h-11 items-center rounded ${textLink}`}>Get the free PDF</a>
       </div>

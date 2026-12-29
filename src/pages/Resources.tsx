@@ -77,7 +77,7 @@ export function ResourcesIndex() {
           <p className="mt-4 max-w-3xl leading-7 text-slate-700">{READINESS_CHECKLIST.description}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
             <a href={resourcePath(READINESS_CHECKLIST)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4">
-              Take the checklist <ArrowRight size={17} aria-hidden="true" />
+              Fill it out online <ArrowRight size={17} aria-hidden="true" />
             </a>
             <a href={`${resourcePath(READINESS_CHECKLIST)}#get-checklist`} className={textLink}>
               <Mail size={17} aria-hidden="true" /> Get the free PDF
