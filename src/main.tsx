@@ -18,8 +18,18 @@ const app = (
   </StrictMode>
 )
 
-if (root.hasChildNodes()) {
+function hydratePage() {
+  // Cloudflare's email decoder can leave adjacent text nodes in a single
+  // label. Merge those fragments while retaining React's comment boundaries.
+  root.normalize()
   hydrateRoot(root, app)
-} else {
+}
+
+if (!root.hasChildNodes()) {
   createRoot(root).render(app)
+} else if (document.readyState !== 'complete' && root.querySelector('[data-cfemail], a[href^="/cdn-cgi/l/email-protection"]')) {
+  // The deferred decoder may run after this module but before DOMContentLoaded.
+  document.addEventListener('DOMContentLoaded', hydratePage, { once: true })
+} else {
+  hydratePage()
 }

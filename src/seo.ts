@@ -77,9 +77,8 @@ const breadcrumbJsonLd = (items: Array<{ name: string; url: string }>) => ({
 });
 
 export const normalizePath = (path: string) => {
-  const withoutQuery = path.split(/[?#]/, 1)[0] || '/';
-  if (withoutQuery === '/') return '/';
-  return withoutQuery.replace(/\/+$/, '');
+  const withoutQuery = path.split(/[?#]/, 1)[0];
+  return withoutQuery.replace(/\/index\.html$/, '').replace(/\/+$/, '') || '/';
 };
 
 const directoryUrl = (path: string) => SITE_URL + (path.endsWith('/') ? path : path + '/');
