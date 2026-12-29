@@ -24,7 +24,7 @@ import { CardLanding } from './pages/CardLanding';
 import { CardTestPage } from './pages/CardTestPage';
 import { SageEmailPreview } from './pages/SageEmailPreview';
 import { ResourcesIndex, ResourceDetail, ResourceDownload } from './pages/Resources';
-import { CONTINUUM_PAPER, findResource } from './resources';
+import { CONTINUUM_PAPER, findResource, READINESS_CHECKLIST } from './resources';
 import { AiVisibility } from './pages/AiVisibility';
 import { About } from './pages/About';
 import { AiLab } from './pages/AiLab';
@@ -65,7 +65,7 @@ const App: React.FC<AppProps> = ({ path }) => {
     ? findWorkProfile(currentPath.slice('/work/'.length))
     : undefined;
   const resourceSlug = currentPath.startsWith('/resources/')
-    ? currentPath.slice('/resources/'.length).replace(/\/download$/, '')
+    ? currentPath.slice('/resources/'.length)
     : '';
   const resource = findResource(resourceSlug);
 
@@ -91,8 +91,9 @@ const App: React.FC<AppProps> = ({ path }) => {
   }, [currentPath]);
 
   const standalonePage = standalonePages[currentPath];
+  const inlineControls = currentPath === '/trace' || resource?.slug === READINESS_CHECKLIST.slug;
   const pageControls = (
-    <PageControls fallbackHref={getBackFallback(currentPath)} aboveLauncher={standalonePage?.hasSageLauncher} inlineOnMobile={currentPath === '/trace'}>
+    <PageControls fallbackHref={getBackFallback(currentPath)} aboveLauncher={standalonePage?.hasSageLauncher} inlineOnMobile={inlineControls}>
       {(currentPath === '/' || resource?.article) && <FloatingAiGuide compact={currentPath === '/'} />}
     </PageControls>
   );
@@ -134,7 +135,7 @@ const App: React.FC<AppProps> = ({ path }) => {
       ) : currentPath === '/ai-lab' ? (
         <AiLab />
       ) : currentPath === '/trace' ? (
-        <><Trace />{pageControls}</>
+        <Trace />
       ) : currentPath === CONTINUUM_PAPER.path ? (
         <ContinuumPage />
       ) : currentPath === '/services' ? (
@@ -161,6 +162,8 @@ const App: React.FC<AppProps> = ({ path }) => {
         <NotFound />
       )}
 
+      {inlineControls && pageControls}
+
       {currentPath === '/portfolio' ? (
         <footer className="relative z-10 border-t border-slate-100 bg-white/50 px-4 py-8 sm:px-6 sm:py-12">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 md:flex-row">
@@ -170,7 +173,7 @@ const App: React.FC<AppProps> = ({ path }) => {
         </footer>
       ) : <Footer description={currentPath === '/' ? 'Technology that fits your work and your life.' : undefined} />}
 
-      {currentPath !== '/trace' && pageControls}
+      {!inlineControls && pageControls}
 
       <Suspense fallback={null}>
         <AnimatePresence>

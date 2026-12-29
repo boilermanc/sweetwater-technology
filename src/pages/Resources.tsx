@@ -1,8 +1,9 @@
 import { CrowesNestSetup } from './CrowesNestSetup';
+import { ReadinessChecklist } from './ReadinessChecklist';
 import { TryAiGuide } from './TryAiGuide';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, BookOpen, Bot, Download, FileArchive, Github, Monitor, ScanLine, Send, Workflow, type LucideIcon } from 'lucide-react';
-import { ABOUT_PAGE_SKILL, CONTINUUM_PAPER, CROWES_NEST, GROK_GOAL_GUIDE, RESOURCES_DESCRIPTION, TRY_AI_GUIDE, type Resource } from '../resources';
+import { ArrowRight, BookOpen, Bot, ClipboardCheck, Download, FileArchive, Github, Mail, Monitor, ScanLine, Send, Workflow, type LucideIcon } from 'lucide-react';
+import { ABOUT_PAGE_SKILL, CONTINUUM_PAPER, CROWES_NEST, GROK_GOAL_GUIDE, READINESS_CHECKLIST, RESOURCES_DESCRIPTION, TRY_AI_GUIDE, type Resource } from '../resources';
 import { pageHref, SITE_PAGES } from '../siteNavigation';
 
 const WEBHOOK_URL = 'https://n8n.sproutify.app/webhook/4a7ce38b-f497-424f-9936-f636f5b68514';
@@ -65,6 +66,22 @@ export function ResourcesIndex() {
             </a>
             <a href="/downloads/try-ai-this-week.pdf" download className={textLink}>
               <Download size={17} aria-hidden="true" /> Download the printable PDF
+            </a>
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-3xl border border-blue-200 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="resource-checklist-heading">
+          <div className="flex items-center gap-3">
+            <span className={`${iconTile} bg-blue-50`}><ClipboardCheck size={21} aria-hidden="true" /></span>
+            <h2 id="resource-checklist-heading" className={sectionHeading}>{READINESS_CHECKLIST.title}</h2>
+          </div>
+          <p className="mt-4 max-w-3xl leading-7 text-slate-700">{READINESS_CHECKLIST.description}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
+            <a href={resourcePath(READINESS_CHECKLIST)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-700 px-5 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4">
+              Take the checklist <ArrowRight size={17} aria-hidden="true" />
+            </a>
+            <a href={`${resourcePath(READINESS_CHECKLIST)}#get-checklist`} className={textLink}>
+              <Mail size={17} aria-hidden="true" /> Get the free PDF
             </a>
           </div>
         </section>
@@ -151,6 +168,7 @@ function OpenSourceResource({ resource }: { resource: Resource }) {
 }
 
 export function ResourceDetail({ resource }: { resource: Resource }) {
+  if (resource.slug === READINESS_CHECKLIST.slug) return <ReadinessChecklist />;
   if (resource.article) return <TryAiGuide />;
   return resource.repository ? <OpenSourceResource resource={resource} /> : <DownloadResourceDetail resource={resource} />;
 }

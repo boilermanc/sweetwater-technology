@@ -51,7 +51,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const inquiry = $input.first().json;\nif (!inquiry.id) return [];\nconst escape = value => String(value ?? '').replace(/[&<>\"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[char]));\nconst labels = {'ai-help':'Business AI inquiry','app-idea':'App idea','greenhouse-interest':'AI After Hours interest','legacy-card':'Business card conversation','website-contact':'Website contact'};\nconst title = labels[inquiry.intent] || 'New inquiry';\nconst url = 'https://trellis.sproutify.app/?view=sweetwater-leads';\nconst context = Object.entries(inquiry.context || {});\nconst label = key => ({firstVersion:'First version',summary:'Message',task:'Task',business:'Business',result:'Desired result',idea:'Idea',audience:'Audience',problem:'Problem'}[key] || key);\nconst detail = (name,value) => `<tr><td style=\"padding:13px 0;border-bottom:1px solid #e2e8f0;vertical-align:top;width:130px;font-size:13px;color:#64748b\">${escape(name)}</td><td style=\"padding:13px 0;border-bottom:1px solid #e2e8f0;font-size:15px;line-height:23px;color:#0f172a;overflow-wrap:anywhere\">${escape(value || 'Not provided').replace(/\\n/g,'<br>')}</td></tr>`;\nconst test = inquiry.is_test ? '<div style=\"padding:12px 18px;background:#fff7ed;color:#9a3412;font-size:13px;font-weight:bold;text-align:center\">TEST INQUIRY \u00b7 No prospect should be contacted</div>' : '';\nconst note = inquiry.intent==='greenhouse-interest' ? 'Event interest only. No RSVP or seat has been reserved.' : 'A follow-up request. No appointment has been booked.';\nconst html = `<!doctype html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${escape(title)} | Sweetwater Technology</title></head><body style=\"margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a\">\n<div lang=\"en\" dir=\"ltr\" style=\"display:none;max-height:0;overflow:hidden;opacity:0\">${escape(inquiry.name)} submitted a new ${escape(title.toLowerCase())}. Saved in Trellis and ready for follow-up.</div>\n<table lang=\"en\" dir=\"ltr\" role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background:#f1f5f9\"><tr><td align=\"center\" style=\"padding:32px 12px\">\n<table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"width:100%;max-width:600px;background:#ffffff;border:1px solid #dbe3ef;border-radius:16px;overflow:hidden\">\n<tr><td style=\"padding:28px 28px 24px;border-top:6px solid #2563eb\"><div style=\"font-size:25px;font-weight:800;letter-spacing:-1px;color:#0f172a\">SWEETWATER</div><div style=\"margin-top:5px;font-size:11px;font-weight:bold;letter-spacing:4px;color:#2563eb\">TECHNOLOGY</div></td></tr>\n<tr><td>${test}<div style=\"padding:28px;background:#eff6ff;border-top:1px solid #dbeafe;border-bottom:1px solid #dbeafe\"><div style=\"font-size:11px;font-weight:bold;letter-spacing:2px;color:#1d4ed8\">NEW LEAD \u00b7 SAVED IN TRELLIS</div><h1 style=\"margin:12px 0 8px;font-size:28px;line-height:34px;letter-spacing:-.7px;color:#0f172a\">${escape(title)}</h1><p style=\"margin:0;color:#475569;font-size:16px;line-height:25px\">${escape(inquiry.name)} is ready for a conversation.</p></div></td></tr>\n<tr><td style=\"padding:16px 28px 28px\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">${detail('Name',inquiry.name)}${detail('Email',inquiry.email)}${detail('Phone',inquiry.phone)}${detail('Contact via',inquiry.contact_method==='callback'?'Phone callback':'Email')}</table>\n<h2 style=\"font-size:17px;margin:28px 0 4px\">What they have in mind</h2><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">${context.map(([key,value])=>detail(label(key),value)).join('')}</table>\n<p style=\"font-size:13px;line-height:21px;color:#64748b;margin:20px 0\">${escape(note)} Marketing consent: ${inquiry.consent?.marketing?'Yes':'No'}.</p>\n<table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\"><tr><td bgcolor=\"#2563eb\" style=\"border-radius:8px\"><a href=\"${url}\" style=\"display:inline-block;padding:16px 24px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none\">Open lead in Trellis &rarr;</a></td></tr></table>\n<p style=\"margin:16px 0 0;color:#64748b;font-size:12px;line-height:19px\">Review the conversation, add notes, and track your follow-up in the inbox.</p></td></tr>\n<tr><td style=\"padding:20px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;line-height:20px\"><strong style=\"color:#475569\">${escape(inquiry.entry_page)}</strong> \u00b7 ${escape(inquiry.source)}<br>Sweetwater Technology \u00b7 Internal lead notification<br><span style=\"font-size:10px\">Reference: ${escape(inquiry.request_id)}</span></td></tr></table>\n<p style=\"max-width:560px;margin:18px auto 0;color:#64748b;font-size:11px;line-height:18px\">The inquiry stays in Trellis even if an email is delayed.</p>\n</td></tr></table></body></html>`;\nconst text = [inquiry.is_test?'TEST INQUIRY \u2014 no prospect should be contacted.':'SWEETWATER TECHNOLOGY',title,'','Name: '+inquiry.name,'Email: '+(inquiry.email||'Not provided'),'Phone: '+(inquiry.phone||'Not provided'),'Preferred contact: '+inquiry.contact_method,'',...context.map(([key,value])=>label(key)+': '+(value||'Not provided')),'',note,'Marketing consent: '+(inquiry.consent?.marketing?'Yes':'No'),'','Open lead in Trellis: '+url,'Entry page: '+inquiry.entry_page,'Source: '+inquiry.source,'Request: '+inquiry.request_id].join('\\n');\nreturn [{json:{id:inquiry.id,requestId:inquiry.request_id,email:{from:'Sweetwater Technology <team@sweetwater.technology>',to:['boilermanc@gmail.com'],subject:(inquiry.is_test?'[TEST] ':'')+title+' \u2014 Sweetwater Tech',html,text,...(inquiry.email ? {reply_to:inquiry.email} : {})}}}];"
+        "jsCode": "const inquiry = $input.first().json;\nif (!inquiry.id) return [];\nconst escape = value => String(value ?? '').replace(/[&<>\"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[char]));\nconst labels = {'ai-help':'Business AI inquiry','app-idea':'App idea','greenhouse-interest':'AI After Hours interest','legacy-card':'Business card conversation','website-contact':'Website contact'};\nconst title = labels[inquiry.intent] || 'New inquiry';\nconst url = 'https://trellis.sproutify.app/?view=sweetwater-leads';\nconst context = Object.entries(inquiry.context || {});\nconst label = key => ({firstVersion:'First version',summary:'Message',task:'Task',business:'Business',result:'Desired result',idea:'Idea',audience:'Audience',problem:'Problem'}[key] || key);\nconst detail = (name,value) => `<tr><td style=\"padding:13px 0;border-bottom:1px solid #e2e8f0;vertical-align:top;width:130px;font-size:13px;color:#64748b\">${escape(name)}</td><td style=\"padding:13px 0;border-bottom:1px solid #e2e8f0;font-size:15px;line-height:23px;color:#0f172a;overflow-wrap:anywhere\">${escape(value || 'Not provided').replace(/\\n/g,'<br>')}</td></tr>`;\nconst test = inquiry.is_test ? '<div style=\"padding:12px 18px;background:#fff7ed;color:#9a3412;font-size:13px;font-weight:bold;text-align:center\">TEST INQUIRY · No prospect should be contacted</div>' : '';\nconst note = inquiry.intent==='greenhouse-interest' ? 'Event interest only. No RSVP or seat has been reserved.' : 'A follow-up request. No appointment has been booked.';\nconst html = `<!doctype html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${escape(title)} | Sweetwater Technology</title></head><body style=\"margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a\">\n<div lang=\"en\" dir=\"ltr\" style=\"display:none;max-height:0;overflow:hidden;opacity:0\">${escape(inquiry.name)} submitted a new ${escape(title.toLowerCase())}. Saved in Trellis and ready for follow-up.</div>\n<table lang=\"en\" dir=\"ltr\" role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background:#f1f5f9\"><tr><td align=\"center\" style=\"padding:32px 12px\">\n<table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"width:100%;max-width:600px;background:#ffffff;border:1px solid #dbe3ef;border-radius:16px;overflow:hidden\">\n<tr><td style=\"padding:28px 28px 24px;border-top:6px solid #2563eb\"><div style=\"font-size:25px;font-weight:800;letter-spacing:-1px;color:#0f172a\">SWEETWATER</div><div style=\"margin-top:5px;font-size:11px;font-weight:bold;letter-spacing:4px;color:#2563eb\">TECHNOLOGY</div></td></tr>\n<tr><td>${test}<div style=\"padding:28px;background:#eff6ff;border-top:1px solid #dbeafe;border-bottom:1px solid #dbeafe\"><div style=\"font-size:11px;font-weight:bold;letter-spacing:2px;color:#1d4ed8\">NEW LEAD · SAVED IN TRELLIS</div><h1 style=\"margin:12px 0 8px;font-size:28px;line-height:34px;letter-spacing:-.7px;color:#0f172a\">${escape(title)}</h1><p style=\"margin:0;color:#475569;font-size:16px;line-height:25px\">${escape(inquiry.name)} is ready for a conversation.</p></div></td></tr>\n<tr><td style=\"padding:16px 28px 28px\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">${detail('Name',inquiry.name)}${detail('Email',inquiry.email)}${detail('Phone',inquiry.phone)}${detail('Contact via',inquiry.contact_method==='callback'?'Phone callback':'Email')}</table>\n<h2 style=\"font-size:17px;margin:28px 0 4px\">What they have in mind</h2><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">${context.map(([key,value])=>detail(label(key),value)).join('')}</table>\n<p style=\"font-size:13px;line-height:21px;color:#64748b;margin:20px 0\">${escape(note)} Marketing consent: ${inquiry.consent?.marketing?'Yes':'No'}.</p>\n<table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\"><tr><td bgcolor=\"#2563eb\" style=\"border-radius:8px\"><a href=\"${url}\" style=\"display:inline-block;padding:16px 24px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none\">Open lead in Trellis &rarr;</a></td></tr></table>\n<p style=\"margin:16px 0 0;color:#64748b;font-size:12px;line-height:19px\">Review the conversation, add notes, and track your follow-up in the inbox.</p></td></tr>\n<tr><td style=\"padding:20px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;line-height:20px\"><strong style=\"color:#475569\">${escape(inquiry.entry_page)}</strong> · ${escape(inquiry.source)}<br>Sweetwater Technology · Internal lead notification<br><span style=\"font-size:10px\">Reference: ${escape(inquiry.request_id)}</span></td></tr></table>\n<p style=\"max-width:560px;margin:18px auto 0;color:#64748b;font-size:11px;line-height:18px\">The inquiry stays in Trellis even if an email is delayed.</p>\n</td></tr></table></body></html>`;\nconst text = [inquiry.is_test?'TEST INQUIRY — no prospect should be contacted.':'SWEETWATER TECHNOLOGY',title,'','Name: '+inquiry.name,'Email: '+(inquiry.email||'Not provided'),'Phone: '+(inquiry.phone||'Not provided'),'Preferred contact: '+inquiry.contact_method,'',...context.map(([key,value])=>label(key)+': '+(value||'Not provided')),'',note,'Marketing consent: '+(inquiry.consent?.marketing?'Yes':'No'),'','Open lead in Trellis: '+url,'Entry page: '+inquiry.entry_page,'Source: '+inquiry.source,'Request: '+inquiry.request_id].join('\\n');\nreturn [{json:{id:inquiry.id,requestId:inquiry.request_id,email:{from:'Sweetwater Technology <team@sweetwater.technology>',to:['boilermanc@gmail.com'],subject:(inquiry.is_test?'[TEST] ':'')+title+' — Sweetwater Tech',html,text,...(inquiry.email ? {reply_to:inquiry.email} : {})}}}];"
       },
       "id": "0a185cbe-ceed-4976-9331-43027a18919d",
       "name": "Build Lead Alert",
@@ -138,7 +138,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1200,
+        2880,
         0
       ],
       "credentials": {
@@ -146,6 +146,232 @@
           "id": "IkIpi5m4OmJ9DvBS",
           "name": "Sproutify Trellis"
         }
+      }
+    },
+    {
+      "id": "91f7a66b-5f50-4ceb-a184-73d80f330608",
+      "name": "Route checklist delivery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function checklistLookup(inquiry, alertResult) {\n  if (inquiry.intent !== 'website-contact' || inquiry.source !== 'website:/resources/2027-readiness-checklist'\n      || inquiry.is_test !== false || typeof inquiry.consent?.checklistUpdates !== 'boolean') return alertResult;\n\n  if (!inquiry.email || !inquiry.profile_id || !inquiry.request_id || !Number.isFinite(Date.parse(inquiry.created_at))) {\n    return { p_id: inquiry.id, p_message_id: null, p_error: 'Incomplete checklist inquiry' };\n  }\n  return {\n    proceed: true, profileId: inquiry.profile_id, source: inquiry.source,\n    since: new Date(Date.parse(inquiry.created_at) - 24 * 60 * 60 * 1000).toISOString(),\n  };\n}\nreturn [{ json: checklistLookup($('Claim Notification').first().json, $input.first().json) }];"
+      }
+    },
+    {
+      "id": "4e1ac87d-fba8-4af3-a293-d673f13e80c7",
+      "name": "Checklist request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1791fcee-8d23-40de-a947-0bfb042bd1f6",
+              "leftValue": "={{ $json.proceed === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "44e8aa47-4753-431a-85b3-3ec913517326",
+      "name": "Recent checklist requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        -240
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://horvjqqifgrzxesuxtfm.supabase.co/rest/v1/sweetwater_inquiries",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "id"
+            },
+            {
+              "name": "profile_id",
+              "value": "={{ \"eq.\" + $json.profileId }}"
+            },
+            {
+              "name": "source",
+              "value": "={{ \"eq.\" + $json.source }}"
+            },
+            {
+              "name": "intent",
+              "value": "eq.website-contact"
+            },
+            {
+              "name": "is_test",
+              "value": "eq.false"
+            },
+            {
+              "name": "consent->>checklistUpdates",
+              "value": "not.is.null"
+            },
+            {
+              "name": "created_at",
+              "value": "={{ \"gt.\" + $json.since }}"
+            },
+            {
+              "name": "order",
+              "value": "created_at.asc,id.asc"
+            },
+            {
+              "name": "limit",
+              "value": "2"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "IkIpi5m4OmJ9DvBS",
+          "name": "Sproutify Trellis"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "ae5f2d33-6db7-44a2-9d8a-d89e15c94844",
+      "name": "Prepare checklist email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        -240
+      ],
+      "parameters": {
+        "jsCode": "function checklistDelivery(lookup, inquiry, alertResult) {\n  // The query returns the two oldest matching IDs since the start of this\n  // request's rolling window. Later requests cannot displace a retry.\n  const ids = Array.isArray(lookup.body) ? lookup.body.map(row => row?.id) : [];\n  if (![200, 206].includes(lookup.statusCode) || !ids.length || ids.length > 2\n      || ids.some(id => typeof id !== 'string' || !id) || new Set(ids).size !== ids.length\n      || (ids.length < 2 && !ids.includes(inquiry.id))) {\n    return { p_id: inquiry.id, p_message_id: null, p_error: 'Could not verify checklist limit' };\n  }\n  if (!ids.includes(inquiry.id)) return alertResult;\n\n  const pdf = 'https://sweetwater.technology/downloads/2027-readiness-checklist.pdf';\n  const book = 'https://sweetwater.technology/book/';\n  const subject = 'Your 2027 Small Business Readiness Checklist';\n  const intro = 'Thanks for asking for the checklist. You can download it here:';\n  const action = 'Download the checklist';\n  const instructions = 'It takes about 15 minutes. Check what’s already true, then pick one quick win and do it this week.';\n  const invitation = 'If you’d like to talk through the boxes you left empty, book a free 20-minute call:';\n  const signature = ['Clint and Sheree', 'Sweetwater Technology', '1295 Smithdale Heights Drive, Cumming, GA 30040'];\n  return {\n    proceed: true, requestId: inquiry.request_id,\n    email: {\n      from: 'Sweetwater Technology <team@sweetwater.technology>', to: [inquiry.email], subject,\n      text: [intro, action + ': ' + pdf, '', instructions, '', invitation + ' ' + book, '', ...signature].join('\\n'),\n      html: `<!doctype html><html lang=\"en\" dir=\"ltr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${subject}</title></head>\n<body style=\"font:16px/1.6 Arial,sans-serif;color:#0f172a;margin:0;padding:24px\"><div style=\"max-width:560px;margin:auto\">\n<p>${intro}</p>\n<p><a href=\"${pdf}\" style=\"display:inline-block;padding:12px 20px;background:#1d4ed8;border-radius:24px;color:#fff;font-weight:bold;text-decoration:none\">${action}</a></p>\n<p>${instructions}</p><p>${invitation} <a href=\"${book}\">${book}</a></p>\n<p>${signature.join('<br>')}</p></div></body></html>`,\n    },\n  };\n}\nreturn [{ json: checklistDelivery($input.first().json, $('Claim Notification').first().json, $('Record Provider Result').first().json) }];"
+      }
+    },
+    {
+      "id": "aa59a24c-7885-43f1-8725-82f4596547c1",
+      "name": "Send checklist?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        -240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04e2cb3b-2f70-447c-b87e-e85a9daf5d86",
+              "leftValue": "={{ $json.proceed === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1d6753f-51d6-4685-b5a4-04f249d9d567",
+      "name": "Email checklist",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        -480
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"sweetwater-checklist/\" + $json.requestId }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.email }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        },
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ooTHe5GY3AaW66tU",
+          "name": "Sweetwater Booking Resend"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2731a9ca-6e73-4192-8d3d-f899e792b700",
+      "name": "Check checklist delivery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        -480
+      ],
+      "parameters": {
+        "jsCode": "function checklistResult(response, alertResult) {\n  if (response.statusCode >= 200 && response.statusCode < 300 && typeof response.body?.id === 'string' && response.body.id) {\n    return alertResult;\n  }\n  // A missing message ID keeps the existing queue retryable. Do not store provider text or PII.\n  return { p_id: alertResult.p_id, p_message_id: null, p_error: 'Checklist email failed (' + (response.statusCode || 'network') + ')' };\n}\nreturn [{ json: checklistResult($input.first().json, $('Record Provider Result').first().json) }];"
       }
     }
   ],
@@ -196,6 +422,97 @@
       ]
     },
     "Record Provider Result": {
+      "main": [
+        [
+          {
+            "node": "Route checklist delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route checklist delivery": {
+      "main": [
+        [
+          {
+            "node": "Checklist request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checklist request?": {
+      "main": [
+        [
+          {
+            "node": "Recent checklist requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Notification Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recent checklist requests": {
+      "main": [
+        [
+          {
+            "node": "Prepare checklist email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare checklist email": {
+      "main": [
+        [
+          {
+            "node": "Send checklist?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send checklist?": {
+      "main": [
+        [
+          {
+            "node": "Email checklist",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Notification Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email checklist": {
+      "main": [
+        [
+          {
+            "node": "Check checklist delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check checklist delivery": {
       "main": [
         [
           {

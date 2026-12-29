@@ -245,8 +245,7 @@ export const getPageSeo = (requestedPath: string): PageSeo => {
 
   if (path.startsWith('/resources/')) {
     const isDownload = path.endsWith('/download');
-    const slug = path.slice('/resources/'.length).replace(/\/download$/, '');
-    const resource = findResource(slug);
+    const resource = findResource(path.slice('/resources/'.length));
     if (resource?.article && !isDownload) {
       return {
         title: 'Try AI This Week: A Starter Guide for Small Businesses | Sweetwater Technology',
