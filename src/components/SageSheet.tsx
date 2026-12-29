@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, Droplets, Loader2, Mail, MessageCircle, Phone, UserRound, X } from 'lucide-react';
 import { SEGMENTS, SEGMENT_ORDER, isSegmentId, type SegmentId } from '../data/segments';
+import { emptyDetails, submitRequest, validateDetails } from '../lib/aiHelp';
 
 import { SageDiscovery } from './SageDiscovery';
 
@@ -77,6 +78,12 @@ function CardSageSheet({ segment, setSegment, onInterestReady, onDetailsReady, o
   const [entrySource, setEntrySource] = useState<VisitorSource | null>(null);
   const [hasSelectedSegment, setHasSelectedSegment] = useState(false);
   const [showContactActions, setShowContactActions] = useState(false);
+  const callbackEndpoint = import.meta.env.VITE_SAGE_DISCOVERY_CONTACT_URL?.trim();
+  const [callbackState, setCallbackState] = useState<'idle' | 'editing' | 'sending' | 'sent'>('idle');
+  const [phone, setPhone] = useState('');
+  const [callbackError, setCallbackError] = useState('');
+  const callbackLock = useRef(false);
+  const callbackRetry = useRef<{ fingerprint: string; requestId: string } | null>(null);
   const [recapOptIn, setRecapOptIn] = useState<boolean | null>(null);
   const [mailingListOptIn, setMailingListOptIn] = useState<boolean | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -130,7 +137,7 @@ function CardSageSheet({ segment, setSegment, onInterestReady, onDetailsReady, o
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages, sending]);
+  }, [messages, sending, callbackState, callbackError]);
 
   const requestReply = async (
     nextMessages: ChatMessage[],
@@ -376,17 +383,39 @@ function CardSageSheet({ segment, setSegment, onInterestReady, onDetailsReady, o
     setStage('name');
   };
 
-  const requestCallback = () => {
-    if (sending) return;
-    const next = [
-      ...messages,
-      { role: 'user', content: 'Please ask Clint to call me.' } as ChatMessage,
-      { role: 'assistant', content: 'Your callback request is in. Clint will use the contact information you shared to follow up.' } as ChatMessage,
-    ];
-    setMessages(next);
-    setShowContactActions(false);
-    void requestReply(next, 'custom', { event: 'lead_captured', contact, interest: 'contact' });
-  };
+  async function requestCallback(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (callbackLock.current || callbackState !== 'editing' || !callbackEndpoint) return;
+    const details = { ...contact, phone: phone.trim() };
+    const issue = validateDetails({ ...emptyDetails, ...details, callback: true }, 3);
+    if (issue) { setCallbackError(issue); return; }
+
+    callbackLock.current = true;
+    setCallbackState('sending');
+    setCallbackError('');
+    try {
+      // The card session ID already identifies the original inquiry.
+      const payload = {
+        event: 'intro_contact_request', intent: 'legacy-card', source: 'card-callback',
+        contactMethod: 'callback', contact: details, context: { summary: 'Please ask Clint to call me.' },
+        messages: [], consent: { marketing: false },
+        testMode: new URLSearchParams(window.location.search).get('test') === '1',
+      };
+      const fingerprint = JSON.stringify(payload);
+      if (callbackRetry.current?.fingerprint !== fingerprint) {
+        callbackRetry.current = { fingerprint, requestId: crypto.randomUUID() };
+      }
+      await submitRequest(callbackEndpoint, { ...payload, requestId: callbackRetry.current.requestId });
+      setCallbackState('sent');
+      setPhone('');
+      callbackRetry.current = null;
+    } catch {
+      setCallbackError('We couldn’t confirm the callback. Try again or email Clint.');
+      setCallbackState('editing');
+    } finally {
+      callbackLock.current = false;
+    }
+  }
 
   return (
     <>
@@ -490,7 +519,26 @@ function CardSageSheet({ segment, setSegment, onInterestReady, onDetailsReady, o
                 {showContactActions && (
                   <div className="grid gap-2 sm:grid-cols-2">
                     <a href="mailto:clint@sweetwater.technology" className="flex items-center gap-3 rounded-2xl border border-[#365080] bg-[#15213b] px-4 py-3 text-sm font-bold text-white transition hover:border-[#5d81ed] hover:bg-[#1b2b4c]"><Mail size={18} className="text-[#9bb5ff]" /> Email Clint</a>
-                    <button type="button" disabled={sending} onClick={requestCallback} className="flex items-center gap-3 rounded-2xl border border-[#365080] bg-[#15213b] px-4 py-3 text-left text-sm font-bold text-white transition hover:border-[#5d81ed] hover:bg-[#1b2b4c] disabled:opacity-40"><Phone size={18} className="text-[#9bb5ff]" /> Request a call</button>
+                    {callbackState === 'idle' ? (
+                      <button type="button" disabled={sending} onClick={() => setCallbackState('editing')} className="flex items-center gap-3 rounded-2xl border border-[#365080] bg-[#15213b] px-4 py-3 text-left text-sm font-bold text-white transition hover:border-[#5d81ed] hover:bg-[#1b2b4c] disabled:opacity-40"><Phone size={18} className="text-[#9bb5ff]" /> Request a call</button>
+                    ) : callbackState === 'sent' ? (
+                      <p role="status" className="text-sm text-emerald-200 sm:col-span-2">Callback request received. Clint can follow up by phone.</p>
+                    ) : !callbackEndpoint ? (
+                      <p role="status" className="text-sm text-[#dce5ff] sm:col-span-2">Callback requests are unavailable. Email Clint or choose a time above.</p>
+                    ) : (
+                      <form onSubmit={requestCallback} className="space-y-2 sm:col-span-2">
+                        <label className="block text-sm font-semibold">Callback number
+                          <input autoFocus required type="tel" autoComplete="tel" maxLength={30} value={phone}
+                            readOnly={callbackState === 'sending'} aria-describedby={callbackError ? 'callback-error' : undefined}
+                            onChange={event => { setPhone(event.target.value); setCallbackError(''); }}
+                            className="mt-1 min-h-11 w-full rounded-xl border border-[#526a9d] bg-[#0c1322] px-3 text-base text-white focus:outline-2 focus:outline-[#83a6ff]" />
+                        </label>
+                        {callbackError && <p id="callback-error" role="alert" className="text-sm text-rose-200">{callbackError}</p>}
+                        <button type="submit" disabled={callbackState === 'sending'} className="min-h-11 rounded-xl bg-[#2e5ce6] px-4 text-sm font-bold text-white hover:bg-[#3c69e9] disabled:opacity-60">
+                          {callbackState === 'sending' ? 'Sending…' : 'Send callback request'}
+                        </button>
+                      </form>
+                    )}
                   </div>
                 )}
                 {sending && <div className="flex items-center gap-2 text-xs text-[#8fa4d9]"><Loader2 size={14} className="animate-spin" /> Sage is thinking</div>}

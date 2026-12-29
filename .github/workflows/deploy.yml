@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 15
     env:
       LIVE_URL: https://sweetwater.technology
+      VITE_SAGE_DISCOVERY_CONTACT_URL: ${{ vars.VITE_SAGE_DISCOVERY_CONTACT_URL }}
       VITE_HOME_CONTACT_ENABLED: "true"
       VITE_AI_LAB_INTEREST_ENABLED: ${{ vars.VITE_AI_LAB_INTEREST_ENABLED }}
       VITE_BOOKING_ENABLED: ${{ vars.VITE_BOOKING_ENABLED }}

@@ -1,5 +1,27 @@
 # Website contact delivery
 
+## Sage card callbacks
+
+The production build takes the public `VITE_SAGE_DISCOVERY_CONTACT_URL` from
+GitHub Actions repository variables. Before enabling it, verify it points at
+the approved Sweetwater inquiry webhook that accepts `legacy-card` and
+returns the saved request ID. This setting is shared with Sage Discovery,
+so also verify the AI help and app idea forms. Never include an access token
+in this URL. Leave it unset to keep the email fallback. The staging workflow
+does not pass this production setting.
+
+On `/card/`, **Request a call** collects a callback number and submits a separate
+`card-callback` inquiry through `VITE_SAGE_DISCOVERY_CONTACT_URL`. Retries with
+unchanged details reuse the same request ID while the page is open. The page
+confirms receipt only when the endpoint accepts that ID. A missing endpoint or
+failed request leaves **Email Clint** available. Requesting a callback does
+not opt the visitor into marketing or schedule an appointment.
+
+Run `node scripts/card-callback-browser.mjs` with Playwright installed or set
+`PLAYWRIGHT_MODULE` to its `index.mjs`. The test intercepts all external requests.
+
+## Website forms
+
 The shared home/services form uses the existing Website Contact Capture workflow (`tXl1IzKp4g5Kzp1aLbVps`) and the existing Trellis inquiry queue. It does not create a second intake backend. Lead Email Alerts (`rPHbi13hY557tAqgb-NsF`) sends only to **boilermanc@gmail.com**, from `Sweetwater Technology <team@sweetwater.technology>`. Email inquiries set Reply-To to the visitor; phone-only inquiries remain supported. No marketing subscription is created.
 
 ## Contract and security
