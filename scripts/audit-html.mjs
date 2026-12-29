@@ -17,7 +17,7 @@ const plainText = (html) => html
   .replace(/<[^>]+>/g, ' ')
   .replace(/\s+/g, ' ').trim();
 const requiredCopy = new Map([
-  ['/', 'You have a problem. We’ll help you find the right solution.'],
+  ['/', 'Your business runs on you. It doesn’t have to.'],
   ['/services/', 'Technology that fits your work and life'],
   ['/services/custom-web-applications/', 'Custom Web Application Development'],
   ['/services/ai-workflow-automation/', 'AI consulting and workflow automation for small businesses'],
@@ -71,6 +71,26 @@ function inspect(html, route, uniqueTitle = true) {
   assert(schemas.length > 0, `${route}: structured data missing`);
   for (const [, json] of schemas) JSON.parse(json);
   if (requiredCopy.has(route)) assert(text.includes(requiredCopy.get(route)), `${route}: expected business copy missing`);
+  if (route === '/') {
+    const hero = main.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '';
+    assert.equal(plainText(hero), requiredCopy.get('/'), 'Homepage headline');
+    assert(text.includes('AI takes on the work behind the scenes. You stay in charge.'), 'Homepage AI introduction missing');
+    const headings = [...main.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(([, heading]) => plainText(heading));
+    assert.deepEqual(headings.slice(0, 4), [
+      '2027 Small Business Readiness Checklist',
+      'What can AI do for a business like yours?',
+      'What our clients say',
+      'Three ways we can help',
+    ], 'Homepage sections missing or out of order');
+    const examples = main.match(/<section\b[^>]*id="week-section"[\s\S]*?<\/section>/i)?.[0] ?? '';
+    assert.doesNotMatch(examples, /<button\b|role="button"/i, 'AI examples must be readable without clicking');
+    const cards = [...examples.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)];
+    assert.equal(cards.length, 6, 'Expected six homepage examples');
+    for (const [, card] of cards) {
+      const answer = card.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? '';
+      assert(plainText(answer), 'Homepage example missing its answer');
+    }
+  }
   if (route !== '/services/' && route.startsWith('/services/')) {
     for (const phrase of route === '/services/ai-workflow-automation/'
       ? ['Sound familiar?', 'What you get', 'How it works', 'Tell us what']

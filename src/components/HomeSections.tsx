@@ -1,5 +1,4 @@
 import { ArrowRight, BarChart3, BookOpen, ClipboardList, Clock, Globe, Mail, Users } from 'lucide-react';
-import { useState } from 'react';
 import { READINESS_CHECKLIST } from '../resources';
 import { SERVICE_AREA_COPY, SERVICE_PROCESS } from '../servicesContent';
 import { resourcePath } from '../siteNavigation';
@@ -7,12 +6,35 @@ import { ClientWorkStories } from './ClientWorkStories';
 import { Testimonials } from './Testimonials';
 
 const issues = [
-  { title: 'Sorting email takes over your morning.', icon: Mail, next: 'Filter out spam and separate messages that need your attention from routine updates you can review later.' },
-  { title: 'You enter the same job in three places.', icon: ClipboardList, next: 'Pick one job and write down where you enter the same details. Start with two places that need the same information, then create a routine to enter it once and reuse it.' },
-  { title: 'You chase forgotten quotes, invoices, or approvals.', icon: Clock, next: 'See what’s waiting in the tool you already use. Schedule reminders so the right person knows when to follow up.' },
-  { title: 'You rebuild the same report from several spreadsheets.', icon: BarChart3, next: 'Find the numbers you gather every time. See if you can pull them into one reusable report.' },
-  { title: 'Everyone asks the same person how to do it.', icon: Users, next: 'Write down the answer to a question that keeps coming up. Share it where your team can find it, and put answers to public questions on your website for visitors and customers.' },
-  { title: 'Your website brings in spam instead of customer inquiries.', icon: Globe, next: 'Audit what happens when someone sends an inquiry. Check where it goes, who receives it, and how spam gets through. Then make your site easier to find in search results (SEO) and write clear answers AI search tools can use (AEO).' },
+  {
+    title: 'Sorting email takes over your morning.', icon: Mail,
+    answer: 'AI sorts it before you sit down, puts what needs you on top, and drafts replies.',
+    yourRole: 'You read them and hit send.',
+  },
+  {
+    title: 'You enter the same job in three places.', icon: ClipboardList,
+    answer: 'AI takes the details from an email or form and fills in the rest.',
+    yourRole: 'You check it once.',
+  },
+  {
+    title: 'You chase forgotten quotes, invoices, or approvals.', icon: Clock,
+    answer: 'AI spots the ones that have gone quiet and writes the follow-up.',
+    yourRole: 'You read it and hit send.',
+  },
+  {
+    title: 'You rebuild the same report from several spreadsheets.', icon: BarChart3,
+    answer: 'AI pulls the numbers into one page every week.',
+    yourRole: 'You decide what to do about them.',
+  },
+  {
+    title: 'Everyone asks the same person how to do it.', icon: Users,
+    answer: 'AI answers your team’s questions using your own instructions.',
+    yourRole: 'You decide what goes in.',
+  },
+  {
+    title: 'Your website brings in spam instead of customer inquiries.', icon: Globe,
+    answer: 'We fix the form, block the spam, and help customers find you on Google and in AI tools like ChatGPT.',
+  },
 ];
 const servicePaths = [
   {
@@ -73,23 +95,19 @@ function ReadinessPromotion() {
 }
 
 function CommonProblems() {
-  const [selected, setSelected] = useState<number | null>(null);
   return <section id="week-section" className="scroll-mt-24 bg-white" aria-labelledby="audience-title"><div className={sectionClass}>
-    <h2 id="audience-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Who we help</h2>
-    <p className="mt-3 max-w-3xl leading-7 text-slate-700">If you run a business on your own, lead a small team, or want coaching to make work and home easier to manage, we can help. {SERVICE_AREA_COPY}</p>
-    <h3 id="week-title" className="mt-8 text-2xl font-black tracking-tight text-slate-900">Sound familiar?</h3>
-    <p className="mt-3 leading-7 text-slate-700">Click a problem to see where we might start.</p>
-    <ul className="mt-6 grid gap-3 md:grid-cols-3">
-      {issues.map((issue, index) => <li key={issue.title}>
-        <button type="button" aria-pressed={selected === index} onClick={() => setSelected(selected === index ? null : index)} className={'flex h-full min-h-12 w-full items-center gap-3 rounded-2xl border p-4 text-left font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ' + (selected === index ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-slate-50 hover:border-blue-300')}>
-          <issue.icon size={20} className="shrink-0 text-blue-700" aria-hidden="true" />
-          {issue.title}
-        </button>
+    <h2 id="audience-title" className="text-3xl font-black tracking-tight text-balance text-slate-900 sm:text-4xl">What can AI do for a business like yours?</h2>
+    <p className="mt-3 max-w-3xl leading-7 text-pretty text-slate-700">If you run a business on your own or lead a small team, some of these will sound familiar. We set it up with you and show you how it works. {SERVICE_AREA_COPY}</p>
+    <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {issues.map(({ title, icon: Icon, answer, yourRole }) => <li key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        <Icon size={24} className="text-blue-700" aria-hidden="true" />
+        <h3 className="mt-3 text-lg font-bold leading-6 text-balance text-slate-900">{title}</h3>
+        <p className="mt-2 leading-7 text-pretty text-slate-700">
+          {answer} {yourRole && <strong className="block font-semibold text-slate-900">{yourRole}</strong>}
+        </p>
       </li>)}
     </ul>
-    <div aria-live="polite">
-      {selected !== null && <p className="mt-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 leading-7 text-slate-800">{issues[selected].next}</p>}
-    </div>
+    <a href="/book/" className={button + ' mt-6 focus-visible:outline-blue-700'}>Let’s talk about yours</a>
   </div></section>;
 }
 
@@ -97,6 +115,7 @@ export function HomeSections() {
   return <>
     <ReadinessPromotion />
     <CommonProblems />
+    <Testimonials />
 
     <section id="workflow-explainer" className="scroll-mt-24 border-y border-blue-100 bg-blue-50" aria-labelledby="paths-title"><div className={sectionClass}>
       <h2 id="paths-title" className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Three ways we can help</h2>
@@ -141,8 +160,6 @@ export function HomeSections() {
         </figure>)}
       </div>
     </div></section>
-
-    <Testimonials />
 
     <section className="bg-slate-50" aria-labelledby="guide-title"><div className={sectionClass}>
       <div className="rounded-3xl border border-blue-200 bg-white p-5 shadow-sm sm:p-8">
