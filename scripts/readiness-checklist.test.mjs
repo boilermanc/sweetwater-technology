@@ -53,8 +53,11 @@ test('the homepage promotes both checklist options between the introduction and 
   assert.ok(promo.includes(title));
   assert.ok(home.indexOf(promo) > home.indexOf('</section>', home.indexOf('id="top"')));
   assert.ok(home.indexOf(promo) < home.indexOf('id="week-section"'));
-  const links = [...promo.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
-  assert.deepEqual(links, [route + '?src=homepage#checklist', route + '?src=homepage#get-checklist']);
+  const links = [...promo.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)/g)].map(([, href, label]) => [href, label.trim()]);
+  assert.deepEqual(links, [
+    [route + '?src=homepage#checklist', 'Fill it out online'],
+    [route + '?src=homepage#get-checklist', 'Get the free PDF'],
+  ]);
   assert.doesNotMatch(promo, /<form\b|\.pdf\b/i);
 });
 
@@ -65,7 +68,7 @@ test('Free Resources features the checklist after Try AI and links to the page a
   assert.match(sections[1], /id="resource-checklist-heading"/);
   assert.ok(sections[1].includes(title));
   assert.ok(sections[1].includes(description));
-  assert.match(sections[1], /href="\/resources\/2027-readiness-checklist\/"[^>]*>Take the checklist/);
+  assert.match(sections[1], /href="\/resources\/2027-readiness-checklist\/"[^>]*>Fill it out online/);
   assert.match(sections[1], /href="\/resources\/2027-readiness-checklist\/#get-checklist"[^>]*>[\s\S]*?Get the free PDF/);
 });
 
