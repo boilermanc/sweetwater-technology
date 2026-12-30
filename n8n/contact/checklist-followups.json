@@ -1,0 +1,439 @@
+{
+  "name": "Sweetwater Checklist Follow-ups",
+  "active": false,
+  "nodes": [
+    {
+      "id": "77637a4d-0aae-4625-9ba2-70a49c4d8625",
+      "name": "Check every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "28e63c68-76a2-46d1-8f24-3c8b6a793f9a",
+      "name": "Scheduled runs only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        225,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $execution.mode === 'production' ? [{ json: {} }] : [];"
+      }
+    },
+    {
+      "id": "8b2641aa-6b0a-49f1-8c8f-5447d9c625cb",
+      "name": "Claim due opt-in",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        450,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://horvjqqifgrzxesuxtfm.supabase.co/rest/v1/rpc/claim_sweetwater_checklist_followup",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "IkIpi5m4OmJ9DvBS",
+          "name": "Sproutify Trellis"
+        }
+      }
+    },
+    {
+      "id": "09fe0398-9323-46d2-acce-99bd0181e7e3",
+      "name": "Verify opt-in and time",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        675,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function checkedFollowup(job, now) {\n  if (job && typeof job === 'object' && !Array.isArray(job) && Object.keys(job).length === 0) return [];\n  const isUuid = value => typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);\n  const due = typeof job?.due_at === 'string' ? Date.parse(job.due_at) : NaN;\n  if (job?.opted_in !== true || job.consent_version !== 'checklist-v2' ||\n      !isUuid(job.job_id) || !isUuid(job.claim_id) || ![2, 5].includes(job.day) ||\n      !Number.isFinite(due) || !Number.isFinite(now) || due > now || now - due >= 23 * 60 * 60 * 1000 ||\n      typeof job.email !== 'string' || !job.email || job.email.trim().toLowerCase() !== job.email) {\n    throw new Error('Missing or invalid checklist follow-up authorization');\n  }\n  return [{ json: {\n    jobId: job.job_id, claimId: job.claim_id, day: job.day,\n    email: job.email, firstName: job.first_name,\n  } }];\n}\nif ($execution.mode !== 'production') return [];\nreturn checkedFollowup($input.first().json, Date.now());"
+      }
+    },
+    {
+      "id": "fcad7d56-85b6-4499-b9fc-3b767a6a0dce",
+      "name": "Day 2?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "de80607f-d1f0-4331-b267-d6dc15bbb38e",
+              "leftValue": "={{ $json.day === 2 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f6fdfe66-8690-4938-90da-ad9d6254aa77",
+      "name": "Day 2 - Pick one fix",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1130,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "function checklistFollowupEmail(day, firstName, email, unsubscribeUrl) {\n  if (day !== 2 && day !== 5) throw new Error('Unknown checklist follow-up');\n  if (typeof email !== 'string' || email.length > 254 || !/^[^\\s@<>,;:\"\\\\\\x00-\\x1f\\x7f]+@[^\\s@<>,;:\"\\\\\\x00-\\x1f\\x7f]+\\.[^\\s@<>,;:\"\\\\\\x00-\\x1f\\x7f]+$/.test(email)) {\n    throw new Error('Expected one checklist recipient');\n  }\n  if (typeof unsubscribeUrl !== 'string' || !/^https:\\/\\/[a-z0-9.-]+(?::\\d+)?\\/[^\\s<>\"'\\\\\\x00-\\x1f\\x7f]+$/i.test(unsubscribeUrl)) {\n    throw new Error('Invalid checklist unsubscribe URL');\n  }\n  const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\"', '&quot;').replaceAll(\"'\", '&#39;');\n  const name = typeof firstName === 'string' ? firstName.trim() : '';\n  const greeting = /^[\\p{L}][\\p{L}\\p{M} ’'.-]{0,39}$/u.test(name) ? 'Hi ' + name + ',' : 'Hi there,';\n  const message = day === 2 ? {\n    subject: 'Which checklist box should you tackle first?',\n    preheader: 'Try this five-minute check on the last three quotes you sent.',\n    title: 'Pick one fix for this week',\n    intro: 'If you have a few empty boxes on your 2027 checklist, ask yourself which one could cost you a customer this week. Start there.',\n    example: 'Try it with your last three quotes',\n    tip: 'Take five minutes to look them over. For each one that’s still open, can you name the person who’ll follow up and the day they’ll do it?',\n    action: 'If either answer is missing, put a reminder on the calendar. Even a note as simple as “Sam will call about the porch quote on Thursday” gives someone a clear next step.',\n    cta: 'Open the online checklist',\n    url: 'https://sweetwater.technology/resources/2027-readiness-checklist/?src=checklist-day-2#checklist',\n  } : {\n    subject: 'Want a hand with your checklist?',\n    preheader: 'Bring one question to a free 20-minute call with Clint or Sheree.',\n    title: 'Let’s talk through one question',\n    intro: 'Is there a job in your business that always seems to get stuck in the same place? Bring it to a free 20-minute call with Clint or Sheree.',\n    example: 'One question you could bring',\n    tip: '“All our quote requests go to one person. How can we make sure someone answers them when she’s out?”',\n    action: 'Walk us through what happens today. Together we’ll pick one change you can try this week with the tools you already have. You don’t need a finished checklist or a score.',\n    cta: 'Book a free 20-minute call',\n    url: 'https://sweetwater.technology/book/?src=checklist-day-5',\n  };\n  const { subject, preheader, title, intro, example, tip, action, cta, url } = message;\n  const series = '2027 Readiness Checklist · ' + (day === 2 ? '1' : '2') + ' of 2';\n  const signOff = 'Clint and Sheree';\n  const reason = 'You asked for two follow-up emails when you requested the 2027 checklist.';\n  const address = '1295 Smithdale Heights Drive, Cumming, GA 30040';\n  const unsubscribe = 'Unsubscribe from Sweetwater Technology emails';\n  return {\n    from: 'Sweetwater Technology <team@sweetwater.technology>',\n    to: [email],\n    subject,\n    headers: {\n      'List-Unsubscribe': '<' + unsubscribeUrl + '>',\n      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',\n    },\n    text: [\n      series, '', title, '', greeting, '', intro, '', example, tip, '', action, '',\n      cta, url, '', signOff, 'Sweetwater Technology', '', reason, unsubscribe, unsubscribeUrl, address,\n    ].join('\\n'),\n    html: `<!doctype html>\n<html lang=\"en\" dir=\"ltr\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>${subject}</title>\n  <style>\n    @media only screen and (max-width:560px) {\n      .outer { padding:12px 8px !important }\n      .inner { padding:24px 20px !important }\n      h1 { font-size:28px !important; line-height:33px !important }\n    }\n  </style>\n</head>\n<body style=\"margin:0;padding:0;background-color:#eef3f8;font-family:Arial,Helvetica,sans-serif\">\n<div lang=\"en\" dir=\"ltr\" style=\"display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all\">${preheader}</div>\n<table lang=\"en\" dir=\"ltr\" role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" bgcolor=\"#eef3f8\">\n<tr><td align=\"center\" class=\"outer\" style=\"padding:32px 16px\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" bgcolor=\"#ffffff\" style=\"max-width:600px;border-radius:18px;overflow:hidden;text-align:left\">\n    <tr><td class=\"inner\" bgcolor=\"#0f1e38\" style=\"padding:28px 36px;border-top:5px solid #2563eb\">\n      <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n        <tr><td width=\"48\"><img src=\"https://sweetwater.technology/images/sweetwater-mark.png\" alt=\"\" width=\"40\" height=\"40\" style=\"display:block;border:0\"></td>\n        <td style=\"color:#ffffff;font-size:19px;line-height:22px;font-weight:bold;letter-spacing:-0.8px\">SWEETWATER<br><span style=\"color:#a9cdfd;font-size:9px;line-height:13px;letter-spacing:3.4px\">TECHNOLOGY</span></td></tr>\n      </table>\n      <p style=\"margin:24px 0 6px;color:#bbd8ff;font-size:15px;line-height:22px\">${series}</p>\n      <h1 style=\"margin:0;color:#ffffff;font-size:34px;line-height:40px;letter-spacing:-1px;text-wrap:balance\">${title}</h1>\n    </td></tr>\n    <tr><td class=\"inner\" style=\"padding:26px 36px 30px;color:#334155;font-size:16px;line-height:25px\">\n      <p style=\"margin:0 0 12px;overflow-wrap:anywhere\">${escape(greeting)}</p>\n      <p style=\"margin:0\">${intro}</p>\n      <div style=\"margin:20px 0;padding:16px 18px;background-color:#eff6ff;border-left:4px solid #2563eb;border-radius:0 10px 10px 0;color:#1e3a5f\">\n        <h2 style=\"margin:0 0 5px;font-size:18px;line-height:24px\">${example}</h2>\n        <p style=\"margin:0\">${tip}</p>\n      </div>\n      <p style=\"margin:0 0 22px\">${action}</p>\n      <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n        <tr><td bgcolor=\"#1d4ed8\" align=\"center\" style=\"border-radius:9px\">\n          <a href=\"${url}\" style=\"display:block;padding:13px 20px;color:#ffffff;font-size:16px;line-height:22px;font-weight:bold;text-decoration:none\">${cta}</a>\n        </td></tr>\n      </table>\n      <p style=\"margin:22px 0 0;color:#0f1e38;font-weight:bold\">${signOff}</p>\n    </td></tr>\n  </table>\n  <p style=\"max-width:540px;margin:20px 10px 0;color:#475569;font-size:14px;line-height:21px\">${reason}<br>\n    <a href=\"${escape(unsubscribeUrl)}\" style=\"display:inline-block;padding:12px 0;color:#1d4ed8;text-decoration:underline\">${unsubscribe}</a><br>\n    <strong>Sweetwater Technology</strong><br>${address}</p>\n</td></tr></table>\n</body></html>`,\n  };\n}\nif ($execution.mode !== 'production') return [];\nconst job = $input.first().json;\nif (job.day !== 2) throw new Error(\"Unexpected checklist follow-up\");\nconst stop = 'https://horvjqqifgrzxesuxtfm.supabase.co/functions/v1/unsubscribe?scope=sweetwater-technology&email=' + encodeURIComponent(job.email).replaceAll(\"'\", '%27');\nconst email = checklistFollowupEmail(2, job.firstName, job.email, stop);\nreturn [{ json: { jobId: job.jobId, email } }];"
+      }
+    },
+    {
+      "id": "90de8cd1-d680-4fbb-9481-24ccbb9c5806",
+      "name": "Send day 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1370,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"sweetwater-checklist-followup/\" + $json.jobId }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $execution.mode === \"production\" ? $json.email : {} }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        },
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ooTHe5GY3AaW66tU",
+          "name": "Sweetwater Booking Resend"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "10580d6d-8e90-403f-84db-334737bf6cd6",
+      "name": "Day 5 - Free call invitation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1130,
+        160
+      ],
+      "parameters": {
+        "jsCode": "function checklistFollowupEmail(day, firstName, email, unsubscribeUrl) {\n  if (day !== 2 && day !== 5) throw new Error('Unknown checklist follow-up');\n  if (typeof email !== 'string' || email.length > 254 || !/^[^\\s@<>,;:\"\\\\\\x00-\\x1f\\x7f]+@[^\\s@<>,;:\"\\\\\\x00-\\x1f\\x7f]+\\.[^\\s@<>,;:\"\\\\\\x00-\\x1f\\x7f]+$/.test(email)) {\n    throw new Error('Expected one checklist recipient');\n  }\n  if (typeof unsubscribeUrl !== 'string' || !/^https:\\/\\/[a-z0-9.-]+(?::\\d+)?\\/[^\\s<>\"'\\\\\\x00-\\x1f\\x7f]+$/i.test(unsubscribeUrl)) {\n    throw new Error('Invalid checklist unsubscribe URL');\n  }\n  const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\"', '&quot;').replaceAll(\"'\", '&#39;');\n  const name = typeof firstName === 'string' ? firstName.trim() : '';\n  const greeting = /^[\\p{L}][\\p{L}\\p{M} ’'.-]{0,39}$/u.test(name) ? 'Hi ' + name + ',' : 'Hi there,';\n  const message = day === 2 ? {\n    subject: 'Which checklist box should you tackle first?',\n    preheader: 'Try this five-minute check on the last three quotes you sent.',\n    title: 'Pick one fix for this week',\n    intro: 'If you have a few empty boxes on your 2027 checklist, ask yourself which one could cost you a customer this week. Start there.',\n    example: 'Try it with your last three quotes',\n    tip: 'Take five minutes to look them over. For each one that’s still open, can you name the person who’ll follow up and the day they’ll do it?',\n    action: 'If either answer is missing, put a reminder on the calendar. Even a note as simple as “Sam will call about the porch quote on Thursday” gives someone a clear next step.',\n    cta: 'Open the online checklist',\n    url: 'https://sweetwater.technology/resources/2027-readiness-checklist/?src=checklist-day-2#checklist',\n  } : {\n    subject: 'Want a hand with your checklist?',\n    preheader: 'Bring one question to a free 20-minute call with Clint or Sheree.',\n    title: 'Let’s talk through one question',\n    intro: 'Is there a job in your business that always seems to get stuck in the same place? Bring it to a free 20-minute call with Clint or Sheree.',\n    example: 'One question you could bring',\n    tip: '“All our quote requests go to one person. How can we make sure someone answers them when she’s out?”',\n    action: 'Walk us through what happens today. Together we’ll pick one change you can try this week with the tools you already have. You don’t need a finished checklist or a score.',\n    cta: 'Book a free 20-minute call',\n    url: 'https://sweetwater.technology/book/?src=checklist-day-5',\n  };\n  const { subject, preheader, title, intro, example, tip, action, cta, url } = message;\n  const series = '2027 Readiness Checklist · ' + (day === 2 ? '1' : '2') + ' of 2';\n  const signOff = 'Clint and Sheree';\n  const reason = 'You asked for two follow-up emails when you requested the 2027 checklist.';\n  const address = '1295 Smithdale Heights Drive, Cumming, GA 30040';\n  const unsubscribe = 'Unsubscribe from Sweetwater Technology emails';\n  return {\n    from: 'Sweetwater Technology <team@sweetwater.technology>',\n    to: [email],\n    subject,\n    headers: {\n      'List-Unsubscribe': '<' + unsubscribeUrl + '>',\n      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',\n    },\n    text: [\n      series, '', title, '', greeting, '', intro, '', example, tip, '', action, '',\n      cta, url, '', signOff, 'Sweetwater Technology', '', reason, unsubscribe, unsubscribeUrl, address,\n    ].join('\\n'),\n    html: `<!doctype html>\n<html lang=\"en\" dir=\"ltr\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>${subject}</title>\n  <style>\n    @media only screen and (max-width:560px) {\n      .outer { padding:12px 8px !important }\n      .inner { padding:24px 20px !important }\n      h1 { font-size:28px !important; line-height:33px !important }\n    }\n  </style>\n</head>\n<body style=\"margin:0;padding:0;background-color:#eef3f8;font-family:Arial,Helvetica,sans-serif\">\n<div lang=\"en\" dir=\"ltr\" style=\"display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all\">${preheader}</div>\n<table lang=\"en\" dir=\"ltr\" role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" bgcolor=\"#eef3f8\">\n<tr><td align=\"center\" class=\"outer\" style=\"padding:32px 16px\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" bgcolor=\"#ffffff\" style=\"max-width:600px;border-radius:18px;overflow:hidden;text-align:left\">\n    <tr><td class=\"inner\" bgcolor=\"#0f1e38\" style=\"padding:28px 36px;border-top:5px solid #2563eb\">\n      <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n        <tr><td width=\"48\"><img src=\"https://sweetwater.technology/images/sweetwater-mark.png\" alt=\"\" width=\"40\" height=\"40\" style=\"display:block;border:0\"></td>\n        <td style=\"color:#ffffff;font-size:19px;line-height:22px;font-weight:bold;letter-spacing:-0.8px\">SWEETWATER<br><span style=\"color:#a9cdfd;font-size:9px;line-height:13px;letter-spacing:3.4px\">TECHNOLOGY</span></td></tr>\n      </table>\n      <p style=\"margin:24px 0 6px;color:#bbd8ff;font-size:15px;line-height:22px\">${series}</p>\n      <h1 style=\"margin:0;color:#ffffff;font-size:34px;line-height:40px;letter-spacing:-1px;text-wrap:balance\">${title}</h1>\n    </td></tr>\n    <tr><td class=\"inner\" style=\"padding:26px 36px 30px;color:#334155;font-size:16px;line-height:25px\">\n      <p style=\"margin:0 0 12px;overflow-wrap:anywhere\">${escape(greeting)}</p>\n      <p style=\"margin:0\">${intro}</p>\n      <div style=\"margin:20px 0;padding:16px 18px;background-color:#eff6ff;border-left:4px solid #2563eb;border-radius:0 10px 10px 0;color:#1e3a5f\">\n        <h2 style=\"margin:0 0 5px;font-size:18px;line-height:24px\">${example}</h2>\n        <p style=\"margin:0\">${tip}</p>\n      </div>\n      <p style=\"margin:0 0 22px\">${action}</p>\n      <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n        <tr><td bgcolor=\"#1d4ed8\" align=\"center\" style=\"border-radius:9px\">\n          <a href=\"${url}\" style=\"display:block;padding:13px 20px;color:#ffffff;font-size:16px;line-height:22px;font-weight:bold;text-decoration:none\">${cta}</a>\n        </td></tr>\n      </table>\n      <p style=\"margin:22px 0 0;color:#0f1e38;font-weight:bold\">${signOff}</p>\n    </td></tr>\n  </table>\n  <p style=\"max-width:540px;margin:20px 10px 0;color:#475569;font-size:14px;line-height:21px\">${reason}<br>\n    <a href=\"${escape(unsubscribeUrl)}\" style=\"display:inline-block;padding:12px 0;color:#1d4ed8;text-decoration:underline\">${unsubscribe}</a><br>\n    <strong>Sweetwater Technology</strong><br>${address}</p>\n</td></tr></table>\n</body></html>`,\n  };\n}\nif ($execution.mode !== 'production') return [];\nconst job = $input.first().json;\nif (job.day !== 5) throw new Error(\"Unexpected checklist follow-up\");\nconst stop = 'https://horvjqqifgrzxesuxtfm.supabase.co/functions/v1/unsubscribe?scope=sweetwater-technology&email=' + encodeURIComponent(job.email).replaceAll(\"'\", '%27');\nconst email = checklistFollowupEmail(5, job.firstName, job.email, stop);\nreturn [{ json: { jobId: job.jobId, email } }];"
+      }
+    },
+    {
+      "id": "a3cf79b4-59ea-4a85-8a6b-5c47b04c6ae5",
+      "name": "Send day 5",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1370,
+        160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"sweetwater-checklist-followup/\" + $json.jobId }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $execution.mode === \"production\" ? $json.email : {} }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        },
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ooTHe5GY3AaW66tU",
+          "name": "Sweetwater Booking Resend"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1e72a721-fd67-497d-a45e-2bf5caa5b147",
+      "name": "Read Resend result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function followupOutcome(response, job) {\n  const status = response?.statusCode;\n  const accepted = Number.isInteger(status) && status >= 200 && status < 300 &&\n    typeof response.body?.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(response.body.id);\n  return {\n    p_job_id: job.jobId, p_claim_id: job.claimId,\n    p_message_id: accepted ? response.body.id : null,\n    p_error: accepted ? null : 'Resend did not confirm delivery (' + (Number.isInteger(status) ? status : 'network') + ')',\n  };\n}\nreturn [{ json: followupOutcome($input.first().json, $('Verify opt-in and time').first().json) }];"
+      }
+    },
+    {
+      "id": "08e82a0b-4e7e-4137-81a6-6a2de4b00131",
+      "name": "Record result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1825,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://horvjqqifgrzxesuxtfm.supabase.co/rest/v1/rpc/finish_sweetwater_checklist_followup",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "IkIpi5m4OmJ9DvBS",
+          "name": "Sproutify Trellis"
+        }
+      }
+    },
+    {
+      "id": "7c24b0ab-8a79-4b34-a3ca-c5204c52db2d",
+      "name": "Confirm recorded",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2050,
+        0
+      ],
+      "parameters": {
+        "jsCode": "if ($input.first().json.ok !== true) throw new Error('Checklist follow-up result was not recorded');\nreturn [{json: {ok:true}}];"
+      }
+    },
+    {
+      "id": "9371f1c3-bcbf-48bb-8143-c01d7ce9b339",
+      "name": "Review before publishing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "color": 5,
+        "width": 920,
+        "height": 250,
+        "content": "## 2027 readiness checklist · two optional follow-ups\n**Day 2 and day 5.** Only people who explicitly select checklist tips qualify. Newsletter signup alone never qualifies.\n\nTrellis checks the original consent, recipient, timing and opt-outs before each send. Day 5 requires a successful day 2 send. Manual runs stop before Trellis.\n\nKeep execution data retention off. To pause both emails, unpublish this workflow."
+      }
+    }
+  ],
+  "connections": {
+    "Day 2 - Pick one fix": {
+      "main": [
+        [
+          {
+            "node": "Send day 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Day 5 - Free call invitation": {
+      "main": [
+        [
+          {
+            "node": "Send day 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check every minute": {
+      "main": [
+        [
+          {
+            "node": "Scheduled runs only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scheduled runs only": {
+      "main": [
+        [
+          {
+            "node": "Claim due opt-in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim due opt-in": {
+      "main": [
+        [
+          {
+            "node": "Verify opt-in and time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify opt-in and time": {
+      "main": [
+        [
+          {
+            "node": "Day 2?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Day 2?": {
+      "main": [
+        [
+          {
+            "node": "Day 2 - Pick one fix",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Day 5 - Free call invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send day 2": {
+      "main": [
+        [
+          {
+            "node": "Read Resend result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send day 5": {
+      "main": [
+        [
+          {
+            "node": "Read Resend result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Resend result": {
+      "main": [
+        [
+          {
+            "node": "Record result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record result": {
+      "main": [
+        [
+          {
+            "node": "Confirm recorded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false,
+    "executionTimeout": 90,
+    "availableInMCP": false
+  }
+}
