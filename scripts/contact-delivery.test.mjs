@@ -127,6 +127,39 @@ const accepted = { p_id: claimed.id, p_message_id: ok.body.id, p_error: null };
 const recent = { statusCode: 200, body: [{ id: claimed.id }] };
 const alertNode = name => alerts.nodes.find(node => node.name === name);
 
+test('checklist follow-ups and newsletter choices stay independent of PDF delivery and general marketing', () => {
+  for (const checklistUpdates of [false, true]) {
+    for (const newsletter of [false, true]) {
+      const input = { ...checklist, consent: { marketing: true, checklistUpdates, newsletter, version: 'spoof' } };
+      const validated = validate(input);
+      assert.equal(validated.proceed, true);
+      const expected = { marketing: false, checklistUpdates, newsletter, version: 'checklist-v2' };
+      assert.deepEqual(validated.payload.consent, expected);
+      assert.deepEqual(normalizeContact(input).consent, expected);
+      const verified = run('Check contact security', {
+        statusCode: 200, body: { success: true, hostname: 'sweetwater.technology', action: 'sweetwater-contact' },
+      }, () => ({ first: () => ({ json: validated }) }));
+      assert.deepEqual(verified.p_payload.consent, expected);
+      const delivery = deliver({ row: { ...claimed, consent: verified.p_payload.consent } });
+      assert.equal(delivery.calls.length, 2);
+      assert.equal(delivery.calls[1].key, 'sweetwater-checklist/' + body.requestId);
+    }
+  }
+});
+
+test('only explicit checklist choices get the new consent version', () => {
+  for (const newsletter of [null, 0, 1, 'true', 'false', [], {}]) {
+    assert.equal(validate({ ...checklist, consent: { checklistUpdates: false, newsletter } }).statusCode, 400);
+  }
+  assert.equal(validate({ ...checklist, consent: { newsletter: true } }).statusCode, 400);
+  const spoof = { checklistUpdates: true, version: 'checklist-v2' };
+  assert.deepEqual(validate({ ...checklist, consent: spoof }).payload.consent, { marketing: false, checklistUpdates: true });
+  const consent = { ...spoof, marketing: false, aiLabUpdates: true, newsletter: true };
+  assert.deepEqual(normalizeContact({ ...body, consent }).consent, { marketing: false });
+  assert.deepEqual(validate({ ...checklist, intent: 'ai-lab-interest', consent }).payload.consent,
+    { marketing: false, aiLabUpdates: true });
+});
+
 // Walk the generated worker graph with recorded HTTP responses. No provider,
 // database or n8n service is contacted.
 function deliver({ row = claimed, lookup = recent, internal = ok, visitor = ok } = {}) {

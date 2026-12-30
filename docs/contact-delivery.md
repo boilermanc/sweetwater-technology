@@ -56,13 +56,32 @@ Anyone can complete [the checklist](https://sweetwater.technology/resources/2027
 
 The checklist uses the same Cloudflare Turnstile widget as AI Lab. The form needs the checklist flag, the public `VITE_BOOKING_TURNSTILE_SITE_KEY` and an HTTPS contact endpoint. Without any one of these it shows the email link. A failed or expired challenge disables submission until Turnstile supplies a fresh token. The existing n8n credential verifies that token with Cloudflare before saving. The hostname must be `sweetwater.technology` and the action must be `sweetwater-contact`.
 
-The form sends `readiness-checklist` to the shared contact webhook. Capture saves it as `website-contact` with source `website:/resources/2027-readiness-checklist`, first name, normalized email, optional business, `context.src` and the same four UTM fields as AI Lab. Campaign values are trimmed and capped at 100 characters each. Only an explicit checkbox sets `consent.checklistUpdates`. General `marketing` stays false, and there is no list enrollment. The browser requires a matching saved request ID before confirming. Unchanged retries reuse the ID with fresh security tokens.
+The form sends `readiness-checklist` to the shared contact webhook. Capture saves it as `website-contact` with source `website:/resources/2027-readiness-checklist`, first name, normalized email, optional business, `context.src` and the same four UTM fields as AI Lab. Campaign values are trimmed and capped at 100 characters each. The browser requires a matching saved request ID before confirming. Unchanged retries reuse the ID with fresh security tokens.
 
-The Lead Email Alerts worker runs every minute and sends Clint's usual notification. Only saved, non-test checklist signups with a boolean tips choice qualify for the extra Resend message. Both the plain text and HTML versions offer the printable PDF and a [link to the interactive checklist](https://sweetwater.technology/resources/2027-readiness-checklist/#checklist). The online link opens at the first section without another signup. It does not restore previous answers. No form values enter the message content.
+The Lead Email Alerts worker runs every minute and sends Clint's usual notification. Saved, non-test checklist signups with either value of the boolean `checklistUpdates` choice qualify for the PDF message. Both the plain text and HTML versions offer the printable PDF and a [link to the interactive checklist](https://sweetwater.technology/resources/2027-readiness-checklist/#checklist). The online link opens at the first section without another signup. It does not restore previous answers. No form values enter the PDF message content.
 
 To limit email to two requests per address in a rolling 24 hours, the worker uses the profile for the normalized email. It checks the two oldest matching inquiry IDs since 24 hours before this request, ordered by creation time and ID. This keeps retries in the same order. Excess requests also count toward the limit. They still save the lead and alert Clint but skip visitor mail. Trellis still limits all new inquiries to five per identity per hour.
 
 Lookup failures stop visitor delivery for that attempt. An unconfirmed lookup or send leaves the saved inquiry in the existing retry process (five-minute delay, up to eight attempts within 23 hours). Both sends reuse separate [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys) based on the same request ID. The shared notification result stores Clint's provider ID on success. A sent status alone does not establish visitor inbox delivery. Check Resend and the recipient mailbox, particularly for a suppressed repeat. Review failed rows manually before any resend.
+
+### Optional emails
+
+[Website Contact Capture](https://n8n.sproutify.app/workflow/tXl1IzKp4g5Kzp1aLbVps) accepts two independent, initially unchecked options. It sets `consent.version` to `checklist-v2` only when both fields are booleans on a checklist request. General `marketing` stays false. Earlier tips-only requests have no version and do not enroll anyone. Changing either choice creates a fresh request ID.
+
+| Follow-ups (`checklistUpdates`) | Newsletter (`newsletter`) | Additional opt-in requested |
+| --- | --- | --- |
+| No | No | None |
+| Yes | No | Two checklist emails only |
+| No | Yes | Sweetwater Technology newsletter only |
+| Yes | Yes | Both |
+
+Trellis records the choices with the original inquiry. Only an explicit newsletter choice can create a Sweetwater newsletter subscription. Existing pauses, opt-outs and suppressions take precedence. An unchecked box creates no new grant. Both draft follow-up emails include a Sweetwater-scoped unsubscribe link and one-click headers. A Sweetwater unsubscribe suppresses both optional streams.
+
+Trellis migration `20261230155308_sweetwater_checklist_consent.sql` handles enrollment. The original PDF and alert worker stays separate. After the provider accepts an eligible PDF request, Trellis queues the two tips for 48 and 120 hours later. Repeated requests do not restart a series. Day 5 requires a confirmed day 2 send.
+
+The [Sweetwater Checklist Follow-ups workflow](https://n8n.sproutify.app/workflow/D1GCa3K5u5M9kFBKNG0qm) remains unpublished. Queued jobs cannot send while it is unpublished. Each job has a 22-hour delivery window after its due time. Before separately approving publication, review pending and expired jobs, confirm the credentials and execution retention settings, and verify the Sweetwater branch and unsubscribe endpoint. Never backfill old requests or replay expired jobs.
+
+To roll back, restore the previous form before reverting capture. Keep PDF delivery running and retain consent and opt-out records. If enrollment must stop, disable the Trellis `sweetwater_checklist_enrollment` trigger with database approval.
 
 ### Local verification
 
@@ -72,7 +91,7 @@ Lookup failures stop visitor delivery for that attempt. An unconfirmed lookup or
 
 ### Publish and test before enabling the public form
 
-These are release steps. Get approval for each live change, including the real test inquiry and emails. No schema, account, or credential changes are expected.
+These steps cover the original PDF-only release. Get approval for each live change, including the real test inquiry and emails. The optional email rollout above has its own Trellis prerequisite.
 
 1. Leave the GitHub Actions **repository variable** `VITE_READINESS_CHECKLIST_ENABLED` unset or false. Release the reviewed feature through the normal PR and approved main deployment. Check the live checklist offers the email fallback and that the PDF at `/downloads/2027-readiness-checklist.pdf` opens with all four pages. Do this before sending the first email.
 2. Download backups of both current n8n versions and note their published version IDs. Compare them with the previous exports and preserve any newer live edits. Work in the existing workflows. In each draft, replace the previous canvas with the corresponding export using **Import from File** on an empty canvas. Check for a single trigger, the same workflow ID, the existing credential selections and no pinned data. Disable successful, failed and manual execution retention and progress saving. Do not create another active workflow or change credentials.

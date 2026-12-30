@@ -39,8 +39,14 @@ test('the prerendered signup offers a working email alternative when the form is
     && (!endpoint || endpoint.startsWith('https://'));
   if (enabled) {
     assert.match(signup, /<form\b[\s\S]*?Email me the checklist[\s\S]*?href="\/privacy\/"/);
-    assert.match(signup, /Also send me practical AI tips and program updates\./);
-    assert.doesNotMatch(signup, /<input\b[^>]*\bchecked\b/);
+    assert.match(signup, /Optional emails/);
+    assert.match(signup, /Send me tips on putting this checklist into action\./);
+    assert.match(signup, /Get two helpful emails over the next five days, including an invitation to a free consultation\./);
+    assert.match(signup, /Subscribe to the Sweetwater Technology newsletter\./);
+    assert.match(signup, /Get practical AI tips, technology advice and ideas for saving time in your business\./);
+    const choices = signup.match(/<input\b[^>]*type="checkbox"[^>]*>/g) ?? [];
+    assert.equal(choices.length, 2);
+    for (const choice of choices) assert.doesNotMatch(choice, /\b(?:checked|required)\b/);
   } else {
     assert.doesNotMatch(signup, /<form\b/);
     assert.match(signup, /href="mailto:team@sweetwater\.technology\b/);
