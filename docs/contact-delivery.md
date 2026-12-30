@@ -75,16 +75,20 @@ Lookup failures stop visitor delivery for that attempt. An unconfirmed lookup or
 | No | Yes | Sweetwater Technology newsletter only |
 | Yes | Yes | Both |
 
-Trellis records the choices with the original inquiry. Only an explicit newsletter choice can create a Sweetwater newsletter subscription. Existing pauses, opt-outs and suppressions take precedence. An unchecked box creates no new grant. Both draft follow-up emails include a Sweetwater-scoped unsubscribe link and one-click headers. A Sweetwater unsubscribe suppresses both optional streams.
+Trellis records the choices with the original inquiry. Only an explicit newsletter choice can create a Sweetwater newsletter subscription. Existing pauses, opt-outs and suppressions take precedence. An unchecked box creates no new grant. Both follow-up emails include a Sweetwater-scoped unsubscribe link and one-click headers. A Sweetwater unsubscribe suppresses both optional streams.
 
 Trellis migration `20261230155308_sweetwater_checklist_consent.sql` handles enrollment. The original PDF and alert worker stays separate. After the provider accepts an eligible PDF request, Trellis queues the two tips for 48 and 120 hours later. Repeated requests do not restart a series. Day 5 requires a confirmed day 2 send.
 
-The [Sweetwater Checklist Follow-ups workflow](https://n8n.sproutify.app/workflow/D1GCa3K5u5M9kFBKNG0qm) remains unpublished. Queued jobs cannot send while it is unpublished. Each job has a 22-hour delivery window after its due time. Before separately approving publication, review pending and expired jobs, confirm the credentials and execution retention settings, and verify the Sweetwater branch and unsubscribe endpoint. Never backfill old requests or replay expired jobs.
+The [Sweetwater Checklist Follow-ups workflow](https://n8n.sproutify.app/workflow/D1GCa3K5u5M9kFBKNG0qm) checks Trellis every minute. Only an explicit checklist tips opt-in on a new `checklist-v2` request qualifies. Before each send, Trellis checks the original consent, the current address, the active profile and branch, and any pauses or suppressions. Newsletter signup alone never qualifies. Manual runs stop before queue access.
+
+Trellis accepts claims for 22 hours after each email is due. The n8n guard also rejects any claim that reaches it 23 hours or more after the due time. To pause both emails, unpublish this workflow. Review pending jobs and confirm credentials, retention settings and the unsubscribe endpoint before resuming. Never backfill older requests or replay expired jobs.
 
 To roll back, restore the previous form before reverting capture. Keep PDF delivery running and retain consent and opt-out records. If enrollment must stop, disable the Trellis `sweetwater_checklist_enrollment` trigger with database approval.
 
 ### Local verification
 
+- After editing the checklist follow-ups, run `node scripts/build-checklist-followups.mjs` to rebuild [the workflow export](../n8n/contact/checklist-followups.json). It imports inactive to prevent duplicate schedules. Merging this file leaves the published n8n workflow unchanged.
+- Run `node --test scripts/checklist-followups.test.mjs scripts/checklist-followup-email.test.mjs` for offline checks of consent, timing, recipient handling and both email templates.
 - From the repository root, run `node scripts/build-contact-workflow.mjs` after editing the workflow sources. It rebuilds capture and updates the checklist branch of the existing alert export in place. Keep the original worker nodes in that export.
 - Run `npm run build`, `node --test scripts/*.test.mjs` and `npm run audit:html`. The default build shows the email fallback.
 - For both flag states, run `node scripts/readiness-checklist-browser.mjs` with Playwright available or set `PLAYWRIGHT_MODULE` to its installed `index.mjs`. This test intercepts external traffic and simulates Turnstile and delivery. It never sends email. Set `READINESS_SCREENSHOTS` to a temporary directory for screen captures.
