@@ -85,6 +85,7 @@ const heading = 'text-2xl font-black tracking-tight text-slate-900 sm:text-3xl';
 const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-700';
 const link = 'inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 hover:text-blue-900';
 const field = 'mt-2 block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-blue-600';
+const optIn = 'mt-0.5 size-5 shrink-0 cursor-pointer accent-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
 
 function Checklist() {
   const [checked, setChecked] = useState(new Set<string>());
@@ -164,7 +165,7 @@ function ChecklistForm() {
       intent: 'readiness-checklist',
       contact: { name, email },
       context: { business: read('business'), utm, src: campaignValue('src') || undefined },
-      consent: { checklistUpdates: fields.has('checklistUpdates') },
+      consent: { checklistUpdates: fields.has('checklistUpdates'), newsletter: fields.has('newsletter') },
     };
     const fingerprint = JSON.stringify(payload);
     if (retry.current?.fingerprint !== fingerprint) retry.current = { fingerprint, id: crypto.randomUUID() };
@@ -194,7 +195,20 @@ function ChecklistForm() {
         <label className="font-semibold">First name<input className={field} name="firstName" type="text" required maxLength={100} autoComplete="given-name" /></label>
         <label className="font-semibold">Email<input className={field} name="email" type="email" required maxLength={254} autoComplete="email" /></label>
         <label className="font-semibold">Business name <span className="font-normal">(optional)</span><input className={field} name="business" type="text" maxLength={120} autoComplete="organization" /></label>
-        <label className="flex cursor-pointer items-start gap-3"><input className="mt-1 size-5 shrink-0 accent-blue-700" name="checklistUpdates" type="checkbox" />Also send me practical AI tips and program updates.</label>
+        <fieldset className="min-w-0 space-y-3">
+          <legend className="font-semibold">Optional emails</legend>
+          <p className="text-sm text-slate-600">You’ll get the PDF either way. Unsubscribe anytime.</p>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input className={optIn} name="checklistUpdates" type="checkbox" />
+            <span><strong className="block">Send me tips on putting this checklist into action.</strong>
+              Get two helpful emails over the next five days, including an invitation to a free consultation.</span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input className={optIn} name="newsletter" type="checkbox" />
+            <span><strong className="block">Subscribe to the Sweetwater Technology newsletter.</strong>
+              Get practical AI tips, technology advice and ideas for saving time in your business.</span>
+          </label>
+        </fieldset>
         <div className="min-w-0 overflow-x-auto"><BookingSecurity key={securityKey} onToken={onToken} action="sweetwater-contact" /></div>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{error} You can also email <a className="underline" href={emailLink}>team@sweetwater.technology</a>.</p>}
         <div><button type="submit" disabled={pending || !token} className={button + ' disabled:opacity-60'}>{pending ? 'Sending…' : 'Email me the checklist'}</button></div>

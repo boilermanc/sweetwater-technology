@@ -18,6 +18,13 @@ function normalizeSignup(body, field) {
   const checklist = body.intent === 'readiness-checklist';
   const optIn = checklist ? 'checklistUpdates' : 'aiLabUpdates';
   if (body.event !== 'intro_contact_request' || typeof body.consent?.[optIn] !== 'boolean') throw new Error('Invalid purpose');
+  const consent = { marketing: false, [optIn]: body.consent[optIn] };
+  // Legacy checklist signups only offered tips. Never upgrade those choices to the new email sequence.
+  if (checklist && Object.hasOwn(body.consent, 'newsletter')) {
+    if (typeof body.consent.newsletter !== 'boolean') throw new Error('Invalid newsletter choice');
+    consent.newsletter = body.consent.newsletter;
+    consent.version = 'checklist-v2';
+  }
   const name = field(body.contact?.name, 100, true);
   const email = field(body.contact?.email, 254, true).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Invalid email');
@@ -45,7 +52,7 @@ function normalizeSignup(body, field) {
     contact: { name, email, phone: null },
     context,
     messages: [{ role: 'user', content: summary }],
-    consent: { marketing: false, [optIn]: body.consent[optIn] }, testMode: false,
+    consent, testMode: false,
   };
 }
 export function humanVerified(response) {

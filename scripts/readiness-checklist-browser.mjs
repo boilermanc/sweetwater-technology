@@ -52,7 +52,7 @@ async function checkChecklist(enabled, siteKey = 'local-only') {
       const body = request.postDataJSON();
       requests.push(body);
       if (requests.length === 1) return interception.fulfill({ headers, json: { accepted: true, requestId: 'wrong' } });
-      if (requests.length === 2) return interception.fulfill({ headers, status: 503, json: { accepted: false } });
+      if (requests.length <= 4) return interception.fulfill({ headers, status: 503, json: { accepted: false } });
       await pending.promise;
       return interception.fulfill({ headers, json: { accepted: true, requestId: body.requestId } });
     });
@@ -115,6 +115,18 @@ async function checkChecklist(enabled, siteKey = 'local-only') {
       await checkScore(1, '0 to 9');
       assert.equal(requests.length, 0);
     } else {
+      const choices = form.getByRole('group', { name: 'Optional emails' });
+      const followups = choices.getByRole('checkbox', { name: /Send me tips on putting this checklist into action/ });
+      const newsletter = choices.getByRole('checkbox', { name: /Subscribe to the Sweetwater Technology newsletter/ });
+      assert.equal(await followups.isChecked(), false);
+      assert.equal(await newsletter.isChecked(), false);
+      await choices.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await visibleWidth();
+      await screenshot('mobile-email-choices');
+      await newsletter.press('Space');
+      assert.equal(await newsletter.isChecked(), true);
+      assert.equal(await followups.isChecked(), false);
+      await newsletter.press('Space');
       await page.getByRole('link', { name: 'Fill it out here' }).click();
       assert.ok(page.url().endsWith('#checklist'));
       await boxes.first().press('Space');
@@ -133,14 +145,14 @@ async function checkChecklist(enabled, siteKey = 'local-only') {
       const name = form.getByLabel('First name');
       const email = form.getByLabel('Email', { exact: true });
       const business = form.getByLabel('Business name');
-      const consent = form.getByRole('checkbox');
       const security = form.getByRole('button', { name: 'Test sweetwater-contact' });
       const send = form.getByRole('button', { name: 'Email me the checklist' });
       const thanks = signup.getByText(/Thanks\. Your checklist is on its way\./);
       await security.waitFor();
       assert.equal(widgetLoads, 1);
       await screenshot('desktop-form');
-      assert.equal(await consent.isChecked(), false);
+      assert.equal(await followups.isChecked(), false);
+      assert.equal(await newsletter.isChecked(), false);
       assert.equal(await send.isDisabled(), true);
       await security.click();
       assert.equal(await send.isEnabled(), true);
@@ -160,8 +172,10 @@ async function checkChecklist(enabled, siteKey = 'local-only') {
       assert.equal(requests.length, 0);
       await name.fill(' Test ');
       await business.fill('Example Co');
-      for (const attempt of [1, 2]) {
-        if (attempt === 2) await security.click();
+      for (const attempt of [1, 2, 3, 4]) {
+        if (attempt === 3) await newsletter.check();
+        if (attempt === 4) await followups.check();
+        if (attempt > 1) await security.click();
         await send.click();
         await form.locator('#security-' + (attempt + 1)).waitFor();
         assert.match(await form.getByRole('alert').innerText(), /team@sweetwater\.technology/);
@@ -170,26 +184,31 @@ async function checkChecklist(enabled, siteKey = 'local-only') {
         assert.equal(await email.inputValue(), 'Reader@example.invalid');
         assert.equal(await business.inputValue(), 'Example Co');
         assert.equal(requests.length, attempt);
-        assert.deepEqual(requests[attempt - 1], {
-          event: 'intro_contact_request', intent: 'readiness-checklist', requestId: requests[0].requestId,
+        const request = requests[attempt - 1];
+        if (attempt === 2) assert.equal(request.requestId, requests[0].requestId);
+        if (attempt > 2) assert.notEqual(request.requestId, requests[attempt - 2].requestId);
+        assert.deepEqual(request, {
+          event: 'intro_contact_request', intent: 'readiness-checklist', requestId: request.requestId,
           contact: { name: 'Test', email: 'reader@example.invalid' },
           context: { business: 'Example Co', src: 'y'.repeat(100), utm: { utm_source: 'social', utm_medium: 'post', utm_campaign: '2027', utm_content: 'x'.repeat(100) } },
-          consent: { checklistUpdates: false }, turnstileToken: 'security-' + attempt,
+          consent: { checklistUpdates: attempt === 4, newsletter: attempt >= 3 }, turnstileToken: 'security-' + attempt,
         });
       }
-      await consent.check();
+      await newsletter.uncheck();
       await security.click();
       await send.evaluate(element => { element.click(); element.click(); });
       await form.getByRole('button', { name: 'Sending…' }).waitFor();
       assert.equal(await name.isDisabled(), true);
+      assert.equal(await followups.isDisabled(), true);
+      assert.equal(await newsletter.isDisabled(), true);
       assert.equal(await form.locator('[type=submit]').isDisabled(), true);
       assert.equal(await thanks.count(), 0);
       pending.resolve();
       await thanks.waitFor();
       assert.equal(await form.count(), 0);
-      assert.equal(requests.length, 3);
-      assert.notEqual(requests[2].requestId, requests[0].requestId);
-      assert.deepEqual(requests[2].consent, { checklistUpdates: true });
+      assert.equal(requests.length, 5);
+      assert.equal(new Set(requests.map(request => request.requestId)).size, 4);
+      assert.deepEqual(requests[4].consent, { checklistUpdates: true, newsletter: false });
       await screenshot('desktop-success');
       await page.reload({ waitUntil: 'commit' });
       await cta.waitFor();
